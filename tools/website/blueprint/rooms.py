@@ -2,7 +2,7 @@
 """The rooms of the checklist house and what each one shows. All wording is taken from the live checklist pages,
 so if a checklist changes, change it here too and rebuild (see README.md)."""
 SITE = 'https://runningwithtoolshandyman.com/'
-QUOTE = 'https://matchhead315.github.io/rwt-jobs/#/quote'
+QUOTE = 'https://running-with-tools-handyman.github.io/rwt-jobs/#/quote'
 U = {
     'kitchen': SITE + 'keeping-up-with-the-kitchen-maintenance-checklist/',
     'bathroom': SITE + 'keeping-up-with-the-bathroom-maintenance-checklist/',
