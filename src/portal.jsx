@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { sb, appBase, fmt$, fmtDate, fmtDateTime, CUSTOMER_STAGE, telHref } from './lib.js';
 import { AddressBlock, NameFields } from './address.jsx';
 import { NavRow } from './nav.jsx';
+import { SpeechTextarea } from './speech.jsx';
 
 const BIZ_PHONE = '(314) 941-4573';
 const SITE = 'https://runningwithtoolshandyman.com';
@@ -571,7 +572,7 @@ function RequestTab({ pid, reload }) {
       <h2>Request work at this home</h2>
       <label>Type of work</label>
       <div className="chips">{WORK.map((w) => <span key={w} className={'chip' + (types.includes(w) ? ' on' : '')} onClick={() => setTypes(types.includes(w) ? types.filter((x) => x !== w) : [...types, w])}>{w}</span>)}</div>
-      <label>What needs doing?</label><textarea required value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Describe the problem and where it is. You can add photos in the Documents tab." />
+      <label htmlFor="p-desc">What needs doing?</label><SpeechTextarea id="p-desc" required value={desc} onChange={setDesc} placeholder="Describe the problem and where it is. You can add photos in the Documents tab." />
       <label>How soon?</label>
       <select value={urg} onChange={(e) => setUrg(e.target.value)}>{['Emergency (active leak, no power, safety issue)', 'Within a week', 'Within a month', 'Flexible'].map((u) => <option key={u}>{u}</option>)}</select>
       {err && <div className="err">{err}</div>}

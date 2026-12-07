@@ -9,6 +9,7 @@ import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { MediaGrid } from './public.jsx';
 import { SpotMap, navUrl, crowMiles } from './map.jsx';
 import { NavRow } from './nav.jsx';
+import { SpeechTextarea } from './speech.jsx';
 import { Sidebar } from './sidebar.jsx';
 
 // ---------------- shared bits ----------------
@@ -382,7 +383,7 @@ export function NewRequest() {
           onChange={(p) => setF((x) => ({ ...x, ...p, ...(p.address !== undefined && p.town === undefined ? { place_id: null, lat: null, lng: null } : {}) }))}
           onPicked={(a) => setF((x) => ({ ...x, lat: a.lat ?? null, lng: a.lng ?? null, place_id: a.place_id || null }))} />
         <label>Type of work (comma separated)</label><input value={f.work_types} onChange={set('work_types')} placeholder="Plumbing, Carpentry" />
-        <label>Description</label><textarea required value={f.description} onChange={set('description')} />
+        <label htmlFor="o-desc">Description</label><SpeechTextarea id="o-desc" required value={f.description} onChange={(v) => setF((x) => ({ ...x, description: v }))} />
         <div className="row"><div><label>Urgency</label><select value={f.urgency} onChange={set('urgency')}>{['Emergency (active leak, no power, safety issue)', 'Within a week', 'Within a month', 'Flexible'].map((u) => <option key={u}>{u}</option>)}</select></div>
           <div><label>Source</label><select value={f.source} onChange={set('source')}>{['phone', 'website (WordPress form)', 'referral', 'repeat customer', 'other'].map((u) => <option key={u}>{u}</option>)}</select></div></div>
         {err && <div className="err">{err}</div>}

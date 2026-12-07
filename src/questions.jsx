@@ -62,7 +62,7 @@ export function QuestionBlock({ sets, answers, onChange }) {
         return (
           <div key={k} style={{ marginBottom: 8 }}>
             <label>{x.q}</label>
-            {x.o ? <div className="chips">{x.o.map((o) => <span key={o} className={'chip' + (answers[k] === o ? ' on' : '')} onClick={() => set(k, answers[k] === o ? '' : o)}>{o}</span>)}</div>
+            {x.o ? <div className="chips">{x.o.map((o) => <button type="button" key={o} className={'chip' + (answers[k] === o ? ' on' : '')} aria-pressed={answers[k] === o} onClick={() => set(k, answers[k] === o ? '' : o)}>{o}</button>)}</div>
               : <input value={answers[k] || ''} placeholder={x.t} onChange={(e) => set(k, e.target.value)} />}
           </div>);
       })}
