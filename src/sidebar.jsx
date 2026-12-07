@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { sb, link, FILTERS } from './lib.js';
 
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
-const LOGO_URL = 'https://runningwithtoolshandyman.com/wp-content/uploads/2023/01/my-project-12.png?w=96';
+const LOGO_URL = 'https://runningwithtoolshandyman.com/wp-content/uploads/2026/12/rwt-logo-glass.png?w=96';
 const FOLD_KEY = 'rwt_sidebar_folded';
 
 // Simple line icons (24 x 24).

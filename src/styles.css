@@ -132,7 +132,7 @@ label.btn input[hidden] { display: none; }
 .numbers tr.big td { font-size: 18px; font-weight: 800; border-top: 2px solid #000; }
 .brandlink { display: flex; align-items: center; gap: 10px; color: inherit; }
 .brandlink small { margin-top: 1px; }
-.brandlogo { width: 40px; height: 40px; border-radius: 50%; background: #fff; object-fit: contain; flex: 0 0 auto; }
+.brandlogo { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 0 5px rgba(255,255,255,.22)); flex: 0 0 auto; }
 @media print {
   body.print-scope .wrap > *:not(.scopedoc) { display: none !important; }
   body.print-scope .scopedoc { border: 0; padding: 0; }
@@ -246,7 +246,7 @@ details.adddetails .card { border: 0; padding: 10px 0 0; margin: 0; }
 .sbhead { display: flex; align-items: center; gap: 10px; padding-right: var(--sb-pad); min-height: 48px; }
 .sblogo { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(255,255,255,.12)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.25); }
-.sblogo img { width: 36px; height: 36px; border-radius: 50%; background: #fff; object-fit: contain; }
+.sblogo img { width: 42px; height: 42px; object-fit: contain; filter: drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
 .sbname { flex: 1; min-width: 0; line-height: 1.2; }
 .sbname strong { display: block; font-size: .95rem; line-height: 1.15; }
 .sbname span { font-size: .8rem; color: rgba(255,255,255,.75); }
