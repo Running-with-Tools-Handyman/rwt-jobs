@@ -469,3 +469,36 @@ details.adddetails .card { border: 0; padding: 10px 0 0; margin: 0; }
 .glassy .micbtn.on { background: #fff; color: #000; border-color: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.16); }
 .glassy .micbtn:focus-visible { outline-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .micdot { animation: none; } .micbtn { transition: none; } }
+
+/* ---------- chips are real buttons (tap, keyboard and screen readers all work) ---------- */
+button.chip { font: inherit; font-size: .95rem; background: #fff; color: #000; border-radius: 0; text-align: center; }
+button.chip.on { background: #000; color: #fff; }
+button.chip:focus-visible, .choice:focus-within { outline: 3px solid #000; outline-offset: 2px; }
+
+/* ---------- quote form on a phone: made for one thumb ----------
+   Big tap targets, answers as full-width rows, mic and photo buttons full width, and the
+   "Get my free quote" button rides along at the bottom of the screen where the thumb rests. */
+@media (max-width: 700px) {
+  .qform .chips { gap: 8px; }
+  .qform .chip { min-height: 48px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .qform .workchips { display: grid; grid-template-columns: 1fr 1fr; }
+  .qform .workchips .chip { width: 100%; line-height: 1.2; }
+  .qform .workchips .chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .qform .choices { display: grid; gap: 8px; margin-top: 4px; }
+  .qform .choices.row3 { grid-template-columns: repeat(3, 1fr); }
+  .qform .choice { margin: 0; min-height: 52px; padding: 12px 14px; align-items: center; border: 1.5px solid #000; background: #fff; cursor: pointer; font-size: 1rem; line-height: 1.25; }
+  .qform .choices.row3 .choice { justify-content: center; padding: 12px 6px; }
+  .qform .choices.row3 .choice input { position: absolute; opacity: 0; pointer-events: none; }
+  .qform .choice.on { background: #000; color: #fff; font-weight: 700; }
+  .qform .choice input { accent-color: #000; flex: 0 0 auto; }
+  .qform .choice.on input { accent-color: #fff; }
+  .qform input:not([type=radio]):not([type=checkbox]), .qform select { min-height: 50px; }
+  .qform label { font-size: 1rem; margin-top: 14px; }
+  .qform .micbtn { width: 100%; justify-content: center; min-height: 52px; font-size: 1rem; }
+  .qform .speechrow .small { width: 100%; text-align: center; }
+  .qform label.btn { display: block; width: 100%; min-height: 52px; }
+  .qform .qsubmit { position: sticky; bottom: 0; z-index: 20; margin: 0 -12px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+  .qform .qsubmit .err { margin: 0 0 8px; }
+  .qform .qsubmit .btn { min-height: 56px; font-size: 1.1rem; }
+}

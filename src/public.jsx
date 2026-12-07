@@ -84,8 +84,8 @@ const URGENCY = ['Emergency (active leak, no power, safety issue)', 'Within a we
 
 function Radio({ name, options, value, onChange }) {
   return (
-    <div>{options.map((o) => (
-      <label key={o} className="check"><input type="radio" name={name} checked={value === o} onChange={() => onChange(o)} />{o}</label>
+    <div className={'choices' + (options.length === 3 && options.every((o) => o.length < 8) ? ' row3' : '')}>{options.map((o) => (
+      <label key={o} className={'check choice' + (value === o ? ' on' : '')}><input type="radio" name={name} checked={value === o} onChange={() => onChange(o)} />{o}</label>
     ))}</div>
   );
 }
@@ -157,12 +157,12 @@ export function QuoteForm() {
       <h1>Let's start fixing</h1>
       <p className="muted">Tell us what needs fixing. Free estimate, no obligation, about a minute.</p>
       {clearBar}
-      <form key={formKey} onSubmit={submit}>
+      <form key={formKey} onSubmit={submit} className="qform">
         <input className="hp" tabIndex={-1} autoComplete="off" value={f.website} onChange={(e) => set('website')(e.target.value)} aria-hidden="true" />
         <div className="card">
           <h2>The job</h2>
-          <label>What do you need done?</label>
-          <div className="chips">{WORK.map((w) => <span key={w} className={'chip' + (f.work_types.includes(w) ? ' on' : '')} onClick={() => toggleWork(w)}>{w}</span>)}</div>
+          <label id="q-work">What do you need done? <span className="small muted">(pick all that apply)</span></label>
+          <div className="chips workchips" role="group" aria-labelledby="q-work">{WORK.map((w) => <button type="button" key={w} className={'chip' + (f.work_types.includes(w) ? ' on' : '')} aria-pressed={f.work_types.includes(w)} onClick={() => toggleWork(w)}>{w}</button>)}</div>
           <label htmlFor="q-desc">Describe the problem or project</label>
           <SpeechTextarea id="q-desc" required value={f.description} onChange={set('description')} placeholder="e.g. Kitchen faucet drips constantly, and the cabinet door under the sink won't close." />
           {f.work_types.length > 0 && (<div className="card soft" style={{ marginTop: 10 }}>
@@ -189,9 +189,9 @@ export function QuoteForm() {
           <h2>How to reach you</h2>
           <NameFields required value={f.name} onChange={set('name')} />
           <label>Mobile phone</label>
-          <input required type="tel" value={f.phone} onChange={(e) => set('phone')(e.target.value)} autoComplete="tel" />
+          <input required type="tel" inputMode="tel" enterKeyHint="next" value={f.phone} onChange={(e) => set('phone')(e.target.value)} autoComplete="tel" />
           <label>Email <span className="muted small">(optional — your estimate and job updates come here)</span></label>
-          <input type="email" value={f.email} onChange={(e) => set('email')(e.target.value)} autoComplete="email" />
+          <input type="email" inputMode="email" enterKeyHint="next" autoCapitalize="off" spellCheck={false} value={f.email} onChange={(e) => set('email')(e.target.value)} autoComplete="email" />
           <label>Best way to reach you</label>
           <Radio name="cm" options={['Call', 'Text', 'Either']} value={f.contact_method} onChange={set('contact_method')} />
           {f.contact_method && f.contact_method !== 'Call' && <p className="small muted" style={{ margin: 0 }}>We'll text you about this request. Reply STOP any time.</p>}
@@ -199,8 +199,10 @@ export function QuoteForm() {
           <textarea value={f.notes} onChange={(e) => set('notes')(e.target.value)} placeholder="Best times to reach you, gate or parking info, pets, landlord contact if renting…" />
           <p className="small muted">Please don't include alarm codes, lockbox codes or payment details. We'll get anything like that by phone.</p>
         </div>
-        {err && <div className="err">{err}</div>}
-        <button className="btn" disabled={busy} style={{ width: '100%' }}>{busy ? (upMsg || 'Sending…') : 'Get my free quote'}</button>
+        <div className="qsubmit">
+          {err && <div className="err" role="alert">{err}</div>}
+          <button className="btn" disabled={busy} style={{ width: '100%' }}>{busy ? (upMsg || 'Sending…') : 'Get my free quote'}</button>
+        </div>
         {dirty && !confirmClear && <p className="small" style={{ textAlign: 'center' }}><button type="button" className="link" onClick={() => { setConfirmClear(true); window.scrollTo(0, 0); }}>Clear all and start over</button></p>}
       </form>
     </Shell>
