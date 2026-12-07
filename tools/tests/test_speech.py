@@ -1,4 +1,6 @@
 """The quote form's "Describe the problem" box lets people talk instead of typing."""
+import json
+
 from playwright.sync_api import expect
 
 # A pretend speech engine: the check says what was "heard" by calling window.__hear(text, final).
@@ -59,3 +61,20 @@ def test_no_mic_button_where_the_browser_cannot_listen(open_app):
     page, box = quote_form(open_app, NO_SPEECH)
     expect(box).to_be_visible()
     expect(page.get_by_role('button', name='Talk instead of typing')).to_have_count(0)
+
+
+def test_portal_request_work_box_has_the_mic_too(open_app):
+    # Catches: the portal's "Request work" box missing the mic the quote form has.
+    from conftest import HOMEOWNER
+    app = open_app(signed_in=True, overview=HOMEOWNER)
+    app.context.add_init_script(FAKE_SPEECH)
+    home = {'property': {'address': '12 Oak St', 'town': 'Kirkwood'}, 'requests': [], 'documents': [], 'plan': None}
+    app.context.route('**/rest/v1/rpc/portal_property', lambda route: route.fulfill(
+        status=200, headers={'access-control-allow-origin': '*'}, content_type='application/json', body=json.dumps(home)))
+    app.open(f"/portal/home/{HOMEOWNER['homes'][0]['id']}")
+    app.page.get_by_role('button', name='Request work').click()
+    box = app.page.get_by_label('What needs doing?')
+    box.fill('Gutter is loose.')
+    app.page.get_by_role('button', name='Talk instead of typing').click()
+    app.page.evaluate('window.__hear("over the garage", true)')
+    expect(box).to_have_value('Gutter is loose. Over the garage')
