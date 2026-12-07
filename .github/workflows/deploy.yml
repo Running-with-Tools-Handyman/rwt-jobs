@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # first day of March, June, September and December: the checklist house's weather changes season
+    - cron: '7 5 1 3,6,9,12 *'
 permissions:
   contents: read
   pages: write
@@ -21,6 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Weather on the checklist house matches today's season
+        run: python3 tools/website/blueprint/season.py dist/site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

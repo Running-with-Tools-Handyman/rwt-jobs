@@ -5,7 +5,10 @@
                so the home page and the full checklist page share it.
   house.css    its styles            } both go in Appearance > Additional CSS
   hero.css     blueprint behind the  }
-               home page headline
+               home page headline     }
+  motion.css   chimney smoke, the     }
+               season's weather and   }
+               each room's hover scene}
 
 How the house works: each room is a <details name="rwt-room"> (the shared name lets only one stay open).
 Its <summary> has no height of its own; the parts you tap are positioned over the drawing with percentages
@@ -18,7 +21,7 @@ import html, os, sys
 from draw import section, SEC_ROOMS
 from rooms import ROOMS, OPEN, QUOTE, U
 
-ASSETS = 'https://matchhead315.github.io/rwt-jobs/site/'
+ASSETS = 'https://running-with-tools-handyman.github.io/rwt-jobs/site/'
 AR = 780.0 / 1072.0            # drawing height / width
 WIDE = 0.60                    # share of the block the drawing takes on wide screens
 BREAK = 960                    # px: at or below this the phone layout is used
@@ -142,6 +145,29 @@ def house_css():
            legend=legend, bh=bh, rooms_wide=room_css(WIDE, False), rooms_narrow=room_css(1.0, True))
 
 
+def motion_css(assets=None):
+    """Lays the motion sheets from motion.py over the checklist house. One ::after holds every layer: the nine room
+    scenes (shrunk to nothing until their room is hovered, so they are loaded up front) and then the weather sheet.
+    Leaves the drawing alone for anyone with reduce motion turned on."""
+    from motion import ROOMS
+    a = assets or ASSETS
+    imgs = ','.join('url(%shouse-hover-%s.svg)' % (a, k) for k in ROOMS) + ',url(%shouse-sky.svg)' % a
+    def sizes(on):
+        return ','.join('100% 100%' if k == on else '0 0' for k in ROOMS) + ',100% 100%'
+    hover = ''.join('.rwt-house:has(.rwt-rm-%s>.rwt-sum:hover) .rwt-house-draw::after{background-size:%s}\n' % (k, sizes(k)) for k in ROOMS)
+    focus = ''.join('.rwt-house:has(.rwt-rm-%s>.rwt-sum:focus-visible) .rwt-house-draw::after{background-size:%s}\n' % (k, sizes(k)) for k in ROOMS)
+    tap = ''.join('.rwt-house:has(.rwt-rm-%s:target) .rwt-house-draw::after{background-size:%s}\n' % (k, sizes(k)) for k in ROOMS)
+    return """/* Checklist house motion (Dec 2026): chimney smoke and this season's weather over the drawing, and a small scene in each room while the mouse is on it (phones: the room you tap). The drawings live on GitHub Pages (tools/website/blueprint/motion.py). Off for reduce motion. Delete this whole block to undo. */
+@media (prefers-reduced-motion:no-preference){
+.rwt-house-draw::after{content:"";position:absolute;top:0;left:0;width:100%%;height:100%%;pointer-events:none;background-image:%(imgs)s;background-repeat:no-repeat;background-position:0 0;background-size:%(none)s}
+%(focus)s}
+@media (prefers-reduced-motion:no-preference) and (hover:hover){
+%(hover)s}
+@media (prefers-reduced-motion:no-preference) and (hover:none){
+%(tap)s}
+""" % dict(imgs=imgs, none=sizes(None), hover=hover, focus=focus, tap=tap)
+
+
 SCRIM = 'radial-gradient(ellipse %s at 50%% 50%%,rgba(0,0,0,.84) 0%%,rgba(0,0,0,.66) 50%%,rgba(0,0,0,%s) 100%%)'
 
 
@@ -169,6 +195,6 @@ def hero_css(sel='.rwt-hero'):
 if __name__ == '__main__':
     dest = sys.argv[1]
     os.makedirs(dest, exist_ok=True)
-    for name, body in (('house.html', house_html()), ('house.css', house_css()), ('hero.css', hero_css())):
+    for name, body in (('house.html', house_html()), ('house.css', house_css()), ('hero.css', hero_css()), ('motion.css', motion_css())):
         open(os.path.join(dest, name), 'w').write(body)
         print(name, len(body), 'bytes')
