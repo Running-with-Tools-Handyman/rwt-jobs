@@ -455,3 +455,17 @@ details.adddetails .card { border: 0; padding: 10px 0 0; margin: 0; }
   .glassy .btn, .glassy .tile, .glassy .bigcard, .glassy .list a.req, .glassy .side .sbitem { transition: none; }
   .glassy .btn:hover, .glassy .tile:hover, .glassy .bigcard:hover, .glassy .list a.req:hover { transform: none; }
 }
+
+/* ---------- talk instead of typing (mic button under a text box, src/speech.jsx) ---------- */
+.speechrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.micbtn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-weight: 700; font-size: .95rem; padding: 9px 16px; min-height: 44px;
+  border: 1.5px solid #000; border-radius: 999px; background: #fff; color: #000; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
+.micbtn:hover { box-shadow: 0 6px 18px rgba(0,0,0,.14); }
+.micbtn:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+.micbtn.on { background: #000; color: #fff; box-shadow: 0 0 0 4px rgba(0,0,0,.12); }
+.micdot { width: 9px; height: 9px; border-radius: 50%; background: #ff4d4d; animation: micpulse 1.1s ease-in-out infinite; }
+@keyframes micpulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+.glassy .micbtn { background: rgba(0,0,0,.45); color: #fff; border-color: rgba(255,255,255,.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.glassy .micbtn.on { background: #fff; color: #000; border-color: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.16); }
+.glassy .micbtn:focus-visible { outline-color: #fff; }
+@media (prefers-reduced-motion: reduce) { .micdot { animation: none; } .micbtn { transition: none; } }

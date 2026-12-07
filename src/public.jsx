@@ -5,6 +5,7 @@ import { AddressBlock, NameFields, joinAddress, splitAddress } from './address.j
 import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { PinPicker, SpotMap, navUrl } from './map.jsx';
 import { NavRow } from './nav.jsx';
+import { SpeechTextarea } from './speech.jsx';
 
 const BIZ = 'Running With Tools Handyman';
 const BIZ_PHONE = '(314) 941-4573';
@@ -162,8 +163,8 @@ export function QuoteForm() {
           <h2>The job</h2>
           <label>What do you need done?</label>
           <div className="chips">{WORK.map((w) => <span key={w} className={'chip' + (f.work_types.includes(w) ? ' on' : '')} onClick={() => toggleWork(w)}>{w}</span>)}</div>
-          <label>Describe the problem or project</label>
-          <textarea required value={f.description} onChange={(e) => set('description')(e.target.value)} placeholder="e.g. Kitchen faucet drips constantly, and the cabinet door under the sink won't close." />
+          <label htmlFor="q-desc">Describe the problem or project</label>
+          <SpeechTextarea id="q-desc" required value={f.description} onChange={set('description')} placeholder="e.g. Kitchen faucet drips constantly, and the cabinet door under the sink won't close." />
           {f.work_types.length > 0 && (<div className="card soft" style={{ marginTop: 10 }}>
             <strong>A few quick questions</strong> <span className="small muted">(optional — helps us price it without a second trip)</span>
             <QuestionBlock sets={questionsFor(f.work_types, f.description)} answers={answers} onChange={setAnswers} />
