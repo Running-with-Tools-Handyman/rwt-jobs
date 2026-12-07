@@ -78,3 +78,35 @@ def test_portal_request_work_box_has_the_mic_too(open_app):
     app.page.get_by_role('button', name='Talk instead of typing').click()
     app.page.evaluate('window.__hear("over the garage", true)')
     expect(box).to_have_value('Gutter is loose. Over the garage')
+
+
+def test_office_new_request_description_has_the_mic(open_app):
+    # Catches: the owner's New request screen missing the mic for jobs taken over the phone.
+    app = open_app(signed_in=True, admin=True)
+    app.context.add_init_script(FAKE_SPEECH)
+    app.open('/new')
+    box = app.page.get_by_label('Description')
+    app.page.get_by_role('button', name='Talk instead of typing').click()
+    app.page.evaluate('window.__hear("water heater leaking in the garage", true)')
+    expect(box).to_have_value('Water heater leaking in the garage')
+
+
+def test_tenant_report_box_has_the_mic(open_app):
+    # Catches: the tenant's "What's wrong?" box missing the mic.
+    app = open_app()
+    app.context.add_init_script(FAKE_SPEECH)
+    view = {'business': {'name': 'Running With Tools Handyman', 'phone': '(314) 941-4573'}, 'landlord': 'Pat',
+            'property': {'address': '12 Oak St', 'town': 'Kirkwood', 'nickname': ''}}
+
+    def tenant(route):
+        if (route.request.post_data_json or {}).get('action') == 'tenant_view':
+            return route.fulfill(status=200, headers={'access-control-allow-origin': '*'},
+                                 content_type='application/json', body=json.dumps(view))
+        return route.fallback()
+    app.context.route('**/functions/v1/portal', tenant)
+    app.open('/t/made-up-token')
+    box = app.page.get_by_label("What's wrong?")
+    box.fill('Toilet runs.')
+    app.page.get_by_role('button', name='Talk instead of typing').click()
+    app.page.evaluate('window.__hear("all night", true)')
+    expect(box).to_have_value('Toilet runs. All night')

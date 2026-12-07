@@ -1251,7 +1251,7 @@ export function TenantPage({ token }) {
         <label>Mobile phone</label><input required type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" />
         <label>Email (optional)</label><input type="email" value={f.email} onChange={set('email')} autoComplete="email" />
         <label>Where is the problem?</label><input value={f.location} onChange={set('location')} placeholder="e.g. upstairs bathroom, kitchen sink" />
-        <label>What's wrong?</label><textarea required value={f.description} onChange={set('description')} placeholder="What's happening, when it started, anything you've tried." />
+        <label htmlFor="t-desc">What's wrong?</label><SpeechTextarea id="t-desc" required value={f.description} onChange={(v) => setF((x) => ({ ...x, description: v }))} placeholder="What's happening, when it started, anything you've tried." />
         <label>Photos or a short video (optional)</label>
         <MediaPicker files={files} setFiles={setFiles} />
         <div className="card soft" style={{ marginTop: 10 }}><strong>Quick questions</strong> <span className="small muted">(optional)</span>
