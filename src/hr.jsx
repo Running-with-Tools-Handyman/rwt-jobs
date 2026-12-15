@@ -302,7 +302,7 @@ function AccessCard({ emp, id, reload }) {
       </div>
       {err && <div className="err">{err}</div>}
       <p className="small muted" style={{ margin: 0 }}>
-        <strong>Office</strong> lets them sign in at this app with {emp.email || 'their email'} (Google or an emailed link) and see jobs, homeowners, subs and settings, the same as you. <strong>Office + HR</strong> also shows this HR tab. Marking someone as a former employee turns their sign-in off.
+        <strong>Office</strong> lets them sign in at this app with {emp.email || 'their email'} (Google or an emailed link) and see jobs, homeowners, subs and settings, the same as you. <strong>Office + HR</strong> also shows this HR tab. Even with <strong>No sign-in</strong> they can still sign in with that email to see their own safety trainings and read and sign the handbook, nothing else. Marking someone as a former employee turns all of it off.
       </p>
     </div>
   );
@@ -507,7 +507,7 @@ function Handbook() {
           const ok = e.handbook_signed_on && e.handbook_signed_on >= String(lastChange).slice(0, 10);
           return <li key={e.id} style={{ padding: '4px 0' }}><a href={`#/hr/employee/${e.id}`}>{fullName(e)}</a>{' '}{e.handbook_signed_on ? <span className={ok ? 'badge solid' : 'badge urgent'}>{ok ? 'signed ' : 'old version, signed '}{fmtDate(e.handbook_signed_on)}</span> : <span className="badge urgent">not signed</span>}</li>;
         })}</ul>)}
-      <p className="small muted" style={{ marginBottom: 0 }}>To record a signature: print the Acknowledgment section, have them sign, then upload it on their file as "Signed handbook acknowledgment".</p>
+      <p className="small muted" style={{ marginBottom: 0 }}>Employees can sign it themselves: they sign in at the app with the email on their file (the website's Employee Login link) and press "I have read it: sign". Or print the Acknowledgment section, have them sign it on paper, and upload it on their file.</p>
     </div>
   </>);
 }
@@ -578,5 +578,66 @@ function Safety() {
     ) : (view === 'attention' ? attention : newest).length ? (
       <TrainingTable recs={view === 'attention' ? attention : newest} trainings={data.list} emps={data.emps} reload={load} />
     ) : <p className="muted">{view === 'attention' ? 'Everyone is up to date.' : 'No trainings assigned yet. Open an employee file and press "Assign the required", or use "Assign to everyone" on the training list.'}</p>}
+  </>);
+}
+
+// ---------------- What an employee sees when they sign in ----------------
+// Employees with no office access land here after signing in; office users reach it at #/me.
+// It only shows what the my_hr() database function hands back: their own trainings and the handbook.
+export function useMyHr(enabled = true) {
+  const [state, setState] = useState(enabled ? { loading: true } : { loading: false, data: null });
+  const load = async () => {
+    const { data, error } = await sb.rpc('my_hr');
+    setState({ loading: false, data: error ? null : data || null });
+  };
+  useEffect(() => { if (enabled) load(); }, [enabled]);
+  return [state, load];
+}
+
+export function MyHR({ data, reload, office = false }) {
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const me = data.employee;
+  const changed = String(data.handbook_updated || '').slice(0, 10);
+  const signedCurrent = me.handbook_signed_on && (!changed || me.handbook_signed_on >= changed);
+  const sign = async () => {
+    if (!window.confirm('Sign the handbook? This records that you received and read it, with today\'s date.')) return;
+    setBusy(true); setErr('');
+    const { error } = await sb.rpc('sign_handbook');
+    setBusy(false);
+    if (error) setErr(error.message); else reload();
+  };
+  const due = data.trainings.filter((t) => trainingState(t) !== 'current');
+  return (<>
+    <h1>Hi {me.preferred_name || me.first_name}</h1>
+    {err && <div className="err">{err}</div>}
+    <div className="card" id="my-trainings">
+      <h2 style={{ marginTop: 0 }}>My safety trainings</h2>
+      {!data.trainings.length ? <p className="small muted" style={{ margin: 0 }}>Nothing assigned to you yet.</p> : (<>
+        {due.length > 0 && <p className="small" style={{ marginTop: 0 }}><strong>{due.length} to do.</strong> Ask the office when the next class is.</p>}
+        <table><thead><tr><th>Training</th><th>Status</th><th className="hide-sm">Done</th><th>Next due</th></tr></thead>
+          <tbody>{data.trainings.map((t, i) => { const s = trainingState(t); return (
+            <tr key={i}>
+              <td><strong>{t.title}</strong>{t.description && <div className="small muted">{t.description}</div>}</td>
+              <td><span className={STATE_BADGE[s]}>{s}</span></td>
+              <td className="hide-sm">{t.completed_on ? fmtDate(t.completed_on) : ''}</td>
+              <td>{t.completed_on ? (t.expires_on ? fmtDate(t.expires_on) : 'once') : (t.due_on ? fmtDate(t.due_on) : '')}</td>
+            </tr>); })}</tbody></table></>)}
+    </div>
+    <div className="card" id="my-handbook">
+      <div className="spread"><h2 style={{ margin: 0 }}>Employee handbook</h2>
+        {signedCurrent ? <span className="badge solid">Signed {fmtDate(me.handbook_signed_on)}</span> : <span className="badge urgent">{me.handbook_signed_on ? 'Updated: please sign again' : 'Please read and sign'}</span>}</div>
+      <p className="small muted">{changed ? `Last changed ${fmtDate(changed)}.` : ''}</p>
+      <div className="btns" style={{ marginTop: 0 }}><button className="btn sm alt" onClick={() => setOpen((v) => !v)}>{open ? 'Hide handbook' : 'Read the handbook'}</button></div>
+      {open && data.handbook.map((s, i) => (
+        <section key={i} style={{ marginTop: 16 }}><h3 style={{ marginBottom: 4 }}>{i + 1}. {s.title}</h3><div style={{ whiteSpace: 'pre-wrap' }}>{s.body}</div></section>))}
+      {!signedCurrent && open && (
+        <div className="card soft" style={{ marginTop: 16 }}>
+          <p style={{ marginTop: 0 }}>I received the Running With Tools Handyman employee handbook. I understand I should read it, ask questions about anything unclear, and follow it. I understand it is not a contract and my employment is at will.</p>
+          <button className="btn" disabled={busy} onClick={sign}>{busy ? 'Signing…' : 'I have read it: sign'}</button>
+        </div>)}
+    </div>
+    {!office && <p className="small muted">Need the jobs dashboard? Ask the owner to turn on office access for you.</p>}
   </>);
 }

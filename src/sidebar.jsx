@@ -212,6 +212,7 @@ export function Sidebar({ open = false, onClose = () => {} }) {
           <button type="button" className="sbmore" onClick={() => setMenu(!menu)} tabIndex={-1} aria-hidden="true"><Icon name="dots" /></button>
           {menu && (
             <div className="sbmenu" role="menu">
+              <a href="#/me" role="menuitem"><Icon name="hr" />My trainings & handbook</a>
               <a href={SITE_URL} role="menuitem"><Icon name="globe" />Go to the website</a>
               <button type="button" role="menuitem" onClick={() => sb.auth.signOut()}><Icon name="out" />Sign out</button>
             </div>

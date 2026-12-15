@@ -217,6 +217,7 @@ begin
   return new;
 end;
 $$;
+revoke all on function public.hr_employee_left() from public, anon, authenticated;
 drop trigger if exists hr_employee_left on public.employees;
 create trigger hr_employee_left before update on public.employees
   for each row execute function public.hr_employee_left();

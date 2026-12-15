@@ -63,6 +63,8 @@ class Backend:
         self.admin = False      # answer to rpc is_admin
         self.overview = None    # answer to rpc portal_overview (None = signed in but no profile yet)
         self.hr = False         # answer to rpc is_hr_admin (None = the HR setup has not been run on the database)
+        self.rpcs = {}          # answers for other database functions, e.g. {'my_hr': {...}}
+        self.calls = []         # names of database functions the page called, in order
         self.tables = {}        # rows to answer for a table, e.g. {'employees': [...]}; anything else is empty
 
     def answer(self, route):
@@ -97,6 +99,10 @@ class Backend:
                              'message': 'Could not find the function public.is_hr_admin without parameters in the schema cache'}, 404)
             return send(self.hr)
         if path.startswith('/rest/v1/rpc/'):
+            name = path[len('/rest/v1/rpc/'):]
+            self.calls.append(name)
+            if name in self.rpcs:
+                return send(self.rpcs[name])
             return send({'code': 'P0001', 'details': None, 'hint': None, 'message': 'Not found'}, 400)
         if path.startswith('/rest/v1/'):
             rows = self.tables.get(path[len('/rest/v1/'):], [])
@@ -184,12 +190,12 @@ def browser():
 
 @pytest.fixture
 def open_app(base, browser):
-    """open_app(signed_in=False, admin=False, overview=None, hr=False, tables=None, width=1280, height=800) -> App"""
+    """open_app(signed_in=False, admin=False, overview=None, hr=False, tables=None, rpcs=None, width=1280, height=800) -> App"""
     contexts = []
 
-    def start(signed_in=False, admin=False, overview=None, hr=False, tables=None, width=1280, height=800):
+    def start(signed_in=False, admin=False, overview=None, hr=False, tables=None, rpcs=None, width=1280, height=800):
         backend = Backend()
-        backend.admin, backend.overview, backend.hr, backend.tables = admin, overview, hr, tables or {}
+        backend.admin, backend.overview, backend.hr, backend.tables, backend.rpcs = admin, overview, hr, tables or {}, rpcs or {}
         context = browser.new_context(viewport={'width': width, 'height': height})
         context.set_default_timeout(WAIT_MS)
         contexts.append(context)

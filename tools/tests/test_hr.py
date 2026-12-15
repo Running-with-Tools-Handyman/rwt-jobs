@@ -78,3 +78,35 @@ def test_safety_lists_overdue_training(open_app):
     app.open('/hr/safety')
     expect(app.page.get_by_role('button', name='Needs attention (1)')).to_be_visible()
     expect(app.page.get_by_role('row').filter(has_text='Ladders and fall protection').get_by_text('overdue')).to_be_visible()
+
+
+MY_HR = {'employee': {'first_name': 'Sam', 'preferred_name': None, 'last_name': 'Tester', 'job_title': 'Handyman', 'handbook_signed_on': None},
+         'handbook': [{'title': 'Welcome', 'body': 'Welcome to the crew.'}], 'handbook_updated': '2026-12-15T00:00:00Z',
+         'trainings': [{'title': 'Ladders and fall protection', 'description': None, 'topics': None,
+                        'due_on': '2025-02-01', 'completed_on': None, 'expires_on': None}]}
+EMPLOYEE = {'signed_in': True, 'rpcs': {'my_hr': MY_HR, 'sign_handbook': '2026-12-15'}}
+
+
+def test_employee_sign_in_shows_their_trainings_and_handbook(open_app):
+    # Catches: an employee with no office access being sent to the homeowner portal instead of their HR page.
+    app = open_app(**EMPLOYEE)
+    app.open('/')
+    expect(app.page.get_by_role('heading', name='Hi Sam')).to_be_visible()
+    expect(app.page.get_by_role('row').filter(has_text='Ladders and fall protection').get_by_text('overdue')).to_be_visible()
+    expect(app.page.get_by_text('Please read and sign')).to_be_visible()
+    expect(app.page.get_by_text('Go to my portal')).to_have_count(0)
+
+
+def test_employee_can_sign_the_handbook(open_app):
+    app = open_app(**EMPLOYEE)
+    app.open('/')
+    app.page.get_by_role('button', name='Read the handbook').click()
+    expect(app.page.get_by_text('Welcome to the crew.')).to_be_visible()
+    app.page.once('dialog', lambda d: d.accept())
+    app.page.get_by_role('button', name='I have read it: sign').click()
+    for _ in range(30):     # the call goes out a moment after the confirm box is accepted
+        if 'sign_handbook' in app.backend.calls and app.backend.calls.count('my_hr') >= 2:
+            break
+        app.page.wait_for_timeout(100)
+    assert 'sign_handbook' in app.backend.calls
+    assert app.backend.calls.count('my_hr') >= 2   # the page reloads to show the new signature
