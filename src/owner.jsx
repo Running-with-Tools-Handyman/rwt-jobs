@@ -24,6 +24,7 @@ function OwnerBar() {
         <a className={on('/')} href="#/">Jobs</a>
         <a className={on('/new')} href="#/new">+ New</a>
         <a className={on('/inspections')} href="#/inspections">Inspections</a>
+        <a className={on('/report')} href="#/reports">Reports</a>
         <a className={on('/subs')} href="#/subs">Subs</a>
         <a className={on('/people')} href="#/people">Clients</a>
         <a className={on('/settings')} href="#/settings">Settings</a>
@@ -41,6 +42,7 @@ function TabBar({ onMore, moreOpen }) {
       <a className={'tab' + on('/')} href="#/"><span className="ti">⌂</span>Today</a>
       <a className={'tab' + on('/new')} href="#/new"><span className="ti">＋</span>New</a>
       <a className={'tab' + on('/inspection')} href="#/inspections"><span className="ti">☰</span>Inspect</a>
+      <a className={'tab' + on('/report')} href="#/reports"><span className="ti">▤</span>Reports</a>
       <a className={'tab' + on('/subs')} href="#/subs"><span className="ti">⚒</span>Subs</a>
       <button className={'tab' + (moreOpen ? ' on' : '')} onClick={onMore} aria-expanded={moreOpen}><span className="ti">⋯</span>More</button>
     </nav>

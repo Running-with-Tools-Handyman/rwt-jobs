@@ -1,6 +1,7 @@
 """Browser checks for the app. They drive the real production build in Chrome.
 
-    npm test            (same as: python3 -m pytest tools/tests -q)
+    python3 -m pytest tools/tests -q
+    npm test            (these, then the report builder's checks and the reports function's checks)
 
 Nothing here talks to the real Supabase project or the real website. Every request to
 either one is answered by the stand-ins below, so the checks change no data and are safe
@@ -11,9 +12,11 @@ import functools
 import http.server
 import json
 import os
+import re
 import subprocess
 import threading
 import time
+import uuid
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -56,12 +59,145 @@ def fake_jwt():
                      'not-a-real-signature'])
 
 
+def _pick(row, select):
+    """PostgREST's select, for the forms the app uses: plain columns and alias:column->key->>key."""
+    if not select or select == '*':
+        return dict(row)
+    out = {}
+    for item in select.split(','):
+        alias, _, path = item.strip().rpartition(':')
+        steps = re.split(r'->>?', path)
+        value = row.get(steps[0])
+        for step in steps[1:]:
+            value = value.get(step) if isinstance(value, dict) else None
+        out[alias or steps[-1]] = value
+    return out
+
+
 class Backend:
     """What the pretend Supabase project answers. Tests set these before opening a page."""
 
     def __init__(self):
         self.admin = False      # answer to rpc is_admin
         self.overview = None    # answer to rpc portal_overview (None = signed in but no profile yet)
+        # ---- site reports (test_reports.py) ----
+        self.reports = []       # rows of the site_reports table
+        self.files = {}         # the private "reports" bucket: {path: bytes}
+        self.fn = {}            # answers of the "reports" function per action: a dict, (status, dict), or callable(body)
+        self.calls = []         # every request the app made to that table, bucket and function, in order
+        self.fail_uploads = 0   # how many of the next photo uploads are refused
+        self.fail_saves = 0     # how many of the next saves of a report are refused (no signal)
+        self.upload_delay = 0   # seconds each photo upload takes
+        self._clock = 0
+
+    def now(self):
+        """The pretend database clock: one second later each time it is read."""
+        self._clock += 1
+        return f'2026-12-15T12:{self._clock // 60:02d}:{self._clock % 60:02d}+00:00'
+
+    def add_report(self, content=None, **columns):
+        """Put a row in site_reports, the way the table's defaults would."""
+        stamp = self.now()
+        row = {'id': str(uuid.uuid4()), 'created_at': stamp, 'updated_at': stamp, 'content': content or {}, 'status': 'draft',
+               'build_id': None, 'build_requested_at': None, 'build_error': None, 'output': None, **columns}
+        self.reports.append(row)
+        return row
+
+    def finish_build(self, row, pages=10):
+        """What the builder workflow does: store the PDF and the ZIP and mark the report ready."""
+        out = f"{row['id']}/out/build-1"
+        self.files[out + '/report.pdf'] = b'%PDF-1.7 pretend report'
+        self.files[out + '/photos.zip'] = b'PK pretend photos'
+        photos = [p for e in row['content'].get('entries', []) for p in e.get('photos', [])]
+        row.update(status='ready', build_error=None, output={
+            'pdf_path': out + '/report.pdf', 'zip_path': out + '/photos.zip',
+            'pdf_name': 'Corner Cafe - Site Report SR-001.pdf', 'zip_name': 'Corner Cafe - Photos SR-001.zip', 'pages': pages,
+            'photo_names': {p['id']: f'{i:02d}_Photo.jpg' for i, p in enumerate(photos, 1)},
+            'built_at': self.now(), 'content_at': row['build_requested_at']})
+
+    def _reports_table(self, route, send):
+        req = route.request
+        query = {k: v[0] for k, v in parse_qs(urlparse(req.url).query).items()}
+        body = req.post_data_json if req.method in ('POST', 'PATCH') else None
+        self.calls.append({'to': 'table', 'method': req.method, 'query': query, 'body': body})
+        wanted = query.get('id', '')
+        rows = [r for r in self.reports if not wanted or wanted == 'eq.' + r['id']]
+        if req.method == 'PATCH' and self.fail_saves:
+            self.fail_saves -= 1
+            return send({'code': '57014', 'details': None, 'hint': None, 'message': 'pretend outage'}, 500)
+        if req.method == 'POST':
+            rows = [self.add_report((body or {}).get('content'))]
+        elif req.method == 'PATCH':
+            for row in rows:        # the table's trigger: updated_at moves only when the content changes, by the database clock
+                if 'content' in body and body['content'] != row['content']:
+                    row['updated_at'] = self.now()
+                row.update({k: v for k, v in body.items() if k != 'updated_at'})
+        elif req.method == 'DELETE':
+            self.reports = [r for r in self.reports if r not in rows]
+        elif query.get('order', '').startswith('created_at.desc'):
+            rows = sorted(rows, key=lambda r: r['created_at'], reverse=True)
+        if req.method != 'GET' and 'return=representation' not in (req.headers.get('prefer') or ''):
+            return route.fulfill(status=204, headers=CORS)
+        picked = [_pick(r, query.get('select')) for r in rows]
+        status = 201 if req.method == 'POST' else 200
+        if 'vnd.pgrst.object' in (req.headers.get('accept') or ''):
+            if len(picked) != 1:
+                return send({'code': 'PGRST116', 'details': 'The result contains 0 rows', 'hint': None,
+                             'message': 'Cannot coerce the result to a single JSON object'}, 406)
+            return send(picked[0], status)
+        return send(picked, status)
+
+    def _reports_bucket(self, route, rest, send):
+        req = route.request
+        if req.method == 'POST' and rest == 'sign/reports':             # links for a list of files
+            paths = req.post_data_json['paths']
+            self.calls.append({'to': 'bucket', 'method': 'sign', 'paths': paths})
+            return send([{'error': None, 'path': p, 'signedURL': f'/object/sign/reports/{p}?token=pretend'} if p in self.files
+                         else {'error': 'Object not found', 'path': p, 'signedURL': None} for p in paths])
+        if req.method == 'GET' and rest.startswith('sign/reports/'):     # one of those links being opened
+            name = rest[len('sign/reports/'):]
+            if name not in self.files:
+                return send({'error': 'not found'}, 404)
+            kind = 'application/pdf' if name.endswith('.pdf') else 'application/zip' if name.endswith('.zip') else 'image/jpeg'
+            return route.fulfill(status=200, headers={**CORS, 'content-type': kind}, body=self.files[name])
+        if req.method == 'POST' and rest.startswith('reports/'):         # a photo upload
+            name = rest[len('reports/'):]
+            if self.upload_delay:
+                time.sleep(self.upload_delay)
+            if self.fail_uploads:
+                self.fail_uploads -= 1
+                return send({'statusCode': '500', 'error': 'Internal', 'message': 'The upload did not go through'}, 500)
+            self.files[name] = req.post_data_buffer or b''
+            self.calls.append({'to': 'bucket', 'method': 'upload', 'path': name, 'type': req.headers.get('content-type')})
+            return send({'Key': 'reports/' + name, 'Id': 'pretend'})
+        if req.method == 'DELETE' and rest == 'reports':                 # removing files
+            gone = req.post_data_json['prefixes']
+            self.calls.append({'to': 'bucket', 'method': 'remove', 'paths': gone})
+            for name in gone:
+                self.files.pop(name, None)
+            return send([{'name': name} for name in gone])
+        return send({'message': 'not found'}, 404)
+
+    def _reports_fn(self, route, send):
+        req = route.request
+        body = req.post_data_json or {}
+        action = body.get('action')
+        self.calls.append({'to': 'fn', 'action': action, 'body': body})
+        if not (req.headers.get('authorization') or '').startswith('Bearer ey'):    # the owner's session, not the public key
+            return send({'error': 'Please sign in as the owner.'}, 401)
+        answer = self.fn.get(action)
+        if callable(answer):
+            answer = answer(body)
+        if answer is None and action == 'build':        # queue it, as the real function does
+            row = next((r for r in self.reports if r['id'] == body.get('id')), None)
+            if not row:
+                return send({'error': 'That report was not found.'}, 404)
+            row.update(status='queued', build_requested_at=self.now(), build_error=None)
+            answer = {'ok': True}
+        if answer is None:
+            return send({'error': 'Unknown action.'}, 400)
+        status, answer = answer if isinstance(answer, tuple) else (200, answer)
+        return send(answer, status)
 
     def answer(self, route):
         req = route.request
@@ -85,6 +221,12 @@ class Backend:
             if action == 'public_config':
                 return send({'maps_key': ''})
             return send({'error': 'This link is not valid any more.'}, 404)   # every token in these checks is made up
+        if path == '/rest/v1/site_reports':
+            return self._reports_table(route, send)
+        if path.startswith('/storage/v1/object/'):
+            return self._reports_bucket(route, path[len('/storage/v1/object/'):], send)
+        if path == '/functions/v1/reports':
+            return self._reports_fn(route, send)
         if path == '/rest/v1/rpc/is_admin':
             return send(self.admin)
         if path == '/rest/v1/rpc/portal_overview':

@@ -455,3 +455,18 @@ details.adddetails .card { border: 0; padding: 10px 0 0; margin: 0; }
   .glassy .btn, .glassy .tile, .glassy .bigcard, .glassy .list a.req, .glassy .side .sbitem { transition: none; }
   .glassy .btn:hover, .glassy .tile:hover, .glassy .bigcard:hover, .glassy .list a.req:hover { transform: none; }
 }
+
+/* ---------- Reports tab (src/reports.jsx) ---------- */
+.rpt-entry .photogrid { margin: 10px 0; }
+.rpt-n { position: absolute; left: 0; top: 0; background: #000; color: #fff; font-size: .75rem; font-weight: 800; padding: 2px 7px; }
+.rpt-cover { position: absolute; left: 4px; bottom: 4px; font: inherit; font-size: .72rem; font-weight: 800; padding: 4px 7px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; }
+.rpt-cover[aria-pressed="true"] { background: #000; color: #fff; }
+label.rpt-add { margin: 0; }
+.rpt-entry label.rpt-add { margin: 6px 0 0; }
+textarea.rpt-short { min-height: 64px; }
+.rpt-ask { margin: 10px 0 0; }
+.rpt-word { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
+.rpt-end { margin: 8px 0 24px; }
+.savestate { white-space: nowrap; }
+.rpt-two > * { flex: 1 1 130px; }
+.rpt-files a.ph { text-decoration: none; color: #000; }

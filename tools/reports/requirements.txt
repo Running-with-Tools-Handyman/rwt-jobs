@@ -1,0 +1,6 @@
+# What the report builder needs. Chrome itself comes from the machine (CHROME, default /usr/bin/google-chrome).
+numpy==2.5.3
+opencv-python-headless==5.0.0.93
+pikepdf==10.16.0
+playwright==1.63.0
+segno==1.6.6
