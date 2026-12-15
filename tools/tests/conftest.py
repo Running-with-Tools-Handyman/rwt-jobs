@@ -62,6 +62,8 @@ class Backend:
     def __init__(self):
         self.admin = False      # answer to rpc is_admin
         self.overview = None    # answer to rpc portal_overview (None = signed in but no profile yet)
+        self.hr = False         # answer to rpc is_hr_admin (None = the HR setup has not been run on the database)
+        self.tables = {}        # rows to answer for a table, e.g. {'employees': [...]}; anything else is empty
 
     def answer(self, route):
         req = route.request
@@ -89,9 +91,17 @@ class Backend:
             return send(self.admin)
         if path == '/rest/v1/rpc/portal_overview':
             return send(self.overview if self.overview is not None else {'profile': None, 'homes': []})
+        if path == '/rest/v1/rpc/is_hr_admin':
+            if self.hr is None:
+                return send({'code': 'PGRST202', 'details': None, 'hint': None,
+                             'message': 'Could not find the function public.is_hr_admin without parameters in the schema cache'}, 404)
+            return send(self.hr)
         if path.startswith('/rest/v1/rpc/'):
             return send({'code': 'P0001', 'details': None, 'hint': None, 'message': 'Not found'}, 400)
         if path.startswith('/rest/v1/'):
+            rows = self.tables.get(path[len('/rest/v1/'):], [])
+            if rows and req.method == 'GET':
+                return send(rows[0] if 'vnd.pgrst.object' in (req.headers.get('accept') or '') else rows)
             if 'vnd.pgrst.object' in (req.headers.get('accept') or ''):     # .single() with no matching row
                 return send({'code': 'PGRST116', 'details': 'The result contains 0 rows', 'hint': None,
                              'message': 'Cannot coerce the result to a single JSON object'}, 406)
@@ -174,12 +184,12 @@ def browser():
 
 @pytest.fixture
 def open_app(base, browser):
-    """open_app(signed_in=False, admin=False, overview=None, width=1280, height=800) -> App"""
+    """open_app(signed_in=False, admin=False, overview=None, hr=False, tables=None, width=1280, height=800) -> App"""
     contexts = []
 
-    def start(signed_in=False, admin=False, overview=None, width=1280, height=800):
+    def start(signed_in=False, admin=False, overview=None, hr=False, tables=None, width=1280, height=800):
         backend = Backend()
-        backend.admin, backend.overview = admin, overview
+        backend.admin, backend.overview, backend.hr, backend.tables = admin, overview, hr, tables or {}
         context = browser.new_context(viewport={'width': width, 'height': height})
         context.set_default_timeout(WAIT_MS)
         contexts.append(context)

@@ -37,6 +37,11 @@ SCREENS = [
     ('office inspections', '/inspections', {'signed_in': True, 'admin': True}),
     ('office inspection review', '/inspection/made-up-id', {'signed_in': True, 'admin': True}),
     ('office settings', '/settings', {'signed_in': True, 'admin': True}),
+    ('office HR employees', '/hr', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('office HR employee file', '/hr/employee/new', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('office HR handbook', '/hr/handbook', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('office HR safety', '/hr/safety', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('office HR, no HR access', '/hr', {'signed_in': True, 'admin': True}),
 ]
 OWNER = {'signed_in': True, 'admin': True}
 PORTAL_USER = {'signed_in': True, 'overview': HOMEOWNER}
