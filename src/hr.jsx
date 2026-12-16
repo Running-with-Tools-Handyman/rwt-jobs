@@ -7,6 +7,7 @@ import { sb, fmtDate, telHref, smsHref, mailHref, link, appBase } from './lib.js
 import { NavRow } from './nav.jsx';
 import { SignBlock, SignedLine } from './signature.jsx';
 import { Page, q } from './owner.jsx';
+import { Payroll, PayStubs, MyPayStubs } from './payroll.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const addMonths = (d, m) => { const x = new Date(d + 'T12:00:00'); x.setMonth(x.getMonth() + Number(m)); return x.toISOString().slice(0, 10); };
@@ -31,7 +32,7 @@ export function useHrAccess() {
 }
 
 function HrTabs({ on }) {
-  const t = [['/hr', 'Employees'], ['/hr/handbook', 'Handbook'], ['/hr/safety', 'Safety trainings']];
+  const t = [['/hr', 'Employees'], ['/hr/payroll', 'Payroll'], ['/hr/handbook', 'Handbook'], ['/hr/safety', 'Safety trainings']];
   return (
     <div className="tabs noprint" role="navigation" aria-label="HR sections">
       {t.map(([href, label]) => <a key={href} href={'#' + href} className={'btn sm' + (on === href ? '' : ' alt')} aria-current={on === href ? 'page' : undefined}>{label}</a>)}
@@ -53,6 +54,8 @@ export function HR({ sub, id }) {
   if (sub === 'safety') return <Page><HrTabs on="/hr/safety" /><Safety /></Page>;
   if (sub === 'employee' && id) return <Page><HrTabs on="/hr" /><EmployeeFile id={id} /></Page>;
   if (sub === 'print') return <Page><PrintFiles id={id} /></Page>;
+  if (sub === 'payroll') return <Page><HrTabs on="/hr/payroll" /><Payroll runId={id} /></Page>;
+  if (sub === 'paystubs' && id) return <Page><PayStubs runId={id} /></Page>;
   return <Page><HrTabs on="/hr" /><Employees /></Page>;
 }
 
@@ -121,7 +124,7 @@ function Employees() {
   if (!data) return <p>Loading…</p>;
   const shown = data.emps.filter((e) => former || e.status !== 'terminated');
   return (<>
-    <div className="spread"><h1>Employees</h1><span className="btns" style={{ margin: 0 }}><a className="btn sm alt" href="#/hr/print">Print all files</a><button className="btn sm" onClick={() => setInvite({ first_name: '', last_name: '', phone: '', email: '', status: 'candidate' })}>Send an onboarding link</button><a className="btn sm alt" href="#/hr/employee/new">+ Add employee myself</a></span></div>
+    <div className="spread"><h1>Employees</h1><span className="btns" style={{ margin: 0 }}><a className="btn sm alt" href="#/hr/payroll">Payroll</a><a className="btn sm alt" href="#/hr/print">Print all files</a><button className="btn sm" onClick={() => setInvite({ first_name: '', last_name: '', phone: '', email: '', status: 'candidate' })}>Send an onboarding link</button><a className="btn sm alt" href="#/hr/employee/new">+ Add employee myself</a></span></div>
     {invite && <InviteNew f={invite} setF={setInvite} onMade={load} />}
     {!shown.length ? <p className="muted">No employee files yet. Add your first one.</p> : (
       <table><thead><tr><th>Name</th><th className="hide-sm">Job</th><th className="hide-sm">Hired</th><th>Paperwork</th><th>Safety</th><th className="hide-sm">Dashboard</th></tr></thead>
@@ -946,6 +949,7 @@ export function MyHR({ data, reload, office = false }) {
   return (<>
     <h1>Hi {me.preferred_name || me.first_name}</h1>
     {err && <div className="err">{err}</div>}
+    <MyPayStubs />
     <div className="card" id="my-trainings">
       <h2 style={{ marginTop: 0 }}>My safety trainings</h2>
       {!data.trainings.length ? <p className="small muted" style={{ margin: 0 }}>Nothing assigned to you yet.</p> : (<>
