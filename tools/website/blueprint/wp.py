@@ -10,8 +10,9 @@
                season's weather and   }
                each room's hover scene}
 
-How the house works: each room is a <details name="rwt-room"> (the shared name lets only one stay open).
-Its <summary> has no height of its own; the parts you tap are positioned over the drawing with percentages
+How the house works: WordPress.com strips <details name> and <input>, so each room is a <div id="rwt-room-KEY">
+and its tap target is a link to #rwt-room-KEY. CSS :target shows that room's checks, so only one is ever open;
+with no room picked, the kitchen shows. The link has no height of its own; the parts you tap are positioned over the drawing with percentages
 of the block's width, so they stay on their rooms at any size.
   wide screens : name chips on the rooms, the chosen room's checks beside the drawing
   phones       : "+" dots on the drawing and a 3 x 3 grid of room buttons under it, the checks below
@@ -41,13 +42,13 @@ def house_html():
         if key == 'attic':
             url += '#whole-house-calendar'
         lis = ''.join('<li><div class="rwt-ck"><b>%s</b><span>%s</span><em>%s</em></div></li>' % (e(t), e(w), e(f)) for t, w, f in checks)
-        rooms += """<details name="rwt-room" class="rwt-rm rwt-rm-%s"%s>
-<summary%s><span class="rwt-chip">%s</span><span class="rwt-dot" aria-hidden="true">+</span></summary>
+        rooms += """<div id="rwt-room-%s" class="rwt-rm rwt-rm-%s">
+<a href="#rwt-room-%s" class="rwt-sum%s"><span class="rwt-chip">%s</span><span class="rwt-dot" aria-hidden="true">+</span></a>
 <div class="rwt-panel"><div class="rwt-ph"><b>%s</b><span>3 quick checks</span></div>
 <ul>%s</ul>
 <div class="rwt-pa"><a class="rwt-pbtn" href="%s">%s →</a><a class="rwt-plink" href="%s">Rather hand it off? Let's start fixing →</a></div></div>
-</details>
-""" % (key, ' open' if key == OPEN else '', ' class="rwt-l"' if SEC_ROOMS[key]['anchor'] == 'l' else '', e(chip), e(title), lis, url, e(link), QUOTE)
+</div>
+""" % (key, key, key, ' rwt-l' if SEC_ROOMS[key]['anchor'] == 'l' else '', e(chip), e(title), lis, url, e(link), QUOTE)
     return """<div class="rwt-house">
 <div class="rwt-house-art"><div class="rwt-house-draw"><img src="%shouse-section.svg" alt="Drawing of a house with the front wall removed, showing each room" width="1072" height="780" loading="lazy" decoding="async"></div></div>
 %s</div>
@@ -58,11 +59,11 @@ def room_css(A, phone):
     out = ''
     for n, (key, z) in enumerate(SEC_ROOMS.items()):
         l, t, w, h = z['box']
-        out += '.rwt-rm-%s summary::before{left:%s%%;width:%s%%;margin-top:%s%%;padding-bottom:%s%%%s}\n' % (
+        out += '.rwt-rm-%s .rwt-sum::before{left:%s%%;width:%s%%;margin-top:%s%%;padding-bottom:%s%%%s}\n' % (
             key, p(l * A), p(w * A), p(t * A * AR), p(h * A * AR), ';transform:rotate(%sdeg)' % z['tilt'] if 'tilt' in z else '')
         if 'box2' in z:
             l, t, w, h = z['box2']
-            out += '.rwt-rm-%s summary::after{content:"";left:%s%%;width:%s%%;margin-top:%s%%;padding-bottom:%s%%;transform:rotate(-%sdeg)}\n' % (
+            out += '.rwt-rm-%s .rwt-sum::after{content:"";left:%s%%;width:%s%%;margin-top:%s%%;padding-bottom:%s%%;transform:rotate(-%sdeg)}\n' % (
                 key, p(l * A), p(w * A), p(t * A * AR), p(h * A * AR), z['tilt'])
         if phone:
             gap, bh, rowgap, _ = LEGEND
@@ -71,6 +72,14 @@ def room_css(A, phone):
         else:
             out += '.rwt-rm-%s .rwt-chip{left:%s%%;margin-top:%s%%}\n' % (key, p(z['chip'][0] * A), p(z['chip'][1] * A * AR))
     return out
+
+
+def on_sel():
+    """Selectors for the open room: the one in the address (#rwt-room-KEY), or the default room when none is."""
+    def on(x):
+        return '.rwt-house .rwt-rm:target %s,.rwt-house:not(:has(.rwt-rm:target)) .rwt-rm-%s %s' % (x, OPEN, x)
+    return dict(on=on('.rwt-panel'), on_sum=on('.rwt-sum::before') + ',' + on('.rwt-sum::after'),
+                on_chip=on('.rwt-chip'), on_chipb=on('.rwt-chip::before'), on_dot=on('.rwt-dot'))
 
 
 def house_css():
@@ -84,16 +93,17 @@ def house_css():
 .rwt-house-art{background:#000}
 .rwt-house-draw{position:relative;height:0;padding-bottom:%(ar)s%%;overflow:hidden}
 .rwt-house-draw img{position:absolute;top:0;left:0;display:block;width:100%%;height:100%%;max-width:none;margin:0;border:0}
-.rwt-house details{margin:0;padding:0;border:0}
-.rwt-house summary{display:block;height:0;margin:0;padding:0;list-style:none;cursor:pointer}
-.rwt-house summary::-webkit-details-marker{display:none}
-.rwt-house summary::before,.rwt-house summary::after{position:absolute;top:0;height:0;transition:background .15s}
-.rwt-house summary::before{content:""}
-.rwt-house summary:hover::before,.rwt-house summary:hover::after{background:rgba(255,255,255,.12)}
-.rwt-house details[open] summary::before,.rwt-house details[open] summary::after{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px #fff}
-.rwt-house summary:focus{outline:none}
-.rwt-house summary:focus-visible::before{outline:3px solid #fff;outline-offset:-3px}
-.rwt-house summary:focus-visible .rwt-chip{outline:3px solid #fff;outline-offset:2px}
+.rwt-house .rwt-rm{margin:0;padding:0;border:0;scroll-margin-top:%(smt)s}
+.rwt-house .rwt-rm .rwt-panel{display:none}
+%(on)s{display:block}
+.rwt-house a.rwt-sum{display:block;height:0;margin:0;padding:0;cursor:pointer;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.rwt-house .rwt-sum::before,.rwt-house .rwt-sum::after{position:absolute;top:0;height:0;transition:background .15s}
+.rwt-house .rwt-sum::before{content:""}
+.rwt-house .rwt-sum:hover::before,.rwt-house .rwt-sum:hover::after{background:rgba(255,255,255,.12)}
+%(on_sum)s{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px #fff}
+.rwt-house .rwt-sum:focus{outline:none}
+.rwt-house .rwt-sum:focus-visible::before{outline:3px solid #fff;outline-offset:-3px}
+.rwt-house .rwt-sum:focus-visible .rwt-chip{outline:3px solid #fff;outline-offset:2px}
 .rwt-chip{position:absolute;top:0;display:flex;align-items:center;white-space:nowrap;line-height:1;font-weight:800;text-transform:uppercase}
 .rwt-panel{background:#fff;border:2px solid #000;box-shadow:8px 8px 0 #000;color:#000}
 .rwt-ph{display:flex;justify-content:space-between;align-items:baseline;gap:12px;background:#000;color:#fff;padding:14px 20px}
@@ -112,21 +122,22 @@ def house_css():
 .rwt-house a.rwt-plink,.rwt-house a.rwt-plink:hover,.rwt-house a.rwt-plink:focus{display:block;margin-top:12px;color:#000;text-align:center;text-decoration:underline;font-size:14px;line-height:1.3;font-weight:700}
 @media (min-width:%(wide)dpx){
 .rwt-house-art{float:left;width:%(share)s%%}
-.rwt-house details{margin-left:%(panel)s%%}
+.rwt-house .rwt-rm{margin-left:%(panel)s%%}
 .rwt-chip{gap:6px;padding:4px 7px 4px 6px;background:#fff;color:#000;border:2px solid #fff;font-size:10.5px;letter-spacing:.06em;transform:translate(-50%%,-50%%);transition:background .15s,color .15s}
 .rwt-l .rwt-chip{transform:translateY(-50%%)}
 .rwt-chip::before{content:"+";font-size:1.3em;line-height:.75;font-weight:900;transition:transform .2s}
-.rwt-house summary:hover .rwt-chip,.rwt-house details[open] .rwt-chip{background:#000;color:#fff}
-.rwt-house details[open] .rwt-chip::before{transform:rotate(45deg)}
+.rwt-house .rwt-sum:hover .rwt-chip,%(on_chip)s{background:#000;color:#fff}
+%(on_chipb)s{transform:rotate(45deg)}
 .rwt-dot{display:none}
 %(rooms_wide)s}
 @media (max-width:%(narrow)dpx){
 .rwt-house{max-width:560px !important;margin-top:22px !important}
+.rwt-house .rwt-rm{scroll-margin-top:min(calc(72.8vw + 150px),570px)}
 .rwt-house-art{padding-bottom:%(legend)dpx}
 .rwt-chip{justify-content:center;width:30.667%%;height:%(bh)dpx;margin-top:%(ar)s%%;background:#000;color:#fff;border:1.5px solid rgba(255,255,255,.75);font-size:12px;letter-spacing:.05em}
-.rwt-house details[open] .rwt-chip{background:#fff;color:#000;border-color:#fff}
+%(on_chip)s{background:#fff;color:#000;border-color:#fff}
 .rwt-dot{position:absolute;top:0;display:flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%%;background:#fff;color:#000;font-size:14px;line-height:1;font-weight:900;transform:translate(-50%%,-50%%);box-shadow:0 0 0 2.5px rgba(255,255,255,.28)}
-.rwt-house details[open] .rwt-dot{background:#000;color:#fff;box-shadow:0 0 0 2px #fff;transform:translate(-50%%,-50%%) rotate(45deg)}
+%(on_dot)s{background:#000;color:#fff;box-shadow:0 0 0 2px #fff;transform:translate(-50%%,-50%%) rotate(45deg)}
 .rwt-panel{margin:16px 8px 0 0}
 .rwt-ph{padding:12px 16px}
 .rwt-ph b{font-size:20px}
@@ -139,10 +150,10 @@ def house_css():
 .rwt-pa{padding:4px 16px 16px}
 %(rooms_narrow)s}
 @media (prefers-reduced-motion:reduce){
-.rwt-house summary::before,.rwt-house summary::after,.rwt-chip,.rwt-chip::before{transition:none}
+.rwt-house .rwt-sum::before,.rwt-house .rwt-sum::after,.rwt-chip,.rwt-chip::before{transition:none}
 }
 """ % dict(ar=p(AR * 100), wide=BREAK + 1, narrow=BREAK, share=p(WIDE * 100), panel=p(WIDE * 100 + 30 / 11.0),
-           legend=legend, bh=bh, rooms_wide=room_css(WIDE, False), rooms_narrow=room_css(1.0, True))
+           legend=legend, bh=bh, smt='90px', **on_sel(), rooms_wide=room_css(WIDE, False), rooms_narrow=room_css(1.0, True))
 
 
 def motion_css(assets=None):
