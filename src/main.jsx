@@ -12,6 +12,7 @@ import { HR, MyHR, useMyHr, JoinPage } from './hr.jsx';
 import { Page } from './owner.jsx';
 import { ProjectDashboard } from './project.jsx';
 import { Marketing } from './marketing.jsx';
+import { MyProject } from './field.jsx';
 import { SubJoin, SubTrainings } from './subs_onboard.jsx';
 import { Financials } from './financials.jsx';
 
@@ -56,7 +57,7 @@ function OwnerGate({ children }) {
       if (!session) {
         // remember the job link that was opened (e.g. from an email) so sign-in lands there
         const h = window.location.hash.replace(/^#/, '');
-        try { if (/^\/(request|project|subs|people|inspections?|settings|new|hr|me|marketing|bugs|financials)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
+        try { if (/^\/(request|project|job|subs|people|inspections?|settings|new|hr|me|marketing|bugs|financials)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
         return alive && setState({ loading: false, session: null, admin: false });
       }
       // clean the sign-in tokens out of the address bar and go back to the page that was opened
@@ -83,6 +84,9 @@ function OwnerGate({ children }) {
 function NotOffice() {
   const [hr, reload] = useMyHr();
   if (hr.loading) return <div className="wrap">Loading…</div>;
+  // #/job/<request id>: an employee's project tracker (only their own projects; the database checks).
+  const [, a, b] = window.location.hash.replace(/^#/, '').split('?')[0].split('/');
+  if (hr.data && a === 'job' && b) return <MyProject id={b} />;
   if (hr.data) return (<>
     <NavRow top />
     <div className="wrap narrow">
@@ -132,6 +136,7 @@ function App() {
   // Owner pages
   let page;
   if (a === 'request' && b) page = <RequestDetail id={b} />;
+  else if (a === 'job' && b) page = <ProjectDashboard id={b} />;   // office users opening an employee tracker link get the full dashboard
   else if (a === 'project' && b) page = <ProjectDashboard id={b} tab={new URLSearchParams(h.split('?')[1] || '').get('tab')} />;
   else if (a === 'subs') page = <Subs />;
   else if (a === 'people') page = <People />;
