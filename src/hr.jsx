@@ -111,19 +111,18 @@ function Employees() {
   const [err, setErr] = useState('');
   const [former, setFormer] = useState(false);
   const [invite, setInvite] = useState(null);
-  useEffect(() => {
-    Promise.all([
-      q(sb.from('employees').select('*').order('last_name')),
-      q(sb.from('employee_documents').select('employee_id, kind')),
-      q(sb.from('training_records').select('employee_id, due_on, completed_on, expires_on')),
-    ]).then(([emps, docs, recs]) => setData({ emps, docs, recs })).catch((e) => setErr(e.message));
-  }, []);
+  const load = () => Promise.all([
+    q(sb.from('employees').select('*').order('last_name')),
+    q(sb.from('employee_documents').select('employee_id, kind')),
+    q(sb.from('training_records').select('employee_id, due_on, completed_on, expires_on')),
+  ]).then(([emps, docs, recs]) => setData({ emps, docs, recs })).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, []);
   if (err) return <div className="err">{err}</div>;
   if (!data) return <p>Loading…</p>;
   const shown = data.emps.filter((e) => former || e.status !== 'terminated');
   return (<>
     <div className="spread"><h1>Employees</h1><span className="btns" style={{ margin: 0 }}><a className="btn sm alt" href="#/hr/print">Print all files</a><button className="btn sm" onClick={() => setInvite({ first_name: '', last_name: '', phone: '', email: '', status: 'candidate' })}>Send an onboarding link</button><a className="btn sm alt" href="#/hr/employee/new">+ Add employee myself</a></span></div>
-    {invite && <InviteNew f={invite} setF={setInvite} />}
+    {invite && <InviteNew f={invite} setF={setInvite} onMade={load} />}
     {!shown.length ? <p className="muted">No employee files yet. Add your first one.</p> : (
       <table><thead><tr><th>Name</th><th className="hide-sm">Job</th><th className="hide-sm">Hired</th><th>Paperwork</th><th>Safety</th><th className="hide-sm">Dashboard</th></tr></thead>
         <tbody>{shown.map((e) => {
@@ -297,21 +296,44 @@ function EmployeeFile({ id }) {
 const joinLink = (token) => link('/join/' + token);
 const inviteText = (first, url) => `Hi ${first || 'there'}, it's Running With Tools Handyman. Please fill out your employee info here and upload a photo of the front and back of your driver's license and ID. You'll make a login with your personal email: ${url}`;
 
+// Copy text even where the clipboard API is missing or blocked (older browsers, some PCs).
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back below */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch { return false; }
+}
+const onPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+const gmailHref = (to, subject, body) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to || '')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
 function ShareInvite({ emp, token }) {
-  const [copied, setCopied] = useState(false);
+  const [done, setDone] = useState('');
   const url = joinLink(token);
   const msg = inviteText(emp.preferred_name || emp.first_name, url);
+  const subject = 'Your Running With Tools employee info';
+  const phone = onPhone();
+  const copy = async (what, text) => setDone((await copyText(text)) ? what : 'fail');
+  const share = async () => { try { await navigator.share({ title: subject, text: msg }); } catch { /* closed the share sheet */ } };
   return (<>
-    <div className="linkbox small" style={{ wordBreak: 'break-all' }}>{url}</div>
+    <div className="linkbox small" style={{ wordBreak: 'break-all', userSelect: 'all' }}>{url}</div>
     <div className="btns">
-      {emp.phone && <a className="btn sm" href={smsHref(emp.phone, msg)}>Text it</a>}
-      <a className="btn sm alt" href={mailHref(emp.email || '', 'Your Running With Tools employee info', msg)}>Email it</a>
-      <button type="button" className="btn sm alt" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ } }}>{copied ? 'Copied' : 'Copy link'}</button>
+      <button type="button" className="btn sm" onClick={() => copy('message', msg)}>{done === 'message' ? 'Message copied ✓' : 'Copy message'}</button>
+      <button type="button" className="btn sm alt" onClick={() => copy('link', url)}>{done === 'link' ? 'Link copied ✓' : 'Copy link'}</button>
+      {phone && emp.phone && <a className="btn sm alt" href={smsHref(emp.phone, msg)}>Text it</a>}
+      {phone && <a className="btn sm alt" href={mailHref(emp.email || '', subject, msg)}>Email it</a>}
+      {!phone && <a className="btn sm alt" href={gmailHref(emp.email, subject, msg)} target="_blank" rel="noopener">Email with Gmail</a>}
+      {!phone && <a className="btn sm alt" href={mailHref(emp.email || '', subject, msg)}>Email app</a>}
+      {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="btn sm alt" onClick={share}>Share…</button>}
     </div>
+    {done === 'fail' && <div className="err">Couldn't copy here. Select the link above and copy it by hand.</div>}
+    {(done === 'message' || done === 'link') && <p className="small" style={{ margin: '4px 0 0' }}>Now paste it into a text or email to {emp.preferred_name || emp.first_name}.</p>}
+    {!phone && <p className="small muted" style={{ margin: '4px 0 0' }}>On a computer: copy the message and paste it into a text from your phone, or email it.</p>}
   </>);
 }
 
-function InviteNew({ f, setF }) {
+function InviteNew({ f, setF, onMade }) {
   const [err, setErr] = useState('');
   const [made, setMade] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -321,6 +343,7 @@ function InviteNew({ f, setF }) {
       const emp = await q(sb.from('employees').insert({ first_name: f.first_name.trim(), last_name: f.last_name.trim(), phone: blank(f.phone.trim()), email: blank(f.email.trim().toLowerCase()), status: f.status }).select('*').single());
       const inv = await q(sb.from('employee_invites').insert({ employee_id: emp.id }).select('token').single());
       setMade({ emp, token: inv.token });
+      onMade?.();
     } catch (x) { setErr(/employees_email_key/.test(x.message) ? 'Another employee file already uses that email.' : x.message); }
   };
   if (made) return (
@@ -328,7 +351,7 @@ function InviteNew({ f, setF }) {
       <h2 style={{ marginTop: 0 }}>Link ready for {made.emp.first_name}</h2>
       <p className="small" style={{ marginTop: 0 }}>They open it, make a login with their personal email, fill in their info, and upload their license and ID. It works once and expires in 14 days.</p>
       <ShareInvite emp={made.emp} token={made.token} />
-      <div className="btns"><a className="btn sm alt" href={`#/hr/employee/${made.emp.id}`}>Open their file</a><button className="btn sm alt" onClick={() => setF(null)}>Close</button></div>
+      <div className="btns"><button type="button" className="btn sm alt" onClick={() => { window.location.hash = `/hr/employee/${made.emp.id}`; }}>Open their file</button><button type="button" className="btn sm alt" onClick={() => setF(null)}>Close</button></div>
     </div>);
   return (
     <form className="card" onSubmit={create}>
