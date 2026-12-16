@@ -252,6 +252,28 @@ const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'sh
 const hoursBetween = (a, b) => Math.max(0, (new Date(b || Date.now()) - new Date(a)) / 3600000);
 const mapLink = (lat, lng) => (lat != null && lng != null ? `https://maps.google.com/?q=${lat},${lng}` : null);
 
+// Who tapped "On my way" today (field app), with the arrival time and where they were. Office only.
+function OnTheWay({ who }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    const since = new Date(); since.setHours(0, 0, 0, 0);
+    sb.from('on_my_way').select('id, employee_id, request_id, sent_at, eta_at, lat, lng, arrived_at, requests(number, properties(address))')
+      .gte('sent_at', since.toISOString()).order('sent_at', { ascending: false })
+      .then(({ data, error }) => setRows(error ? null : data || []));
+  }, []);
+  if (!rows || !rows.length) return null;
+  return (
+    <div className="card">
+      <strong>On the way today</strong>
+      {rows.map((o) => (
+        <div key={o.id} className="spread trow">
+          <span><strong>{who(o.employee_id)}</strong> → <a href={`#/project/${o.request_id}`}>#{o.requests?.number}{o.requests?.properties?.address ? ` · ${o.requests.properties.address}` : ''}</a>
+            <span className="small muted"> · tapped {fmtTime(o.sent_at)}, ETA {fmtTime(o.eta_at)}{o.arrived_at ? `, clocked in ${fmtTime(o.arrived_at)}` : ''}</span>
+            {mapLink(o.lat, o.lng) && <> · <a href={mapLink(o.lat, o.lng)} target="_blank" rel="noreferrer">where</a></>}</span>
+        </div>))}
+    </div>);
+}
+
 function Punches({ emps, per, onChanged }) {
   const [list, setList] = useState(null);
   const [missing, setMissing] = useState(false);
@@ -272,6 +294,7 @@ function Punches({ emps, per, onChanged }) {
       <p className="small muted">Employees clock in and out on their phone from their HR page. Finished punches show up in the grid above as "clock" hours. Fix a punch here if someone forgot to clock out.</p>
       {err && <div className="err">{err}</div>}
       {!list ? <p>Loading…</p> : (<>
+        <OnTheWay who={who} />
         <div className="card">
           <strong>On the clock now</strong>
           {!open.length ? <p className="small muted" style={{ margin: '6px 0 0' }}>Nobody is clocked in.</p> : open.map((p) => (
@@ -307,7 +330,7 @@ function Punches({ emps, per, onChanged }) {
 }
 
 // ---------------- time clock (employee side) ----------------
-function where() {
+export function where() {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve({});
     navigator.geolocation.getCurrentPosition((p) => resolve({ lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6 }),
@@ -315,17 +338,22 @@ function where() {
   });
 }
 
-export function TimeClock() {
-  const [d, setD] = useState(null);
+// Used alone, or by the field app (src/field.jsx), which passes the clock it already loaded and the
+// employee's jobs so a job scheduled for today can ask for "On my way" first.
+export function TimeClock({ data, reload, jobs } = {}) {
+  const [own, setOwn] = useState(null);
   const [job, setJob] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [, tick] = useState(0);
-  const load = () => sb.rpc('my_clock').then(({ data, error }) => setD(error ? null : data));
-  useEffect(() => { load(); const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
+  const load = reload || (() => sb.rpc('my_clock').then(({ data: x, error }) => setOwn(error ? null : x)));
+  useEffect(() => { if (!data) load(); const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
+  const d = data || own;
   if (!d) return null;
+  const needsOmw = (id) => { const j = (jobs || []).find((x) => x.id === id); return !!(j && j.today && !j.omw); };
   const punch = async (name) => {
+    if (name === 'clock_in' && job && needsOmw(job)) return setErr('Tap "On my way" on this job in My jobs first. It tells the office and the customer you are coming.');
     setBusy(true); setErr('');
     const at = await where();
     const args = name === 'clock_in' ? { p_request: job || null, p_lat: at.lat ?? null, p_lng: at.lng ?? null } : { p_lat: at.lat ?? null, p_lng: at.lng ?? null, p_note: note || null };
@@ -345,8 +373,9 @@ export function TimeClock() {
         <button className="btn big danger" disabled={busy} onClick={() => punch('clock_out')}>{busy ? 'Working…' : 'Clock out'}</button>
       </>) : (<>
         {(d.jobs || []).length > 0 && (<><label>Which job?</label>
-          <select aria-label="Which job" value={job} onChange={(e) => setJob(e.target.value)}><option value="">Shop / no job</option>{d.jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}</select></>)}
-        <button className="btn big" disabled={busy} onClick={() => punch('clock_in')}>{busy ? 'Working…' : 'Clock in'}</button>
+          <select aria-label="Which job" value={job} onChange={(e) => { setJob(e.target.value); setErr(''); }}><option value="">Shop / no job</option>{d.jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}</select></>)}
+        {job && needsOmw(job) && <p className="small" style={{ margin: '6px 0 0' }}>This job is on today's schedule. Tap <strong>On my way</strong> on it in My jobs before you clock in.</p>}
+        <button className="btn big" disabled={busy || (job && needsOmw(job))} onClick={() => punch('clock_in')}>{busy ? 'Working…' : 'Clock in'}</button>
       </>)}
       <p className="small muted" style={{ marginBottom: 0 }}>This week: <strong>{hrs(week)} hours</strong>. Your location is saved only when you tap the button, if your phone allows it.</p>
     </div>);

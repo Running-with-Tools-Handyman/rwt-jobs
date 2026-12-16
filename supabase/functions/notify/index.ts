@@ -1,4 +1,5 @@
-// Emails the customer when something on their job changes.
+// Emails the customer when something on their job changes, plus owner alerts for portal requests
+// and realtor inspection uploads (see ownerAlert), and "On my way" alerts from the field app (see onMyWay).
 // Called by database triggers (via notify_customer) with the shared cron key.
 // One email per event: customer_notifications has a unique (request_id, kind, ref).
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -63,6 +64,120 @@ async function subWorkOrder(rid: string, ref: string, mark: (s: string, d?: stri
   return json({ ok: true });
 }
 
+// ---------- Owner alerts: new work requests that don't come through the public quote form ----------
+// The quote form and tenant link already email the owner from the portal function. Requests made
+// inside the signed-in portal (homeowner, landlord, realtor) and realtor inspection uploads are
+// written straight to the database, so database triggers call this with kind owner_request /
+// owner_inspection. Goes to settings.business_email (rwthandy@gmail.com).
+function ownerHtml(text: string, button: { href: string; label: string }, phone?: string | null) {
+  const digits = String(phone || "").replace(/\D/g, "").slice(-10);
+  const btn = (href: string, label: string, dark = true) =>
+    `<a href="${href}" style="display:block;text-align:center;padding:16px 18px;margin:0 0 10px;font:700 18px Arial,sans-serif;text-decoration:none;border:2px solid #000;border-radius:8px;${dark ? "background:#000;color:#fff" : "background:#fff;color:#000"}">${esc(label)}</a>`;
+  const body = esc(text).replace(/(https?:\/\/\S+)/g, '<a href="$1" style="color:#000">$1</a>').replace(/\n/g, "<br>");
+  return `<div style="max-width:560px;margin:0 auto;font:16px/1.45 Arial,sans-serif;color:#000">
+${btn(button.href, button.label)}
+${digits.length === 10 ? `<table width="100%" cellpadding="0" cellspacing="0"><tr><td width="50%" style="padding-right:5px">${btn(`tel:+1${digits}`, "Call " + phone, false)}</td><td width="50%" style="padding-left:5px">${btn(`sms:+1${digits}`, "Text", false)}</td></tr></table>` : ""}
+<div style="padding:14px 0;border-top:1px solid #ddd;margin-top:6px">${body}</div>
+<p style="font-size:13px;color:#666">Running With Tools Jobs</p></div>`;
+}
+
+// deno-lint-ignore no-explicit-any
+async function ownerAlert(kind: string, rid: string, ref: string, mark: (s: string, d?: string) => any) {
+  const key = Deno.env.get("RESEND_API_KEY");
+  const { data: s } = await db.from("settings").select("business_email, app_url").eq("id", 1).single();
+  const to = String(s?.business_email || "").trim();
+  if (!key || !to) { await mark("skipped", !key ? "email not set up" : "no business email in Settings"); return json({ ok: true }); }
+  const base = String(s!.app_url || "").replace(/\/$/, "");
+  const roleName = (r?: string | null) => r === "customer" ? "homeowner" : (r || "portal user");
+  let subject = "", text = "", button = { href: `${base}/#/`, label: "Open my dashboard →" }, phone: string | null = null, requestId: string | null = null;
+
+  if (kind === "owner_request") {
+    const { data: r } = await db.from("requests").select("id, number, source, work_types, description, urgency, realtor_user_id, customers(name, phone, email), properties(address, town)").eq("id", rid).single();
+    if (!r) { await mark("skipped", "request not found"); return json({ ok: true }); }
+    // deno-lint-ignore no-explicit-any
+    const c = r.customers as any, p = r.properties as any;
+    const who = String(r.source || "portal").replace(/ portal$/, "");
+    phone = c?.phone || null;
+    requestId = r.id;
+    subject = `New request #${r.number}: ${c?.name || "Portal request"} (${p?.town || "no town"})`;
+    text = `Sent from the ${roleName(who)} portal.\n\n${c?.name || ""}\n${c?.phone || ""}${c?.email ? "\n" + c.email : ""}\n${p?.address || ""}${p?.town ? ", " + p.town : ""}\n\nWork: ${(r.work_types || []).join(", ")}\nUrgency: ${r.urgency || ""}\n\n${r.description || ""}\n\nOpen: ${base}/#/request/${r.id}`;
+    button = { href: `${base}/#/request/${r.id}`, label: "Open this job in my dashboard →" };
+  } else {
+    const { data: i } = await db.from("inspections").select("id, notes, photo_document_ids, report_document_id, requested_by, properties(address, town, closing_date, repair_deadline, customers(name))").eq("id", ref).single();
+    if (!i) return json({ ok: true });
+    const { data: u } = await db.from("profiles").select("full_name, email, phone, role, brokerage").eq("user_id", i.requested_by).maybeSingle();
+    // deno-lint-ignore no-explicit-any
+    const p = i.properties as any;
+    phone = u?.phone || null;
+    const files = [i.report_document_id ? "inspection report" : "", (i.photo_document_ids || []).length ? `${i.photo_document_ids.length} photo(s)` : ""].filter(Boolean).join(" + ");
+    subject = `New inspection upload: ${p?.address || "a property"} (${p?.town || "no town"})`;
+    text = `${u?.full_name || "A " + roleName(u?.role)}${u?.brokerage ? " (" + u.brokerage + ")" : ""} uploaded ${files || "an inspection"} for a repair estimate.\n\n${u?.phone || ""}${u?.email ? "\n" + u.email : ""}\nClient: ${p?.customers?.name || ""}\n${p?.address || ""}${p?.town ? ", " + p.town : ""}${p?.closing_date ? "\nClosing: " + p.closing_date : ""}${p?.repair_deadline ? "\nRepair deadline: " + p.repair_deadline : ""}\n\nNotes: ${i.notes || ""}\n\nOpen: ${base}/#/inspection/${i.id}`;
+    button = { href: `${base}/#/inspection/${i.id}`, label: "Open this inspection →" };
+  }
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: Deno.env.get("RESEND_FROM") || "RWT Jobs <onboarding@resend.dev>", to: [to], subject, text, html: ownerHtml(text, button, phone) }),
+  });
+  if (!res.ok) { await mark("failed", `${res.status} ${await res.text()}`); return json({ ok: false }, 502); }
+  await mark("sent", `to ${to}`);
+  if (requestId) await db.from("activity").insert({ request_id: requestId, actor: "system", event: "Owner emailed about new request", detail: subject });
+  return json({ ok: true });
+}
+
+// ---------- "On my way" from the field app ----------
+// An employee tapped "On my way" (rpc on_my_way). omw_customer tells the customer who is coming and
+// about when; omw_owner tells the office, with a map link to where the employee was when they tapped it
+// (the customer never gets the location). ref = on_my_way row id.
+const clock = (d: string) => new Date(d).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+// deno-lint-ignore no-explicit-any
+async function onMyWay(kind: string, rid: string, ref: string, mark: (s: string, d?: string) => any) {
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key) { await mark("skipped", "email not set up"); return json({ ok: true }); }
+  const { data: o } = await db.from("on_my_way").select("id, sent_at, eta_at, eta_minutes, lat, lng, employees(first_name, preferred_name, last_name, phone)").eq("id", ref).single();
+  if (!o) { await mark("skipped", "on my way not found"); return json({ ok: true }); }
+  const { data: r } = await db.from("requests").select("id, number, source, track_token, customers(name, email, phone, email_updates), properties(address, town)").eq("id", rid).single();
+  if (!r) { await mark("skipped", "request not found"); return json({ ok: true }); }
+  const { data: s } = await db.from("settings").select("business_name, business_phone, business_email, app_url").eq("id", 1).single();
+  const base = String(s!.app_url || "").replace(/\/$/, "");
+  // deno-lint-ignore no-explicit-any
+  const e = o.employees as any, c = r.customers as any, p = r.properties as any;
+  const tech = String(e?.preferred_name || e?.first_name || "Your technician");
+  const where = [p?.address, p?.town].filter(Boolean).join(", ") || "your home";
+  const eta = clock(o.eta_at);
+  let to = "", subject = "", text = "", html = "", replyTo: string | undefined;
+
+  if (kind === "omw_customer") {
+    if (r.source === "tenant report") { await mark("skipped", "tenant job: landlord follows in their portal"); return json({ ok: true }); }
+    if (!c?.email) { await mark("skipped", "no customer email"); return json({ ok: true }); }
+    if (c.email_updates === false) { await mark("skipped", "customer turned off updates"); return json({ ok: true }); }
+    to = c.email; replyTo = s!.business_email || undefined;
+    subject = `${tech} is on the way · arriving about ${eta}`;
+    const lines = [`<strong>${esc(tech)}</strong> from ${esc(s!.business_name)} is on the way to ${esc(where)}.`,
+      `Expected arrival: <strong>about ${esc(eta)}</strong> (around ${o.eta_minutes} minutes). Traffic can change that a little.`,
+      `Please make sure we can get in and that pets are put away. Thanks!`];
+    html = page(s!, String(c.name || "").split(" ")[0], lines, { href: `${base}/#/track/${r.track_token}`, label: "Open my job tracker" });
+    text = `${subject}\n\n${lines.map((l) => l.replace(/<[^>]+>/g, "")).join("\n\n")}\n\nJob tracker: ${base}/#/track/${r.track_token}\n\nQuestions? Call or text ${s!.business_phone}.`;
+  } else {
+    to = String(s?.business_email || "").trim();
+    if (!to) { await mark("skipped", "no business email in Settings"); return json({ ok: true }); }
+    const name = `${tech} ${e?.last_name || ""}`.trim();
+    const map = o.lat != null && o.lng != null ? `https://maps.google.com/?q=${o.lat},${o.lng}` : "";
+    subject = `On the way: ${name} → job #${r.number}, about ${eta}`;
+    text = `${name} tapped "On my way" at ${clock(o.sent_at)}.\nArriving about ${eta} (${o.eta_minutes} min).\n\nJob #${r.number}: ${c?.name || ""}\n${where}\n\n${map ? "Where they were when they tapped it: " + map + "\n\n" : "Their phone didn't share a location.\n\n"}${c?.email && c.email_updates !== false && r.source !== "tenant report" ? "The customer was emailed the arrival time." : "The customer was NOT emailed (no email on file or updates turned off). Text them if needed."}\n\nOpen: ${base}/#/project/${r.id}`;
+    html = ownerHtml(text, { href: `${base}/#/project/${r.id}`, label: "Open this project →" }, e?.phone || null);
+  }
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: Deno.env.get("RESEND_FROM") || "RWT Jobs <onboarding@resend.dev>", to: [to], reply_to: replyTo, subject, text, html }),
+  });
+  if (!res.ok) { await mark("failed", `${res.status} ${await res.text()}`); return json({ ok: false }, 502); }
+  await mark("sent", `to ${to}`);
+  if (kind === "omw_customer") await db.from("activity").insert({ request_id: rid, actor: "system", event: "Customer emailed", detail: subject });
+  return json({ ok: true });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const { data: sec } = await db.from("app_secrets").select("value").eq("name", "cron_key").single();
@@ -75,6 +190,8 @@ Deno.serve(async (req) => {
 
   try {
     if (kind === "sub_work_order") return await subWorkOrder(rid, ref, mark);
+    if (kind === "owner_request" || kind === "owner_inspection") return await ownerAlert(kind, rid, ref, mark);
+    if (kind === "omw_customer" || kind === "omw_owner") return await onMyWay(kind, rid, ref, mark);
     const { data: r } = await db.from("requests").select("id, number, source, track_token, customers(name, email, email_updates), properties(address, town)").eq("id", rid).single();
     if (!r) { await mark("skipped", "request not found"); return json({ ok: true }); }
     // deno-lint-ignore no-explicit-any

@@ -3,7 +3,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   sb, link, appBase, fmt$, fmtDate, fmtDateTime, telHref, smsHref, mailHref, mapHref, round2, lineTotal, totalsFor, STATUS_LABEL, CUSTOMER_STAGE, fmtVisit, FILTERS, jobHref,
 } from './lib.js';
-import { AddressBlock, NameFields, joinAddress, splitAddress } from './address.jsx';
+import { AddressBlock, AddressInput, NameFields, joinAddress, splitAddress } from './address.jsx';
+import { UNITS, TIME_UNITS, buildFromScope, driveFor, lineHours } from './pricing.js';
 import { suggestParts, partsSearchUrl } from './parts.js';
 import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { MediaGrid } from './public.jsx';
@@ -543,8 +544,7 @@ export function RequestDetail({ id }) {
       <ViewAs req={req} />
       <HomeProfile property={p} reload={load} req={req} />
       <PartsSection req={req} property={p} reload={load} />
-      <ScopeEditor req={req} reload={load} />
-      <SubsSection req={req} subs={subs} settings={settings} reload={load} />
+      <PrepSteps req={req} subs={subs} settings={settings} reload={load} />
       <EstimatesSection req={req} settings={settings} reload={load} />
       <JobsSection req={req} subs={subs} settings={settings} reload={load} />
       <InvoicesSection req={req} settings={settings} reload={load} />
@@ -563,7 +563,7 @@ const SCOPE_PRI = { 1: 'P1 Safety', 2: 'P2 Active damage', 3: 'P3 Code', 4: 'P4 
 function splitDescription(text) {
   return String(text || '').split(/\n|;|(?:^|\s)\d+[.)]\s|•/).map((x) => x.replace(/^(\d+[.)]\s+|[-*\s]+)/, '').trim()).filter((x) => x.length > 2).slice(0, 30);
 }
-function ScopeEditor({ req, reload }) {
+function ScopeEditor({ req, reload, bare, saveRef }) {
   const [lines, setLines] = useState(Array.isArray(req.scope) ? req.scope : []);
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState('');
@@ -571,12 +571,15 @@ function ScopeEditor({ req, reload }) {
   const change = (next) => { setLines(next); setDirty(true); setMsg(''); };
   const upd = (i, k, v) => change(lines.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const save = async () => {
-    const clean = lines.map((l) => ({ ...l, title: String(l.title || '').trim(), qty: l.qty === '' || l.qty == null ? null : Number(l.qty), priority: l.priority ? Number(l.priority) : null })).filter((l) => l.title);
+    const num = (v) => (v === '' || v == null ? null : Number(v));
+    const clean = lines.map((l) => ({ ...l, title: String(l.title || '').trim(), qty: num(l.qty), hours: TIME_UNITS[l.unit] ? null : num(l.hours), materials: num(l.materials), priority: l.priority ? Number(l.priority) : null })).filter((l) => l.title);
     const { error } = await sb.from('requests').update({ scope: clean }).eq('id', req.id);
     if (error) return setMsg(error.message);
     await logActivity(req.id, 'Scope of work updated', `${clean.length} lines`);
     setMsg('Saved. Subs see these lines on their pricing link.'); setDirty(false); reload();
+    return true;
   };
+  if (saveRef) saveRef.current = dirty ? save : null;
   const fromDescription = () => {
     const parts = splitDescription(req.description);
     if (!parts.length) return setMsg('Nothing to split in the description.');
@@ -590,10 +593,10 @@ function ScopeEditor({ req, reload }) {
     change([...lines, ...pick.map((i) => ({ id: newId(), title: `${i.title}${i.location ? ' (' + i.location + ')' : ''}`.slice(0, 200), detail: i.scope_of_work || i.description || '', qty: Number(i.labor_hours) || null, unit: i.labor_hours ? 'hr' : '', priority: Number(i.priority) || null, code_refs: i.code_refs || [] }))]);
   };
   return (
-    <div className="card" id="step-scope">
-      <div className="spread"><h2 style={{ margin: 0 }}>Scope of work <span className="small muted" style={{ fontWeight: 400 }}>({lines.length} line{lines.length === 1 ? '' : 's'})</span></h2>
+    <div className={bare ? '' : 'card'} id={bare ? undefined : 'step-scope'}>
+      <div className="spread">{bare ? <span className="small muted">{lines.length} line{lines.length === 1 ? '' : 's'}</span> : <h2 style={{ margin: 0 }}>Scope of work <span className="small muted" style={{ fontWeight: 400 }}>({lines.length} line{lines.length === 1 ? '' : 's'})</span></h2>}
         {dirty && <button className="btn sm" onClick={save}>Save scope</button>}</div>
-      <p className="small muted">Each line shows up on the sub's pricing link with a labor line ready to price and its own "Ask about this line" button. {words(req).Who}s never see sub prices.</p>
+      <p className="small muted">Each line shows up on the sub's pricing link with a labor line ready to price and its own "Ask about this line" button. Hours and materials are only for your own estimate. Subs and {words(req).who}s never see them.</p>
       {lines.map((l, i) => (
         <div key={l.id || i} className="scopeblock" style={{ borderWidth: 1 }}>
           <div className="row" style={{ alignItems: 'center' }}>
@@ -604,7 +607,11 @@ function ScopeEditor({ req, reload }) {
           <textarea value={l.detail || ''} onChange={(e) => upd(i, 'detail', e.target.value)} placeholder="Details for the sub (optional): what to do, materials, finish" style={{ minHeight: 50, marginTop: 6 }} />
           <div className="row" style={{ marginTop: 4 }}>
             <div><label>Est. qty</label><input type="number" inputMode="decimal" step="0.25" value={l.qty ?? ''} onChange={(e) => upd(i, 'qty', e.target.value)} /></div>
-            <div><label>Unit</label><input value={l.unit || ''} onChange={(e) => upd(i, 'unit', e.target.value)} placeholder="hr, ea, sq ft" /></div>
+            <div><label>Unit</label><select aria-label="Unit" value={l.unit || ''} onChange={(e) => upd(i, 'unit', e.target.value)}>
+              <option value="">Choose…</option>{UNITS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              {l.unit && !UNITS.some(([v]) => v === l.unit) && <option value={l.unit}>{l.unit}</option>}</select></div>
+            {!TIME_UNITS[l.unit] && <div><label>Labor hours</label><input aria-label="Labor hours" type="number" inputMode="decimal" step="0.25" value={l.hours ?? ''} onChange={(e) => upd(i, 'hours', e.target.value)} placeholder="total" /></div>}
+            <div><label>Materials $</label><input aria-label="Materials $" type="number" inputMode="decimal" step="1" value={l.materials ?? ''} onChange={(e) => upd(i, 'materials', e.target.value)} placeholder="your cost" /></div>
             <div><label>Priority</label><select value={l.priority || ''} onChange={(e) => upd(i, 'priority', e.target.value)}><option value="">—</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{SCOPE_PRI[n]}</option>)}</select></div>
           </div>
           {(l.code_refs || []).length > 0 && <div className="small muted" style={{ marginTop: 4 }}>Code: {l.code_refs.map((c) => c.authority).join(' · ')}</div>}
@@ -632,11 +639,81 @@ function JobSteps({ req }) {
     { label: `${words(req).Who} signs`, to: 'step-est', done: signed },
   ];
   const now = steps.findIndex((x) => !x.done);
-  const go = (id) => (id === 'top' ? window.scrollTo({ top: 0, behavior: 'smooth' }) : document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  const go = jumpTo;
   return (
     <nav className="jobsteps noprint" aria-label="Job progress">
       {steps.map((x, i) => <button key={x.label} className={x.done ? 'done' : i === now ? 'now' : ''} aria-current={i === now ? 'step' : undefined} onClick={() => go(x.to)}>{x.done ? '✓' : `${i + 1}.`} {x.label}</button>)}
     </nav>);
+}
+
+// Jump to a part of the job page. Step cards listen for this so they can open the right step first.
+function jumpTo(id) {
+  if (id === 'top') return window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.dispatchEvent(new CustomEvent('rwt-jobstep', { detail: id }));
+  setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+}
+
+// Before the estimate: write the scope, then get a price (a sub's, or your own rates). One step at a time.
+const PREP_STEPS = ['Scope of work', 'Get a price'];
+function PrepSteps({ req, subs, settings, reload }) {
+  const W = words(req);
+  const [step, setStep] = useState((req.scope || []).length ? 1 : 0);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const saveRef = React.useRef(null);
+  useEffect(() => {
+    const on = (e) => { if (e.detail === 'step-scope') setStep(0); if (e.detail === 'step-sub') setStep(1); };
+    window.addEventListener('rwt-jobstep', on);
+    return () => window.removeEventListener('rwt-jobstep', on);
+  }, []);
+  const go = async (to) => {
+    setMsg('');
+    if (to > step && saveRef.current) { setBusy(true); const ok = await saveRef.current(); setBusy(false); if (!ok) return; }
+    if (to > step && !(req.scope || []).length && !saveRef.current) return setMsg('Add at least one scope line first, or skip straight to the estimate below.');
+    setStep(to);
+  };
+  const hasEstimate = req.estimates.some((e) => ['draft', 'sent', 'viewed', 'signed'].includes(e.status));
+  const ownPrice = async () => {
+    setBusy(true);
+    try { await createEstimate(req, settings, null, true); reload(); jumpTo('step-est'); } catch (x) { setMsg(x.message); }
+    setBusy(false);
+  };
+  const lines = req.scope || [];
+  const hrs = lines.reduce((t, l) => t + lineHours(l), 0);
+  const mat = lines.reduce((t, l) => t + (Number(l.materials) || 0), 0);
+  const d = driveFor(settings, req.properties);
+  return (
+    <div className="card wizard" id="step-scope">
+      <span id="step-sub" />
+      <h2 style={{ margin: 0 }}>1 · Scope and price</h2>
+      <ol className="wizsteps" aria-label="Scope and price steps">
+        {PREP_STEPS.map((x, i) => (
+          <li key={x}><button type="button" className={'wizstep' + (i === step ? ' on' : '') + (i < step ? ' done' : '')} aria-current={i === step ? 'step' : undefined}
+            disabled={busy} onClick={() => go(i)}><span className="n">{i < step ? '✓' : i + 1}</span><span className="t">{x}</span></button></li>))}
+      </ol>
+      <div className="small muted">Step {step + 1} of {PREP_STEPS.length}</div>
+      <h3 style={{ margin: '6px 0 4px' }}>{PREP_STEPS[step]}</h3>
+      {step === 0 && <ScopeEditor req={req} reload={reload} bare saveRef={saveRef} />}
+      {step === 1 && (<>
+        <div className="card soft" style={{ margin: '6px 0 12px' }}>
+          <strong>Price it yourself</strong>
+          <div className="small" style={{ margin: '4px 0' }}>{lines.length} scope line{lines.length === 1 ? '' : 's'} · {Math.round(hrs * 100) / 100} hr labor · {fmt$(mat)} materials{d ? ` · ${d.miles} mi round trip` : ''}</div>
+          <p className="small muted" style={{ margin: '4px 0' }}>Fills the estimate from your Settings: hourly rate, materials markup, trip charge, cost per mile{settings.bill_drive_time ? ', drive time' : ''} and minimum job charge.</p>
+          {hasEstimate
+            ? <p className="small muted">There's already an estimate below. Use "Fill from scope & my rates" on its first step to redo the lines.</p>
+            : <button className="btn sm" disabled={busy || !lines.length} onClick={ownPrice}>Build estimate from scope & my rates →</button>}
+        </div>
+        <strong>Or get a price from a sub</strong>
+        <SubsSection req={req} subs={subs} settings={settings} reload={reload} bare />
+      </>)}
+      {msg && <div className="err small">{msg}</div>}
+      <div className="wiznav">
+        {step > 0 ? <button className="btn alt" disabled={busy} onClick={() => go(step - 1)}>← Back</button> : <span />}
+        {step < PREP_STEPS.length - 1
+          ? <button className="btn" disabled={busy} onClick={() => go(step + 1)}>Next: {PREP_STEPS[step + 1]} →</button>
+          : <button className="btn alt" onClick={() => jumpTo('step-est')}>Go to the estimate ↓</button>}
+      </div>
+    </div>);
 }
 
 // What the office should do next on this job, for the phone action bar.
@@ -658,7 +735,7 @@ function nextStep(req) {
 }
 function PhoneActions({ req, c, p }) {
   const n = nextStep(req);
-  const go = (id) => (id === 'top' ? window.scrollTo({ top: 0, behavior: 'smooth' }) : document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  const go = jumpTo;
   const nav = p.pin_lat != null ? navUrl(p.pin_lat, p.pin_lng) : mapHref(`${p.address || ''}, ${p.town || ''}`);
   return (
     <div className="actionbar noprint">
@@ -936,7 +1013,7 @@ function CountyFacts({ property: p, reload }) {
 }
 
 // ----- Step 2: send to a sub -----
-function SubsSection({ req, subs, settings, reload }) {
+function SubsSection({ req, subs, settings, reload, bare }) {
   const [subId, setSubId] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -963,8 +1040,8 @@ function SubsSection({ req, subs, settings, reload }) {
     setBusy(false); reload();
   };
   return (
-    <div className="card" id="step-sub">
-      <h2>1 · Get a price from a sub</h2>
+    <div className={bare ? '' : 'card'} id={bare ? undefined : 'step-sub'}>
+      {!bare && <h2>1 · Get a price from a sub</h2>}
       {req.assignments.map((a) => {
         const url = link(`/s/${a.token}`);
         const total = lineTotal(a.sub_price_items, 'unit_cost');
@@ -998,7 +1075,7 @@ function SubsSection({ req, subs, settings, reload }) {
           </div>
           {picked && !picked.phone && !picked.email && <p className="small muted">No phone or email on file for {picked.name}. Add one on the <a href="#/subs">Subs page</a>, or create the link and copy it.</p>}
         </div>) : <p className="muted">Add your subs on the <a href="#/subs">Subs page</a> first.</p>}
-      <p className="small muted">Or skip this and write the estimate yourself below.</p>
+      {!bare && <p className="small muted">Or skip this and write the estimate yourself below.</p>}
     </div>
   );
 }
@@ -1041,33 +1118,46 @@ function VisitBox({ a, req, settings, reload }) {
 }
 
 // ----- Step 3: estimate -----
+// Make a draft estimate: from a sub's price, from the scope and your rates, or blank.
+async function createEstimate(req, settings, assignment, fromScope) {
+  const valid = new Date(); valid.setDate(valid.getDate() + Number(settings.estimate_valid_days || 30));
+  const e = await q(sb.from('estimates').insert({
+    request_id: req.id, assignment_id: assignment?.id || null,
+    scope_text: Array.isArray(req.scope) && req.scope.length ? req.scope.map((l, i) => `${i + 1}. ${l.title}`).join('\n') : req.description,
+    markup_pct: settings.default_markup_pct, tax_rate_pct: settings.tax_rate_pct, deposit_pct: settings.default_deposit_pct,
+    agreement_text: agreementFor(req, settings), valid_until: valid.toISOString().slice(0, 10),
+  }).select('id').single());
+  const m = 1 + Number(settings.default_markup_pct) / 100;
+  let items;
+  if (assignment) {
+    items = assignment.sub_price_items.sort((x, y) => x.sort - y.sort).map((i, k) => ({
+      estimate_id: e.id, sort: k, kind: i.kind, description: i.description, qty: i.qty, unit: i.unit, unit_cost: i.unit_cost, unit_price: round2(i.unit_cost * m),
+    }));
+  } else if (fromScope) {
+    items = buildFromScope(req.scope, settings, req.properties).items.map((i, k) => ({ estimate_id: e.id, sort: k, ...i }));
+  }
+  if (!items?.length) items = [{ estimate_id: e.id, sort: 0, ...blankEstItem() }];
+  await q(sb.from('estimate_items').insert(items));
+  await logActivity(req.id, 'Estimate drafted', assignment ? `from ${assignment.subcontractors.name}'s price` : fromScope ? 'from scope and your rates' : 'blank');
+}
+
 function EstimatesSection({ req, settings, reload }) {
   const [busy, setBusy] = useState(false);
   const priced = req.assignments.filter((a) => a.status === 'priced');
-  const create = async (assignment) => {
+  const create = async (assignment, fromScope) => {
     setBusy(true);
-    const valid = new Date(); valid.setDate(valid.getDate() + Number(settings.estimate_valid_days || 30));
-    const e = await q(sb.from('estimates').insert({
-      request_id: req.id, assignment_id: assignment?.id || null,
-      scope_text: Array.isArray(req.scope) && req.scope.length ? req.scope.map((l, i) => `${i + 1}. ${l.title}`).join('\n') : req.description,
-      markup_pct: settings.default_markup_pct, tax_rate_pct: settings.tax_rate_pct, deposit_pct: settings.default_deposit_pct,
-      agreement_text: agreementFor(req, settings), valid_until: valid.toISOString().slice(0, 10),
-    }).select('id').single());
-    const m = 1 + Number(settings.default_markup_pct) / 100;
-    const items = assignment ? assignment.sub_price_items.sort((x, y) => x.sort - y.sort).map((i, k) => ({
-      estimate_id: e.id, sort: k, kind: i.kind, description: i.description, qty: i.qty, unit: i.unit, unit_cost: i.unit_cost, unit_price: round2(i.unit_cost * m),
-    })) : [{ estimate_id: e.id, sort: 0, ...blankEstItem() }];
-    await sb.from('estimate_items').insert(items);
-    await logActivity(req.id, 'Estimate drafted', assignment ? `from ${assignment.subcontractors.name}'s price` : 'blank');
+    try { await createEstimate(req, settings, assignment, fromScope); } catch (x) { window.alert(x.message); }
     setBusy(false); reload();
   };
+  const hasScope = (req.scope || []).length > 0;
   return (
     <div className="card" id="step-est">
       <h2>2 · Estimate to {words(req).who}</h2>
       {req.estimates.map((e) => <EstimateEditor key={e.id} est={e} req={req} settings={settings} reload={reload} />)}
       {!req.estimates.some((e) => ['draft', 'sent', 'viewed', 'signed'].includes(e.status)) && (<>
-        <p className="small muted">{priced.length ? 'Start from a sub\'s price (your cost and markup are filled in), or start blank.' : 'No sub price yet. Start blank and price it yourself, or get a sub\'s price above first.'} Then go step by step: price lines, tax and deposit, scope, agreement, review and send.</p>
+        <p className="small muted">Pick where the price comes from. Then go step by step: price lines, tax and deposit, scope, agreement, review and send.</p>
         <div className="btns">
+          {hasScope && <button className="btn sm" disabled={busy} onClick={() => create(null, true)}>Build from scope & my rates</button>}
           {priced.map((a) => <button key={a.id} className="btn sm" disabled={busy} onClick={() => create(a)}>Build from {a.subcontractors.name}'s price ({fmt$(lineTotal(a.sub_price_items, 'unit_cost'))})</button>)}
           <button className="btn sm alt" disabled={busy} onClick={() => create(null)}>Start a blank estimate</button>
         </div></>)}
@@ -1094,6 +1184,14 @@ function EstimateEditor({ est, req, settings, reload }) {
   const profit = round2(t.subtotal - cost);
   const applyMarkup = () => { const m = 1 + Number(f.markup_pct) / 100; setItems((x) => x.map((i) => ({ ...i, unit_price: round2(Number(i.unit_cost) * m) }))); };
   const priced = items.filter((i) => i.description && Number(i.unit_price) > 0);
+  const [notes, setNotes] = useState([]);
+  const refill = () => {
+    const hasLines = items.some((i) => i.description);
+    if (hasLines && !window.confirm('Replace these price lines with ones worked out from the scope and your rates?')) return;
+    const b = buildFromScope(req.scope, settings, req.properties);
+    setItems(b.items.length ? b.items : [blankEstItem()]);
+    setNotes(b.notes);
+  };
 
   const save = async () => {
     await q(sb.from('estimates').update({
@@ -1191,8 +1289,10 @@ function EstimateEditor({ est, req, settings, reload }) {
         {linesTable}
         <div className="btns">
           <button className="btn sm alt" onClick={() => setItems((x) => [...x, blankEstItem()])}>+ Add line</button>
+          {(req.scope || []).length > 0 && <button className="btn sm alt" onClick={refill}>Fill from scope & my rates</button>}
           <span className="linkbox"><span className="small" style={{ fontWeight: 700 }}>Markup</span><input aria-label="Markup %" type="number" style={{ width: 64 }} value={f.markup_pct} onChange={setField('markup_pct')} /><span className="small">%</span><button className="btn sm alt" style={{ whiteSpace: 'nowrap' }} onClick={applyMarkup}>Apply {Number(f.markup_pct) || 0}% markup</button></span>
         </div>
+        {notes.length > 0 && <ul className="small muted" style={{ margin: '8px 0 0 18px' }}>{notes.map((x) => <li key={x}>{x}</li>)}</ul>}
         <div className="spread" style={{ marginTop: 8 }}><span className="small muted">{priced.length} priced line{priced.length === 1 ? '' : 's'}</span><strong>Subtotal {fmt$(t.subtotal)}</strong></div>
       </>)}
 
@@ -1637,13 +1737,23 @@ export function Settings() {
         <p className="small muted" style={{ marginTop: 0 }}>When an address is saved, the app looks up the county record and fills in year built, size, stories, baths, flood zone and whether it's inside town limits. It never overwrites what someone typed. York County, SC is always on.</p>
         <label className="check"><input type="checkbox" checked={!!f.records_nc} onChange={(e) => setF((x) => ({ ...x, records_nc: e.target.checked }))} /> Also look up Gaston County, NC (Belmont, Cramerton, Mount Holly, Gastonia)</label>
         <p className="small muted">Gaston County's GIS terms say its data may not be "used for trade or commercial purposes" (N.C.G.S. 132-10). Check with Gaston County GIS (tax_gis@gastongov.com, 704-810-5827) before turning this on.</p>
-        <h2 style={{ marginTop: 24 }}>Price book (used by the inspection AI)</h2>
+        <h2 style={{ marginTop: 24 }} id="price-book">Price book (fills estimates from the scope, and guides the inspection AI)</h2>
         <div className="row">
           <div><label>Hourly labor rate $</label><input type="number" value={f.hourly_rate ?? ''} onChange={set('hourly_rate')} /></div>
-          <div><label>Trip charge $</label><input type="number" value={f.trip_charge ?? ''} onChange={set('trip_charge')} /></div>
+          <div><label>Your labor cost per hour $</label><input type="number" value={f.labor_cost_hourly ?? ''} onChange={set('labor_cost_hourly')} placeholder="for profit math" /></div>
           <div><label>Minimum job $</label><input type="number" value={f.min_charge ?? ''} onChange={set('min_charge')} /></div>
           <div><label>Material markup %</label><input type="number" value={f.material_markup_pct ?? ''} onChange={set('material_markup_pct')} /></div>
         </div>
+        <div className="row">
+          <div><label>Trip charge $</label><input type="number" value={f.trip_charge ?? ''} onChange={set('trip_charge')} /></div>
+          <div><label>Drive cost per mile $</label><input type="number" step="0.01" value={f.drive_cost_per_mile ?? ''} onChange={set('drive_cost_per_mile')} placeholder="0.70" /></div>
+          <div style={{ flex: '2 1 260px' }}><label>Shop / starting address (drive is measured from here)</label>
+            <AddressInput value={f.shop_address || ''} onText={(t) => setF((x) => ({ ...x, shop_address: t, shop_lat: null, shop_lng: null }))}
+              onPick={(a) => setF((x) => ({ ...x, shop_address: a.formatted || [a.street, a.town, a.state].filter(Boolean).join(', '), shop_lat: a.lat ?? null, shop_lng: a.lng ?? null }))} />
+            <div className="small muted">{f.shop_lat != null ? '✓ On the map' : f.shop_address ? 'Pick the address from the list so it can be found on the map.' : 'Not set: drive is measured from Lake Wylie.'}</div></div>
+        </div>
+        <label className="check"><input type="checkbox" checked={!!f.bill_drive_time} onChange={(e) => setF((x) => ({ ...x, bill_drive_time: e.target.checked }))} /> Also charge drive time at the hourly rate (round trip)</label>
+        <p className="small muted">"Build from scope & my rates" on a job makes: a labor line per scope line (hours × hourly rate), a materials line (your cost + markup), one trip and drive line (trip charge + round-trip miles × cost per mile{f.bill_drive_time ? ' + drive time' : ''}), and tops it up to the minimum job charge.</p>
         <label>Pricing notes for the AI</label>
         <textarea value={f.ai_pricing_notes || ''} onChange={set('ai_pricing_notes')} placeholder="e.g. We don't do roofing or panel work. GFCI swap is 0.5 hr. Use Lowe's prices." />
         <h2 style={{ marginTop: 24 }}>Google review requests</h2>
