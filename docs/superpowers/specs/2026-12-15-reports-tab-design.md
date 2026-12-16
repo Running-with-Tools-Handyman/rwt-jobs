@@ -135,6 +135,8 @@ phone polls the row ──▶ ready: shows downloads
 1. Apply `supabase/migrations/20261216_site_reports.sql` to the project.
 2. Deploy the `reports` edge function (JWT verification off) and set its one secret:
    `GITHUB_DISPATCH_TOKEN`, a fine-grained GitHub token for this repository with Actions read and write.
+   GitHub tokens expire. When this one does, or loses its access, Make report says that GitHub did
+   not accept the builder's token: make a new token and set the secret again. Nothing else changes.
 3. Merge to `main`. That deploys the app and makes the workflow startable.
 4. Build one real report from a phone and open the PDF.
 

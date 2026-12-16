@@ -249,6 +249,34 @@ async function tidy(deps, body) {
 
 const CANNOT_START = 'Could not start the report builder. Try again in a minute.';
 
+// What to tell the owner when GitHub would not start the workflow. 401, 403 and 404 are its answers to a
+// token that has expired, lacks Actions access or cannot see the repository: trying again will not help.
+export function startProblem(status) {
+  return [401, 403, 404].includes(status)
+    ? "GitHub did not accept the report builder's token. It may have expired or be missing Actions access. The builder needs a new token."
+    : CANNOT_START;
+}
+
+// Asks GitHub to run the builder workflow on the branch. It sends no inputs, so nothing about a report
+// leaves: the workflow asks this function what is queued.
+// settings = { token, repository, workflow, branch, log }; fetcher is fetch.
+export async function startWorkflow(settings, fetcher) {
+  const token = text(settings.token); // a pasted token often ends in a space or a line break
+  if (!token) throw new Fail(503, 'The report builder is not connected yet. It needs its GitHub token.');
+  const answer = await fetcher(`https://api.github.com/repos/${settings.repository}/actions/workflows/${settings.workflow}/dispatches`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'site-reports', 'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ ref: settings.branch }),
+  });
+  if (!answer.ok) {
+    if (settings.log) settings.log(`GitHub would not start the workflow: ${answer.status}`); // the status, never the token
+    throw new Fail(502, startProblem(answer.status));
+  }
+}
+
 async function build(deps, body) {
   const id = typeof body?.id === 'string' ? body.id : '';
   const row = UUID.test(id) ? await deps.db.get(id) : null;

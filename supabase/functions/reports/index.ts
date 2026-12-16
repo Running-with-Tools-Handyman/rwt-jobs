@@ -11,7 +11,7 @@
 //   ANTHROPIC_API_KEY       already set for inspection-ai
 // Optional, to point at another repository or branch: GITHUB_REPO, GITHUB_REPO_ID, GITHUB_REF.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { Fail, makeHandler } from "./core.js";
+import { Fail, makeHandler, startWorkflow } from "./core.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -41,6 +41,7 @@ async function githubKeys(refresh: boolean) {
 }
 
 type Row = Record<string, unknown>;
+const log = (line: string) => console.error("reports:", line);
 
 Deno.serve(makeHandler({
   // Who counts as the builder: a run of reports.yml in that repository, on that branch, started by this function.
@@ -48,7 +49,7 @@ Deno.serve(makeHandler({
     issuer: GITHUB_ISSUER, audience: `${URL_}/functions/v1/reports`, repositoryId: REPO_ID,
     ref: `refs/heads/${BRANCH}`, workflow: `.github/workflows/${WORKFLOW}`, keys: githubKeys,
   },
-  log: (line: string) => console.error("reports:", line),
+  log,
   model: Deno.env.get("ANTHROPIC_MODEL") || "claude-sonnet-5-5",
 
   // True only for a signed-in user whose email is on the owner list (the same check the office app makes).
@@ -104,23 +105,8 @@ Deno.serve(makeHandler({
     },
   },
 
-  // Starts the builder workflow. It takes no inputs: the workflow asks this function what is queued.
-  async dispatch() {
-    const token = Deno.env.get("GITHUB_DISPATCH_TOKEN");
-    if (!token) throw new Fail(503, "The report builder is not connected yet. It needs its GitHub token.");
-    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "site-reports", "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ ref: BRANCH }),
-    });
-    if (!r.ok) {
-      console.error("reports: GitHub would not start the workflow:", r.status);
-      throw new Error(`GitHub answered ${r.status}`);
-    }
-  },
+  // Starts the builder workflow (core.js: startWorkflow).
+  dispatch: () => startWorkflow({ token: Deno.env.get("GITHUB_DISPATCH_TOKEN"), repository: REPO, workflow: WORKFLOW, branch: BRANCH, log }, fetch),
 
   async ai(body: Row) {
     const key = Deno.env.get("ANTHROPIC_API_KEY");

@@ -2,7 +2,7 @@
 // Nothing here touches Supabase, GitHub or the AI: every outside service is a stand-in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIMITS, makeHandler, photoPaths, tidyRequest, tidyResult } from './core.js';
+import { Fail, LIMITS, makeHandler, photoPaths, startProblem, startWorkflow, tidyRequest, tidyResult } from './core.js';
 import { webcrypto as crypto } from 'node:crypto';
 
 const REPORT = '11111111-2222-4333-8444-555555555555';
@@ -308,6 +308,53 @@ test('when the builder cannot be started the report says so', async () => {
   assert.equal(status, 502);
   assert.equal(body.error, 'Could not start the report builder. Try again in a minute.');
   assert.deepEqual([table.get(REPORT).status, table.get(REPORT).build_error], ['error', 'Could not start the report builder. Try again in a minute.']);
+});
+
+test('a token GitHub does not accept is named, so the owner knows the builder needs a new one', async () => {
+  // 401, 403 and 404 are what GitHub answers when the token has expired, lacks Actions access or cannot see the repository.
+  for (const status of [401, 403, 404]) assert.match(startProblem(status), /token/, `GitHub answered ${status}`);
+  for (const status of [422, 500, 503, undefined]) assert.equal(startProblem(status), 'Could not start the report builder. Try again in a minute.');
+  const words = startProblem(401);
+  assert.ok(words.length <= 160 && !/[\r\n]/.test(words), 'short enough to read on a phone');
+
+  const { post, table } = world([row()], { dispatch: async () => { throw new Fail(502, words); } });
+  const { status, body } = await post({ action: 'build', id: REPORT }, OWNER);
+  assert.deepEqual([status, body.error], [502, words]);
+  assert.deepEqual([table.get(REPORT).status, table.get(REPORT).build_error], ['error', words]);
+});
+
+const GITHUB = { repository: 'Example-Org/site', workflow: 'reports.yml', branch: 'main' };
+
+test('starting the builder asks GitHub to run the workflow on the branch, and sends nothing about the report', async () => {
+  const asked = [];
+  const github = async (url, request) => { asked.push({ url, ...request }); return { ok: true, status: 204 }; };
+  await startWorkflow({ ...GITHUB, token: '  github_pat_example\n' }, github);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].url, 'https://api.github.com/repos/Example-Org/site/actions/workflows/reports.yml/dispatches');
+  assert.equal(asked[0].method, 'POST');
+  assert.equal(asked[0].headers.Authorization, 'Bearer github_pat_example', 'the space and line break a pasted token ends in are dropped');
+  assert.equal(asked[0].headers.Accept, 'application/vnd.github+json');
+  assert.ok(asked[0].headers['User-Agent'], 'GitHub refuses requests with no User-Agent');
+  assert.deepEqual(JSON.parse(asked[0].body), { ref: 'main' });
+});
+
+test('with no token the builder is not connected, and GitHub is not asked', async () => {
+  let asked = 0;
+  const github = async () => { asked += 1; return { ok: true, status: 204 }; };
+  for (const token of [undefined, null, '', '  \n']) {
+    await assert.rejects(startWorkflow({ ...GITHUB, token }, github), (e) => e instanceof Fail && e.status === 503 && /not connected yet/.test(e.message));
+  }
+  assert.equal(asked, 0);
+});
+
+test('when GitHub will not start the workflow the owner is told whether a new token is needed', async () => {
+  const logged = [];
+  const settings = { ...GITHUB, token: 'github_pat_example', log: (line) => logged.push(line) };
+  const answering = (status) => async () => ({ ok: false, status });
+  await assert.rejects(startWorkflow(settings, answering(401)), (e) => e instanceof Fail && e.status === 502 && e.message === startProblem(401));
+  await assert.rejects(startWorkflow(settings, answering(422)), (e) => e instanceof Fail && e.status === 502 && e.message === startProblem(422));
+  assert.deepEqual(logged, ['GitHub would not start the workflow: 401', 'GitHub would not start the workflow: 422']);
+  await assert.rejects(startWorkflow({ ...GITHUB, token: 'github_pat_example' }, answering(500)), Fail, 'no log is needed to answer');
 });
 
 test('builder_next hands over the oldest queued report with short-lived links', async () => {
