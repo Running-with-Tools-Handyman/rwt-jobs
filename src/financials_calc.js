@@ -4,9 +4,11 @@
 //   estimates / Add project  -> work sold, plus approved change orders
 //   project dashboard        -> labor (daily report hours x crew cost per hour), subs, receipts by type
 //   payroll                  -> gross wages and the employer's share of payroll taxes (approved or paid runs)
+//   assets (Assets tab)      -> depreciation, maintenance and repairs, mileage paid back, purchases and sales
 // Each item lands in the period of its own date (invoice sent, payment made, receipt bought, report day, pay day).
 import { round2, totalsFor } from './lib.js';
 import { contractFor } from './project.jsx';
+import { assetFacts, depreciationBetween } from './assets_calc.js';
 
 export const VIEWS = [['weekly', 'Weekly'], ['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['ytd', 'YTD']];
 export const RECEIPT_CATS = ['materials', 'tools', 'equipment rental', 'permit', 'dump fees', 'fuel', 'other'];
@@ -167,6 +169,18 @@ function sumUp(F, start, end, today) {
   return o;
 }
 
+// Equipment and vehicle lines for one period. Depreciation is spread by the day, so it is worked
+// out from each asset for the period rather than added up from dated facts.
+function addAssets(o, A, F, start, end) {
+  if (!A) return o;
+  const g = (k) => round2(F.list.filter((f) => f.k === k && f.day >= start && f.day <= end).reduce((t, f) => t + f.v, 0));
+  const dep = round2((A.assets || []).reduce((t, a) => t + depreciationBetween(a, start, end), 0));
+  const upkeep = g('asset_upkeep'), mileage = g('mileage');
+  const total = round2(dep + upkeep + mileage);
+  return { ...o, asset_dep: dep, asset_upkeep: upkeep, mileage, asset_costs: total, net_after_assets: round2(o.gross - total),
+    asset_buys: g('asset_buys'), asset_sales: g('asset_sales') };
+}
+
 // Table rows. kind: $ money, % share, n count, h hours. point: a balance on the last day (not added up for the total).
 export const ROWS = [
   { section: 'Sales' },
@@ -183,6 +197,14 @@ export const ROWS = [
   { section: 'Profit' },
   { k: 'gross', label: 'Gross profit', kind: '$', strong: true, dark: true, note: 'Revenue minus job costs.' },
   { k: 'margin', label: 'Gross margin', kind: '%', ratio: ['gross', 'revenue'] },
+  { section: 'Equipment and vehicles', assets: true },
+  { k: 'asset_dep', label: 'Depreciation', kind: '$', assets: true, note: 'What equipment, vehicles and big tools lose in value, spread evenly over each one\'s useful life (straight line). Set on the Assets tab.' },
+  { k: 'asset_upkeep', label: 'Maintenance and repairs', kind: '$', assets: true, note: 'Service and repair entries logged on the Assets tab, by the day the work was done.' },
+  { k: 'mileage', label: 'Mileage paid back', kind: '$', assets: true, note: 'Approved trips in employees\' own vehicles, by trip date, at the mileage rate.' },
+  { k: 'asset_costs', label: 'Total equipment and vehicle costs', kind: '$', strong: true, assets: true },
+  { k: 'net_after_assets', label: 'Profit after equipment and vehicles', kind: '$', strong: true, dark: true, assets: true, note: 'Gross profit minus the equipment and vehicle costs above. Payroll is not taken out again (labor is already in job costs).' },
+  { k: 'asset_buys', label: 'Bought (cash out)', kind: '$', hideZero: true, assets: true, note: 'Purchase price of assets bought in the period. Not counted against profit; depreciation spreads it out instead.' },
+  { k: 'asset_sales', label: 'Sold (cash in)', kind: '$', hideZero: true, assets: true },
   { section: 'Payroll' },
   { k: 'wages', label: 'Gross wages', kind: '$', note: 'Approved and paid pay runs, by pay date.' },
   { k: 'er_taxes', label: 'Employer payroll taxes', kind: '$', note: 'Your share of Social Security and Medicare, plus FUTA and SUTA.' },
@@ -204,13 +226,15 @@ export const ROWS = [
 ];
 
 // The whole table for one view: { cols, totals, extra } where extra is a third column (YTD change) or a Total column.
-export function buildTable(view, requests, payRuns, now = new Date()) {
+// assets: { assets, service, mileage } from the Assets tab, or null when that isn't set up.
+export function buildTable(view, requests, payRuns, now = new Date(), assets = null) {
   const F = facts(requests, payRuns);
+  if (assets) F.list.push(...assetFacts(assets).map((f) => ({ ...f, day: dayOf(f.day) })).filter((f) => f.day));
   const today = now.toLocaleDateString('en-CA');
-  const cols = periods(view, now).map((p) => ({ ...p, v: sumUp(F, p.start, p.end, today) }));
+  const cols = periods(view, now).map((p) => ({ ...p, v: addAssets(sumUp(F, p.start, p.end, today), assets, F, p.start, p.end) }));
   let total = null;
   if (view !== 'ytd') {
-    const all = sumUp(F, cols[cols.length - 1].start, cols[0].end, today);
+    const all = addAssets(sumUp(F, cols[cols.length - 1].start, cols[0].end, today), assets, F, cols[cols.length - 1].start, cols[0].end);
     all.jobs_billed = null; // a job billed in two weeks would be counted twice if added up
     total = { label: 'Total', sub: 'All columns', v: all };
   }
@@ -236,11 +260,12 @@ export function change(row, a, b) {
   return `${pct > 0 ? '+' : ''}${pct}%`;
 }
 
-export function toCsv(view, table) {
+export function toCsv(view, table, hasAssets = true) {
   const head = ['Line', ...table.cols.map((c) => c.label), ...(table.total ? ['Total'] : []), ...(view === 'ytd' ? ['Change'] : [])];
   const esc = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   const lines = [head];
   for (const row of ROWS) {
+    if (row.assets && !hasAssets) continue;
     if (row.section) { lines.push([row.section.toUpperCase()]); continue; }
     const vals = table.cols.map((c) => c.v[row.k]);
     const cells = [row.label, ...vals.map((v) => (v == null ? '' : row.kind === '%' ? `${Math.round(v * 100)}%` : String(round2(v))))];
