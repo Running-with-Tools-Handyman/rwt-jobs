@@ -53,7 +53,7 @@ def test_links_tab_lists_the_listing_sites_with_saved_links(open_app):
     expect(bbb).to_contain_text('Login is the business Gmail')
     yelp = app.page.locator('.mkitem', has_text='Yelp')
     expect(yelp.get_by_role('link', name='Sign up / claim')).to_have_attribute('href', 'https://biz.yelp.com')
-    expect(app.page.locator('.mktally')).to_contain_text('1 of 23 profiles live')
+    expect(app.page.locator('.mktally')).to_contain_text('1 of 43 profiles live')
 
 
 def test_saving_a_profile_link(open_app):
