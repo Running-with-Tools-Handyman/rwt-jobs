@@ -806,6 +806,11 @@ def merged():
             t['lesson'] = '## The basics\n' + t['lesson'] + '\n' + ex['more']
             add_links(links, [link(k) for k in ex['videos']] + [link('r:' + k) for k in ex['reads']])
             t['questions'] = list(t['questions']) + ex['questions']
+        keep = M.KEEP_VIDEOS.get(t['title'])
+        if keep:
+            urls = [allv[k][1] for k in keep]
+            links = [l for l in links if l['kind'] != 'video'] + sorted([l for l in links if l['kind'] == 'video' and l['url'] in urls], key=lambda l: urls.index(l['url']))
+            assert sum(l['kind'] == 'video' for l in links) == len(keep), t['title']
         # videos first, then reading
         t['links'] = [l for l in links if l['kind'] == 'video'] + [l for l in links if l['kind'] != 'video']
         out.append(t)

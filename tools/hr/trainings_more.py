@@ -68,6 +68,13 @@ R_MORE = {
     'emergency': ('OSHA: Emergency preparedness and response', 'https://www.osha.gov/emergency-preparedness'),
 }
 
+# Owner, Dec 16: trim the longest video lists to the most useful few (the others are still used in the
+# trade trainings: reroofing/skylights in Roofing, leading edge in Framing, masonry saws and jackhammers in Concrete).
+KEEP_VIDEOS = {
+    'Fall protection': ['res_falls', 'pfas', 'five_falls', 'floor_openings'],
+    'Silica and dust': ['silica_overview', 'silica_saw', 'silica_grind', 'silica_drill'],
+}
+
 # Deeper material for the existing trainings: title -> dict(more=lesson sections, videos=[keys],
 # questions=[...]). The lesson sections are added under the original lesson; the questions are added
 # after the original ones. q() tuples: (question, choices, index of right answer, why).
