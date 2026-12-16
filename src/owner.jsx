@@ -10,6 +10,7 @@ import { MediaGrid } from './public.jsx';
 import { SpotMap, navUrl, crowMiles } from './map.jsx';
 import { NavRow } from './nav.jsx';
 import { Sidebar } from './sidebar.jsx';
+import { CLIENT_ROLES, CLIENT_ROLE_LABEL, clientRole, agreementFor, COMMERCIAL_AGREEMENT } from './agreements.js';
 
 // ---------------- shared bits ----------------
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
@@ -266,6 +267,7 @@ function buildBoard(rows) {
   const one = (x) => (Array.isArray(x) ? x[0] : x) || {};
   for (const r of rows) {
     const asg = (r.assignments || []).filter((a) => !['declined', 'withdrawn'].includes(a.status));
+    const W = words(r);
     const sub = (a) => a?.subcontractors?.name || 'the sub';
     const visitReq = asg.find((a) => a.visit_status === 'requested');
     const visitPick = asg.find((a) => a.visit_status === 'customer_choosing');
@@ -275,11 +277,11 @@ function buildBoard(rows) {
       case 'new': doNow.push({ r, what: 'New request — look it over', btn: 'Review' }); break;
       case 'assigned':
         if (visitReq) doNow.push({ r, what: `${sub(visitReq)} wants to see it — pick a visit time`, btn: 'Set visit' });
-        else if (visitPick) waiting.push({ r, what: 'Homeowner picking an estimate visit time' });
+        else if (visitPick) waiting.push({ r, what: `${W.Who} picking an estimate visit time` });
         else waiting.push({ r, what: `Waiting on ${asg.map(sub).join(', ') || 'a sub'} for a price` });
         break;
       case 'priced': doNow.push({ r, what: 'Price is in — send the estimate', btn: 'Send estimate' }); break;
-      case 'estimate_sent': waiting.push({ r, what: 'Homeowner reviewing the estimate' }); break;
+      case 'estimate_sent': waiting.push({ r, what: `${W.Who} reviewing the estimate` }); break;
       case 'approved': doNow.push({ r, what: 'Signed! Schedule the job', btn: 'Schedule' }); break;
       case 'completed': doNow.push({ r, what: 'Work done — send the invoice', btn: 'Invoice' }); break;
       case 'invoiced': if (unpaid > 0) waiting.push({ r, what: `Waiting on payment — ${fmt$(unpaid)}` }); break;
@@ -294,7 +296,7 @@ function buildBoard(rows) {
     const openQ = (r.request_questions || []).filter((x) => !x.answer);
     if (openQ.length && !['cancelled', 'closed', 'paid'].includes(r.status)) {
       const a = (r.assignments || []).find((x) => x.id === openQ[0].assignment_id);
-      doNow.push({ r, what: `${sub(a)} has ${openQ.length > 1 ? openQ.length + ' questions' : 'a question'} for ${r.customers?.name?.split(' ')[0] || 'the homeowner'} — nudge them`, btn: 'Nudge' });
+      doNow.push({ r, what: `${sub(a)} has ${openQ.length > 1 ? openQ.length + ' questions' : 'a question'} for ${r.customers?.name?.split(' ')[0] || 'the ' + W.who} — nudge them`, btn: 'Nudge' });
     }
     for (const j of r.jobs || []) {
       if (j.payout_status === 'submitted') doNow.push({ r, what: `Photos in — release ${j.subcontractors?.name || 'the sub'}'s pay${j.sub_amount != null ? ' (' + fmt$(j.sub_amount) + ')' : ''}`, btn: 'Check photos' });
@@ -353,12 +355,16 @@ function ReviewQueue() {
 // ---------------- New request (phone calls etc.) ----------------
 export const COMMERCIAL_TYPES = ['Office', 'Retail', 'Mixed-use', 'Restaurant / food service', 'Industrial / warehouse',
   'Multi-family / apartments', 'Medical / dental', 'Hotel / hospitality', 'Church / nonprofit', 'School / daycare', 'Other'];
+// Words for the person and the place: homeowner/home, or client/building on commercial jobs.
+export const words = (r) => (r?.property_kind === 'commercial'
+  ? { commercial: true, who: 'client', Who: 'Client', whos: "client's", home: 'building', Home: 'Building', place: 'property', onsite: 'on site' }
+  : { commercial: false, who: 'homeowner', Who: 'Homeowner', whos: "homeowner's", home: 'home', Home: 'Home', place: 'home', onsite: 'home' });
 export const propertyLabel = (req) => req.property_kind === 'commercial'
   ? ['Commercial', req.commercial_type, req.business_name].filter(Boolean).join(' · ')
   : req.property_kind === 'homeowner' ? 'Homeowner' : null;
 
 export function NewRequest() {
-  const [f, setF] = useState({ property_kind: 'homeowner', commercial_type: '', business_name: '', name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: 'phone' });
+  const [f, setF] = useState({ property_kind: 'homeowner', client_role: 'homeowner', commercial_type: '', business_name: '', name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: 'phone' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -371,7 +377,7 @@ export function NewRequest() {
       const prop = await q(sb.from('properties').insert({ customer_id: cust.id, address: f.address, town: f.town || null, state: f.state || null, zip: f.zip || null, lat: f.lat, lng: f.lng, place_id: f.place_id }).select('id').single());
       const r = await q(sb.from('requests').insert({
         customer_id: cust.id, property_id: prop.id, description: f.description, urgency: f.urgency, source: f.source,
-        property_kind: f.property_kind, commercial_type: f.property_kind === 'commercial' ? f.commercial_type : null,
+        property_kind: f.property_kind, client_role: f.client_role, commercial_type: f.property_kind === 'commercial' ? f.commercial_type : null,
         business_name: f.property_kind === 'commercial' ? (f.business_name.trim() || null) : null,
         work_types: f.work_types.split(',').map((s) => s.trim()).filter(Boolean),
       }).select('id').single());
@@ -387,8 +393,12 @@ export function NewRequest() {
         <div className="chips" role="group" aria-labelledby="kind-label">
           {[['homeowner', 'Homeowner'], ['commercial', 'Commercial property']].map(([k, t]) => (
             <button type="button" key={k} className={'chip' + (f.property_kind === k ? ' on' : '')} aria-pressed={f.property_kind === k}
-              onClick={() => setF((x) => ({ ...x, property_kind: k }))}>{t}</button>))}
+              onClick={() => setF((x) => ({ ...x, property_kind: k, client_role: x.property_kind === k ? x.client_role : CLIENT_ROLES[k][0][0] }))}>{t}</button>))}
         </div>
+        <label htmlFor="client-role">Client is</label>
+        <select id="client-role" value={f.client_role} onChange={set('client_role')}>
+          {CLIENT_ROLES[f.property_kind].map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+        </select>
         {f.property_kind === 'commercial' && <>
           <label htmlFor="commercial-type">Type of commercial property</label>
           <select id="commercial-type" required value={f.commercial_type} onChange={set('commercial_type')}>
@@ -453,7 +463,7 @@ export function RequestDetail({ id }) {
   return (
     <Page>
       <div className="spread" style={{ marginTop: 6 }}>
-        <h1>#{req.number} · {c.name}{req.source === 'tenant report' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Tenant report</span> : null}{req.property_kind === 'commercial' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Commercial</span> : null}</h1>
+        <h1>#{req.number} · {req.property_kind === 'commercial' && req.business_name ? <>{req.business_name} <span className="muted" style={{ fontWeight: 400 }}>({c.name})</span></> : c.name}{req.source === 'tenant report' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Tenant report</span> : null}{req.property_kind === 'commercial' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Commercial</span> : null}</h1>
         <select value={req.status} onChange={(e) => setStatus(e.target.value)} style={{ width: 'auto' }}>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       </div>
@@ -464,6 +474,7 @@ export function RequestDetail({ id }) {
           <div><label>Address</label><a href={mapHref(`${p.address}, ${p.town || ''}`)} target="_blank" rel="noreferrer">{p.address}{p.town ? ', ' + p.town : ''}{p.state ? ', ' + p.state : ''}</a> <span className="small muted">{p.zip || ''} {p.own_rent || ''}{p.place_id || p.records?.status === 'found' ? ' · ✓ verified' : ''}</span></div>
           <div><label>Prefers</label>{c.contact_method || '—'}</div>
           <div><label>Property</label>{propertyLabel(req) || '—'}</div>
+          <div><label>Client is</label>{CLIENT_ROLE_LABEL[clientRole(req)]}{req.client_role ? '' : <span className="small muted"> (guessed)</span>}</div>
           <div><label>Type of work</label>{(req.work_types || []).join(', ') || '—'}</div>
           <div><label>Urgency</label>{/emergency/i.test(req.urgency || '') ? <span className="badge urgent">{req.urgency}</span> : req.urgency || '—'}</div>
         </div>
@@ -474,7 +485,7 @@ export function RequestDetail({ id }) {
         <InternalNotes req={req} reload={load} />
       </div>
       <ViewAs req={req} />
-      <HomeProfile property={p} reload={load} />
+      <HomeProfile property={p} reload={load} req={req} />
       <PartsSection req={req} property={p} reload={load} />
       <ScopeEditor req={req} reload={load} />
       <SubsSection req={req} subs={subs} settings={settings} reload={load} />
@@ -482,7 +493,7 @@ export function RequestDetail({ id }) {
       <JobsSection req={req} subs={subs} settings={settings} reload={load} />
       <InvoicesSection req={req} settings={settings} reload={load} />
       <details className="card"><summary><h2 style={{ display: 'inline' }}>Activity ({req.activity.length})</h2></summary>
-        <div className="timeline">{req.activity.map((a) => <div key={a.id}><strong>{hw(a.event)}</strong> <span className="muted">· {hw(a.actor)} · {fmtDateTime(a.created_at)}</span>{a.detail ? <div className="muted">{hw(a.detail)}</div> : null}</div>)}</div>
+        <div className="timeline">{req.activity.map((a) => <div key={a.id}><strong>{hw(a.event, words(req))}</strong> <span className="muted">· {hw(a.actor, words(req))} · {fmtDateTime(a.created_at)}</span>{a.detail ? <div className="muted">{hw(a.detail, words(req))}</div> : null}</div>)}</div>
       </details>
       <DeleteJob req={req} />
       <PhoneActions req={req} c={c} p={p} />
@@ -519,14 +530,14 @@ function ScopeEditor({ req, reload }) {
     const { data } = await sb.from('inspections').select('ai_items').eq('property_id', req.property_id).in('status', ['ready', 'converted']).order('created_at', { ascending: false }).limit(1);
     const items = data?.[0]?.ai_items?.items || [];
     const pick = items.filter((i) => i.include ?? (!i.licensed_trade_required && (Number(i.priority) || 4) <= 4));
-    if (!pick.length) return setMsg('No inspection work order found for this home.');
+    if (!pick.length) return setMsg(`No inspection work order found for this ${words(req).place}.`);
     change([...lines, ...pick.map((i) => ({ id: newId(), title: `${i.title}${i.location ? ' (' + i.location + ')' : ''}`.slice(0, 200), detail: i.scope_of_work || i.description || '', qty: Number(i.labor_hours) || null, unit: i.labor_hours ? 'hr' : '', priority: Number(i.priority) || null, code_refs: i.code_refs || [] }))]);
   };
   return (
     <div className="card" id="step-scope">
       <div className="spread"><h2 style={{ margin: 0 }}>Scope of work <span className="small muted" style={{ fontWeight: 400 }}>({lines.length} line{lines.length === 1 ? '' : 's'})</span></h2>
         {dirty && <button className="btn sm" onClick={save}>Save scope</button>}</div>
-      <p className="small muted">Each line shows up on the sub's pricing link with a labor line ready to price and its own "Ask about this line" button. Homeowners never see sub prices.</p>
+      <p className="small muted">Each line shows up on the sub's pricing link with a labor line ready to price and its own "Ask about this line" button. {words(req).Who}s never see sub prices.</p>
       {lines.map((l, i) => (
         <div key={l.id || i} className="scopeblock" style={{ borderWidth: 1 }}>
           <div className="row" style={{ alignItems: 'center' }}>
@@ -561,7 +572,7 @@ function nextStep(req) {
     case 'new': return (req.scope || []).length ? { label: 'Send to a sub', to: 'step-sub' } : { label: 'Write the scope', to: 'step-scope' };
     case 'assigned': return (req.assignments || []).some((a) => a.visit_status === 'requested') ? { label: 'Set visit time', to: 'step-sub' } : open ? { label: 'Answer sub question', to: 'top' } : { label: 'Waiting on sub', to: 'step-sub', quiet: true };
     case 'priced': return { label: 'Send the estimate', to: 'step-est' };
-    case 'estimate_sent': return { label: 'Waiting on homeowner', to: 'step-est', quiet: true };
+    case 'estimate_sent': return { label: `Waiting on ${words(req).who}`, to: 'step-est', quiet: true };
     case 'approved': return { label: 'Schedule the job', to: 'step-job' };
     case 'scheduled': case 'in_progress': return { label: 'Work order', to: 'step-job', quiet: true };
     case 'completed': return { label: 'Send the invoice', to: 'step-inv' };
@@ -596,7 +607,7 @@ function DeleteJob({ req }) {
     req.jobs?.length && `${req.jobs.length} work order${req.jobs.length > 1 ? 's' : ''} and photos`,
     req.invoices?.length && `${req.invoices.length} invoice${req.invoices.length > 1 ? 's' : ''}`,
     paid > 0 && `${fmt$(paid)} in recorded payments`,
-    'homeowner photos, questions and the activity log',
+    `${words(req).who} photos, questions and the activity log`,
   ].filter(Boolean);
   const del = async () => {
     setErr(''); setBusy(true);
@@ -611,8 +622,8 @@ function DeleteJob({ req }) {
   return (
     <div className="card noprint" style={{ borderColor: '#b00020', borderWidth: 2 }}>
       <h2>Delete job #{req.number}?</h2>
-      <p>This permanently removes the job and: {parts.join(', ')}. Links sent to the homeowner and sub stop working. This can't be undone.</p>
-      <p className="small muted">The homeowner, their address and home records stay. To keep a record instead, set the status to Cancelled.</p>
+      <p>This permanently removes the job and: {parts.join(', ')}. Links sent to the {words(req).who} and sub stop working. This can't be undone.</p>
+      <p className="small muted">The {words(req).who}, their address and {words(req).place} records stay. To keep a record instead, set the status to Cancelled.</p>
       {(paid > 0 || signed) && <div className="err">This job has {paid > 0 ? 'payments recorded' : 'a signed estimate'}. You'll lose that record. Consider Cancelled instead.</div>}
       <label>Type the job number ({req.number}) to confirm</label>
       <input value={typed} onChange={(e) => setTyped(e.target.value)} inputMode="numeric" style={{ maxWidth: 160 }} />
@@ -632,7 +643,7 @@ function JobSpot({ req, c, p, settings }) {
   return (<>
     <label>Location</label>
     <div className="small">
-      {p.pin_lat != null ? <strong>✓ Homeowner confirmed the spot</strong> : pt ? <span className="muted">Approximate, from the address</span> : <span className="muted">Not on the map yet. It's placed when a sub or the homeowner opens their link.</span>}
+      {p.pin_lat != null ? <strong>✓ {words(req).Who} confirmed the spot</strong> : pt ? <span className="muted">Approximate, from the address</span> : <span className="muted">Not on the map yet. It's placed when a sub or the {words(req).who} opens their link.</span>}
       {pt && <> · <a href={navUrl(pt.lat, pt.lng)} target="_blank" rel="noreferrer">Navigate</a> · <button className="link small" onClick={() => setShow(!show)}>{show ? 'hide map' : 'show map'}</button></>}
       {p.pin_lat == null && url && c.phone && <> · <a href={smsHref(c.phone, ask)}>Ask them to drop a pin</a></>}
     </div>
@@ -643,6 +654,7 @@ function JobSpot({ req, c, p, settings }) {
 
 // Photos, job-type answers and sub questions that came in from the homeowner.
 function CustomerInfo({ req, c, settings, reload }) {
+  const W = words(req);
   const [media, setMedia] = useState([]);
   const [editing, setEditing] = useState(false);
   const [answers, setAnswers] = useState(req.answers || {});
@@ -664,7 +676,7 @@ function CustomerInfo({ req, c, settings, reload }) {
     const a = (reply[x.id] || '').trim();
     if (!a) return;
     await sb.from('request_questions').update({ answer: a, answered_by: 'office', answered_at: new Date().toISOString() }).eq('id', x.id);
-    await logActivity(req.id, 'Office answered a question for the homeowner', `${x.question.slice(0, 80)} → ${a.slice(0, 120)}`);
+    await logActivity(req.id, `Office answered a question for the ${W.who}`, `${x.question.slice(0, 80)} → ${a.slice(0, 120)}`);
     reload();
   };
   const saveAnswers = async () => {
@@ -675,11 +687,11 @@ function CustomerInfo({ req, c, settings, reload }) {
   const hasAnswers = Object.values(req.answers || {}).some(Boolean);
   return (<>
     <label>Job questions {!editing && <button className="link small" onClick={() => { setAnswers(req.answers || {}); setEditing(true); }}>{hasAnswers ? 'edit' : 'fill in (phone/website requests)'}</button>}</label>
-    {!editing ? (hasAnswers ? <AnswerList answers={req.answers} /> : <div className="small muted">No answers yet. The homeowner can answer from their tracker.</div>) : (<>
+    {!editing ? (hasAnswers ? <AnswerList answers={req.answers} /> : <div className="small muted">No answers yet. The {W.who} can answer from their tracker.</div>) : (<>
       <QuestionBlock sets={questionsFor(req.work_types, req.description)} answers={answers} onChange={setAnswers} />
       <div className="btns"><button className="btn sm" onClick={saveAnswers}>Save answers</button><button className="btn sm alt" onClick={() => setEditing(false)}>Cancel</button></div>
     </>)}
-    <label>Homeowner photos &amp; videos ({media.length})</label>
+    <label>{W.Who} photos &amp; videos ({media.length})</label>
     {media.length ? <MediaGrid media={media} /> : <div className="small muted">None yet. They can add them from their tracker link.</div>}
     {qs.length > 0 && (<>
       <label>Questions from the sub {open.length > 0 && <span className="badge urgent">{open.length} waiting</span>}</label>
@@ -705,7 +717,7 @@ function TrackerBox({ req, c, settings }) {
   const stage = visiting ? 'visit' : { new: 'received', assigned: 'preparing', priced: 'preparing', estimate_sent: 'estimate_ready', approved: 'approved', scheduled: 'scheduled', in_progress: 'in_progress', completed: 'complete', invoiced: 'complete', paid: 'paid', closed: 'paid', cancelled: 'cancelled' }[req.status];
   const text = `Hi ${first(c.name)}, it's ${settings.business_name}. You can follow your job #${req.number} here anytime: ${url}`;
   return (<>
-    <label>Homeowner job tracker</label>
+    <label>{words(req).Who} job tracker</label>
     <div className="small">They see: <strong>{CUSTOMER_STAGE[stage]}</strong>
       {' '}<button className="link small" onClick={() => setOpen(!open)}>{open ? 'hide link' : 'send tracker link'}</button></div>
     {open && <SendBox url={url} phone={c.phone} email={c.email} smsText={text} subject={`Your job #${req.number} with ${settings.business_name}`} />}
@@ -740,7 +752,7 @@ function PartsSection({ req, property, reload }) {
     <div className="card">
       <h2>Parts to bring</h2>
       {sugg.length > 0 ? (<>
-        <p className="small muted">Matched from this home's profile and the job description:</p>
+        <p className="small muted">Matched from this {words(req).place}'s profile and the job description:</p>
         {sugg.map((g, k) => (
           <div key={k} className="spread" style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
             <span><strong>{g.label}</strong> <span className="small">{g.detail}</span></span>
@@ -749,7 +761,7 @@ function PartsSection({ req, property, reload }) {
               <button className="btn sm alt" disabled={has(g.label)} onClick={() => add({ item: g.label, model: [g.brand, g.model || g.detail].filter(Boolean).join(' ') })}>{has(g.label) ? 'Added' : '+ List'}</button>
             </span>
           </div>))}
-      </>) : <p className="small muted">No appliance, filter or paint details on file match this job yet. Add model numbers in the home profile (or ask the homeowner to add them in their portal) and matches show up here.</p>}
+      </>) : <p className="small muted">No appliance, filter or paint details on file match this job yet. Add model numbers in the {words(req).place} profile (or ask the {words(req).who} to add them in their portal) and matches show up here.</p>}
       <h3 style={{ marginTop: 14 }}>Parts list</h3>
       {list.length ? (<table className="items"><tbody>{list.map((x, k) => (
         <tr key={k}>
@@ -771,7 +783,9 @@ const PROFILE_FIELDS = [['home_type', 'Home type'], ['stories', 'Stories'], ['ye
   ['water_heater', 'Water heater (type / age)'], ['hvac', 'HVAC (age)'], ['filter_size', 'HVAC filter size'], ['roof_age', 'Roof age'],
   ['water_sewer', 'Water / sewer'], ['shutoffs', 'Shutoffs & panel location'], ['landlord_contact', 'Landlord contact'], ['access_notes', 'Access notes']];
 
-function HomeProfile({ property, reload }) {
+function HomeProfile({ property, reload, req }) {
+  const W = words(req);
+  const fields = W.commercial ? PROFILE_FIELDS.map(([k, l]) => [k, k === 'home_type' ? 'Building type' : k === 'features' ? 'Basement / crawl / attic / loading dock' : l]) : PROFILE_FIELDS;
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(property);
   useEffect(() => setF(property), [property]);
@@ -779,17 +793,17 @@ function HomeProfile({ property, reload }) {
   if (!property.id) return null;
   return (
     <div className="card">
-      <div className="spread"><h2 style={{ margin: 0 }}>Home profile</h2><button className="link" onClick={() => setOpen((o) => !o)}>{open ? 'Close' : `Edit (${filled}/${PROFILE_FIELDS.length} filled)`}</button></div>
+      <div className="spread"><h2 style={{ margin: 0 }}>{W.commercial ? 'Property' : 'Home'} profile</h2><button className="link" onClick={() => setOpen((o) => !o)}>{open ? 'Close' : `Edit (${filled}/${PROFILE_FIELDS.length} filled)`}</button></div>
       {(property.nickname || property.tenant_name) && <div className="small" style={{ marginTop: 6 }}>{property.nickname ? <strong>{property.nickname}</strong> : null}{property.tenant_name ? ` · Tenant: ${property.tenant_name}${property.tenant_phone ? ' ' + property.tenant_phone : ''}` : ''}</div>}
       {(Array.isArray(property.appliances) && property.appliances.length > 0) && <div className="small" style={{ marginTop: 6 }}><strong>Appliances:</strong> {property.appliances.map((a) => [a.item, a.brand, a.model].filter(Boolean).join(' ')).join(' · ')}</div>}
       {(Array.isArray(property.paint_colors) && property.paint_colors.length > 0) && <div className="small" style={{ marginTop: 4 }}><strong>Paint:</strong> {property.paint_colors.map((c) => `${c.room || ''}: ${[c.brand, c.color, c.sheen].filter(Boolean).join(' ')}`).join(' · ')}</div>}
       <CountyFacts property={property} reload={reload} />
       {open && (<>
-        <div className="grid2">{PROFILE_FIELDS.map(([k, label]) => <div key={k}><label>{label}</label><input value={f[k] || ''} onChange={(e) => setF((x) => ({ ...x, [k]: e.target.value }))} /></div>)}</div>
+        <div className="grid2">{fields.map(([k, label]) => <div key={k}><label>{label}</label><input value={f[k] || ''} onChange={(e) => setF((x) => ({ ...x, [k]: e.target.value }))} /></div>)}</div>
         <div className="btns"><button className="btn sm" onClick={async () => {
           const patch = Object.fromEntries(PROFILE_FIELDS.map(([k]) => [k, f[k] || null]));
           await sb.from('properties').update(patch).eq('id', property.id); setOpen(false); reload();
-        }}>Save home profile</button></div>
+        }}>Save {W.commercial ? 'property' : 'home'} profile</button></div>
       </>)}
     </div>
   );
@@ -816,9 +830,9 @@ function ViewAs({ req }) {
         : <div className="small muted">{none}</div>}</div>);
   return (
     <details className="card noprint">
-      <summary><strong>See what they see</strong> <span className="small muted">open the homeowner's and sub's pages exactly as they look</span></summary>
+      <summary><strong>See what they see</strong> <span className="small muted">open the {words(req).whos} and sub's pages exactly as they look</span></summary>
       <p className="small muted" style={{ margin: '8px 0 0' }}>Opens in a new tab, read-only. Nothing is marked as seen, and their buttons are turned off. Drafts show too, so you can check before sending.</p>
-      <Row label={tenant ? 'Tenant / landlord' : 'Homeowner'} list={cust} none="Nothing to show yet." />
+      <Row label={tenant ? 'Tenant / landlord' : words(req).Who} list={cust} none="Nothing to show yet." />
       <Row label="Sub" list={sub} none="No sub on this job yet." />
     </details>);
 }
@@ -899,7 +913,7 @@ function SubsSection({ req, subs, settings, reload }) {
         <div style={{ marginTop: 12 }}>
           <div className="row">
             <div><label>Send to</label><select value={subId} onChange={(e) => setSubId(e.target.value)}><option value="">Choose a sub…</option>{[...subs].map((s) => ({ s, mi: crowMiles(s.home_lat != null ? { lat: s.home_lat, lng: s.home_lng } : null, spot) })).sort((x, y) => (x.mi ?? 1e9) - (y.mi ?? 1e9)).map(({ s, mi }) => <option key={s.id} value={s.id}>{s.name}{s.trades ? ` (${s.trades})` : ''}{mi != null ? ` · ~${Math.round(mi * 1.25)} mi away` : ''}</option>)}</select></div>
-            <div style={{ flex: '2 1 260px' }}><label>Note to the sub (optional)</label><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="e.g. Homeowner is home after 3pm" /></div>
+            <div style={{ flex: '2 1 260px' }}><label>Note to the sub (optional)</label><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`e.g. ${words(req).Who} is ${words(req).onsite} after 3pm`} /></div>
           </div>
           <div className="btns">
             {picked?.phone && <button className="btn" disabled={busy} onClick={() => assign('text')}>Text it to {first(picked.name)} →</button>}
@@ -930,7 +944,7 @@ function VisitBox({ a, req, settings, reload }) {
       {a.visit_status === 'requested' && (<>
         <div className="small">{s.name} wants to see the job before pricing. Their open times:{a.visit_note ? ` (${a.visit_note})` : ''}</div>
         <div className="btns">{opts.map((o, k) => <button key={k} className="btn sm" onClick={() => confirm(o)}>Confirm {fmtVisit(o.date, o.window)}</button>)}</div>
-        <div className="btns"><button className="btn sm alt" onClick={() => set({ visit_status: 'customer_choosing' }, 'Visit times sent to customer')}>Let the homeowner pick (on their tracker)</button></div>
+        <div className="btns"><button className="btn sm alt" onClick={() => set({ visit_status: 'customer_choosing' }, 'Visit times sent to customer')}>Let the {words(req).who} pick (on their tracker)</button></div>
       </>)}
       {a.visit_status === 'customer_choosing' && (<>
         <div className="small">Waiting for {first(c.name)} to pick one of: {opts.map((o) => fmtVisit(o.date, o.window)).join(' · ')}</div>
@@ -961,7 +975,7 @@ function EstimatesSection({ req, settings, reload }) {
       request_id: req.id, assignment_id: assignment?.id || null,
       scope_text: Array.isArray(req.scope) && req.scope.length ? req.scope.map((l, i) => `${i + 1}. ${l.title}`).join('\n') : req.description,
       markup_pct: settings.default_markup_pct, tax_rate_pct: settings.tax_rate_pct, deposit_pct: settings.default_deposit_pct,
-      agreement_text: settings.agreement_text, valid_until: valid.toISOString().slice(0, 10),
+      agreement_text: agreementFor(req, settings), valid_until: valid.toISOString().slice(0, 10),
     }).select('id').single());
     const m = 1 + Number(settings.default_markup_pct) / 100;
     const items = assignment ? assignment.sub_price_items.sort((x, y) => x.sort - y.sort).map((i, k) => ({
@@ -973,7 +987,7 @@ function EstimatesSection({ req, settings, reload }) {
   };
   return (
     <div className="card" id="step-est">
-      <h2>2 · Estimate to homeowner</h2>
+      <h2>2 · Estimate to {words(req).who}</h2>
       {req.estimates.map((e) => <EstimateEditor key={e.id} est={e} req={req} settings={settings} reload={reload} />)}
       {!req.estimates.some((e) => ['draft', 'sent', 'viewed', 'signed'].includes(e.status)) && (
         <div className="btns">
@@ -985,6 +999,7 @@ function EstimatesSection({ req, settings, reload }) {
 }
 
 function EstimateEditor({ est, req, settings, reload }) {
+  const W = words(req);
   const locked = !['draft'].includes(est.status);
   const [f, setF] = useState(est);
   const [items, setItems] = useState(est.estimate_items.length ? est.estimate_items : [blankEstItem()]);
@@ -1025,7 +1040,7 @@ function EstimateEditor({ est, req, settings, reload }) {
     setBusy(false);
   };
   const voidIt = async () => {
-    if (!window.confirm('Void this estimate? The homeowner link will stop working.')) return;
+    if (!window.confirm(`Void this estimate? The ${W.who} link will stop working.`)) return;
     await sb.from('estimates').update({ status: 'void' }).eq('id', est.id);
     await logActivity(req.id, 'Estimate voided', `#${est.number}`); reload();
   };
@@ -1066,18 +1081,18 @@ function EstimateEditor({ est, req, settings, reload }) {
           <div className="muted"><span>Your profit</span><span>{fmt$(profit)}{t.subtotal > 0 ? ` (${Math.round((profit / t.subtotal) * 100)}%)` : ''}</span></div>
           <div><span>Subtotal</span><span>{fmt$(t.subtotal)}</span></div>
           {t.tax > 0 && <div><span>Tax</span><span>{fmt$(t.tax)}</span></div>}
-          <div className="grand"><span>Homeowner total</span><span>{fmt$(t.total)}</span></div>
+          <div className="grand"><span>{W.Who} total</span><span>{fmt$(t.total)}</span></div>
         </div>
-        <label>Scope of work (homeowner sees this)</label>
+        <label>Scope of work ({W.who} sees this)</label>
         <textarea disabled={locked} value={f.scope_text || ''} onChange={(e) => setF((x) => ({ ...x, scope_text: e.target.value }))} />
         <button className="link small" onClick={() => setShowAgreement((v) => !v)}>{showAgreement ? 'Hide agreement' : 'View / edit agreement for this estimate'}</button>
         {showAgreement && <textarea disabled={locked} style={{ minHeight: 260, fontSize: '.85rem' }} value={f.agreement_text || ''} onChange={(e) => setF((x) => ({ ...x, agreement_text: e.target.value }))} />}
         {msg && <div className="small" style={{ marginTop: 6 }}>{msg}</div>}
         <div className="btns">
           {!locked && <button className="btn sm alt" disabled={busy} onClick={doSave}>Save draft</button>}
-          {!locked && <button className="btn sm" disabled={busy} onClick={send}>Send to homeowner</button>}
+          {!locked && <button className="btn sm" disabled={busy} onClick={send}>Send to {W.who}</button>}
           {['sent', 'viewed', 'declined'].includes(est.status) && <button className="btn sm danger" onClick={voidIt}>Void</button>}
-          <a className="btn sm alt" href={url} target="_blank" rel="noreferrer">{locked ? 'View homeowner page' : 'Preview'}</a>
+          <a className="btn sm alt" href={url} target="_blank" rel="noreferrer">{locked ? `View ${W.who} page` : 'Preview'}</a>
         </div>
         {locked && est.status !== 'signed' && est.status !== 'declined' && <SendBox url={url} phone={c.phone} email={c.email} smsText={text} subject={`Your estimate from ${settings.business_name}`} />}
         <div className="small muted">{est.sent_at && `Sent ${fmtDateTime(est.sent_at)}`}{est.viewed_at && ` · Opened ${fmtDateTime(est.viewed_at)}`}</div>
@@ -1096,6 +1111,7 @@ function EstimateEditor({ est, req, settings, reload }) {
 const WINDOW_START = { Morning: '08:00', Afternoon: '12:00', Evening: '17:00', 'Any time': '09:00' };
 
 function JobsSection({ req, subs, settings, reload }) {
+  const W = words(req);
   const signed = req.estimates.find((e) => e.status === 'signed');
   const proposals = signed?.time_proposals || [];
   const defaultSub = req.assignments.find((a) => a.id === signed?.assignment_id)?.sub_id || '';
@@ -1120,10 +1136,10 @@ function JobsSection({ req, subs, settings, reload }) {
     <div className="card" id="step-job">
       <h2>3 · Schedule &amp; work order</h2>
       {proposals.length > 0 && !active.length && (<>
-        <p>Homeowner suggested:</p>
+        <p>{W.Who} suggested:</p>
         <div className="btns">{proposals.map((p) => <button key={p.id} className="btn sm alt" onClick={() => pick(p)}>{fmtDate(p.proposed_date)} · {p.window_label}</button>)}
           <button className="btn sm alt" onClick={() => pick(null)}>Other time</button></div>
-        {proposals[0]?.note && <p className="small muted">Homeowner note: {proposals[0].note}</p>}
+        {proposals[0]?.note && <p className="small muted">{W.Who} note: {proposals[0].note}</p>}
       </>)}
       {!proposals.length && !active.length && <div className="btns"><button className="btn sm" onClick={() => pick(null)}>Schedule job</button></div>}
       {f && (
@@ -1147,8 +1163,8 @@ function JobsSection({ req, subs, settings, reload }) {
           <div key={j.id} style={{ borderTop: '1px solid #ddd', paddingTop: 10, marginTop: 10 }}>
             <div className="spread"><strong>{when}{j.subcontractors ? ` · ${j.subcontractors.name}` : ' · You'}</strong><span className="badge">{j.status.replace('_', ' ')}</span></div>
             {j.status !== 'cancelled' && (<>
-              <p className="small" style={{ margin: '8px 0 0' }}><strong>Confirm with the homeowner:</strong></p>
-              <div className="btns">{c.phone && <a className="btn sm" href={smsHref(c.phone, custText)}>Text homeowner</a>}{c.email && <a className="btn sm alt" href={mailHref(c.email, `You're scheduled: ${when}`, custText)}>Email homeowner</a>}</div>
+              <p className="small" style={{ margin: '8px 0 0' }}><strong>Confirm with the {W.who}:</strong></p>
+              <div className="btns">{c.phone && <a className="btn sm" href={smsHref(c.phone, custText)}>Text {W.who}</a>}{c.email && <a className="btn sm alt" href={mailHref(c.email, `You're scheduled: ${when}`, custText)}>Email {W.who}</a>}</div>
               <p className="small" style={{ margin: '8px 0 0' }}><strong>Work order for {j.subcontractors?.name || 'you'}:</strong>{j.sub_id && (j.subcontractors?.email
                 ? <span className="muted"> emailed automatically to {j.subcontractors.email} when scheduled or rescheduled. Text it too if you like:</span>
                 : <span className="muted"> add an email for this sub on the Subs page and work orders will email automatically.</span>)}</p>
@@ -1314,7 +1330,7 @@ function InvoiceEditor({ inv, req, settings, reload }) {
           {!locked && <button className="btn sm alt" disabled={busy} onClick={async () => { setBusy(true); await save(); setBusy(false); reload(); }}>Save draft</button>}
           {!locked && <button className="btn sm" disabled={busy} onClick={send}>Send invoice</button>}
           {inv.status !== 'paid' && <button className="btn sm danger" onClick={async () => { if (window.confirm('Void this invoice?')) { await sb.from('invoices').update({ status: 'void' }).eq('id', inv.id); reload(); } }}>Void</button>}
-          {locked && <a className="btn sm alt" href={url} target="_blank" rel="noreferrer">View homeowner page</a>}
+          {locked && <a className="btn sm alt" href={url} target="_blank" rel="noreferrer">View {words(req).who} page</a>}
         </div>
         {locked && balance > 0 && <SendBox url={url} phone={c.phone} email={c.email} smsText={text} subject={`Invoice #${inv.number} from ${settings.business_name}`} />}
         {inv.payments.length > 0 && <div className="small">{inv.payments.map((p) => <div key={p.id}>{fmtDate(p.paid_at)} · {fmt$(p.amount)} · {p.method}{p.note ? ` · ${p.note}` : ''}</div>)}</div>}
@@ -1402,8 +1418,9 @@ export function Subs() {
   );
 }
 
-// Older log lines say "customer"; show them as "homeowner".
-const hw = (t) => (t == null ? t : String(t).replace(/\bcustomer(s?)\b/g, 'homeowner$1').replace(/\bCustomer(s?)\b/g, 'Homeowner$1'));
+// Older log lines say "customer"; show them as "homeowner" (or "client" on commercial jobs).
+const hw = (t, W = words(null)) => (t == null ? t : String(t).replace(/\bcustomer(s?)\b/g, W.who + '$1').replace(/\bCustomer(s?)\b/g, W.Who + '$1')
+  .replace(/\bhomeowner(s?)\b/g, W.who + '$1').replace(/\bHomeowner(s?)\b/g, W.Who + '$1'));
 
 // ---------------- Settings ----------------
 export function Settings() {
@@ -1454,9 +1471,12 @@ export function Settings() {
         </div>
         <p className="small muted">Best link: in your Google Business Profile, choose "Ask for reviews" and copy that link — it opens the review box directly. Texts go out automatically once a texting service is connected; until then they wait on your Jobs page for one-tap sending.</p>
         <label>Payment instructions (shown on invoices)</label><textarea value={f.payment_instructions} onChange={set('payment_instructions')} />
-        <label>Standard agreement (copied onto each new estimate)</label>
+        <label>Residential agreement (copied onto new estimates for homeowner jobs)</label>
         <textarea style={{ minHeight: 400, fontSize: '.85rem' }} value={f.agreement_text} onChange={set('agreement_text')} />
-        <p className="small muted">Have a local attorney review this agreement before relying on it.</p>
+        <label>Commercial agreement (copied onto new estimates for commercial jobs)</label>
+        <textarea style={{ minHeight: 400, fontSize: '.85rem' }} value={f.commercial_agreement_text || COMMERCIAL_AGREEMENT} onChange={set('commercial_agreement_text')} />
+        <p className="small muted">Each new estimate also gets extra terms for the kind of building (restaurant, medical, school…) and the kind of client (landlord, realtor job, business tenant, property manager) added at the end. You can still change the agreement on any estimate before sending it.</p>
+        <p className="small muted">Have a local attorney review these agreements before relying on them.</p>
         {msg && <div className="ok">{msg}</div>}
         <div className="btns"><button className="btn" onClick={save}>Save settings</button></div>
       </div>

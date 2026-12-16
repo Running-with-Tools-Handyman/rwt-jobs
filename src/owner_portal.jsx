@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { sb, fmt$, fmtDate, fmtDateTime, round2, telHref } from './lib.js';
 import { Page, q } from './owner.jsx';
 import { NameFields } from './address.jsx';
+import { agreementFor } from './agreements.js';
 
 const openDoc = async (path) => {
   const { data, error } = await sb.storage.from('docs').createSignedUrl(path, 300);
@@ -314,7 +315,7 @@ export function InspectionReview({ id }) {
       const valid = new Date(); valid.setDate(valid.getDate() + Number(s.estimate_valid_days || 30));
       const e = await q(sb.from('estimates').insert({
         request_id: req.id, scope_text: scopeText(ordered, d.insp.ai_items),
-        markup_pct: 0, tax_rate_pct: s.tax_rate_pct, deposit_pct: s.default_deposit_pct, agreement_text: s.agreement_text, valid_until: valid.toISOString().slice(0, 10),
+        markup_pct: 0, tax_rate_pct: s.tax_rate_pct, deposit_pct: s.default_deposit_pct, agreement_text: agreementFor({ property_kind: 'homeowner', source: 'inspection AI', realtor_user_id: p.realtor_user_id, properties: p }, s), valid_until: valid.toISOString().slice(0, 10),
       }).select('id').single());
       const rows = [];
       ordered.forEach((i) => {
