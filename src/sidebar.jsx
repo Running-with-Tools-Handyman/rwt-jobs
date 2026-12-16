@@ -29,6 +29,7 @@ const PATHS = {
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z',
   out: 'M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l4-4-4-4M14 12H4',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
+  money: 'M4 20h16M6 16v-4M10 16V8M14 16v-6M18 16V5',
   bug: 'M8 9a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM12 9v9M9 5.5 7.5 4M15 5.5 16.5 4M8 11H4.5M19.5 11H16M8 15.5H5M19 15.5h-3',
 };
 const Icon = ({ name }) => (
@@ -44,6 +45,7 @@ const NAV = [
   { href: '#/reports', label: 'Reports', icon: 'report', match: (h) => h.startsWith('/report') },
   { href: '#/subs', label: 'Subs', icon: 'subs', match: (h) => h.startsWith('/subs') },
   { href: '#/people', label: 'Clients', icon: 'clients', match: (h) => h.startsWith('/people') },
+  { href: '#/financials', label: 'Financials', icon: 'money', match: (h) => h.startsWith('/financials') },
   { href: '#/hr', label: 'HR', icon: 'hr', match: (h) => h.startsWith('/hr'), hrOnly: true },
   { href: '#/marketing', label: 'Marketing', icon: 'megaphone', match: (h) => h.startsWith('/marketing') },
   { href: '#/settings', label: 'Settings', icon: 'settings', match: (h) => h.startsWith('/settings') },
