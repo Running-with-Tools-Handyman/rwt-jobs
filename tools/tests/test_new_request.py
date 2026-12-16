@@ -30,7 +30,7 @@ def fill_basics(page):
     page.locator('input[autocomplete=given-name]').fill('Pat')
     page.locator('input[autocomplete=family-name]').fill('Manager')
     page.locator('xpath=//label[text()="Phone"]/following-sibling::input').fill('803-555-0123')
-    page.locator('form textarea').fill('Leaking sink in the break room')
+    page.locator('form textarea').first.fill('Leaking sink in the break room')
     page.locator('input[autocomplete=off]').first.fill('9 Main St')
     page.locator('input[autocomplete=address-level2]').fill('Clover')
     page.locator('select[autocomplete=address-level1]').select_option('SC')

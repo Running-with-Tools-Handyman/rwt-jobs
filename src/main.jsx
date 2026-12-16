@@ -133,6 +133,7 @@ function App() {
   else if (a === 'hr') page = <HR sub={b} id={c} />;
   else if (a === 'me') page = <MyPage />;
   else if (a === 'new') page = <NewRequest />;
+  else if (a === 'new-project') page = <NewRequest project />;
   else page = <Dashboard />;
   return <OwnerGate>{page}</OwnerGate>;
 }
