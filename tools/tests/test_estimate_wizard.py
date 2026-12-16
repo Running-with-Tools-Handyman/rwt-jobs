@@ -7,7 +7,7 @@ from conftest import CORS, SUPABASE
 
 REQ_ID = '66666666-6666-4666-8666-666666666666'
 OWNER = {'signed_in': True, 'admin': True}
-SETTINGS = {'id': 1, 'business_name': 'RWT', 'business_phone': '803-555-0000', 'agreement_text': 'RESIDENTIAL SERVICE AGREEMENT\n\n1. Terms.'}
+SETTINGS = {'id': 1, 'business_name': 'RWT', 'business_phone': '803-555-0000', 'hourly_rate': 75, 'trip_charge': 50, 'min_charge': 125, 'material_markup_pct': 20, 'default_markup_pct': 25, 'agreement_text': 'RESIDENTIAL SERVICE AGREEMENT\n\n1. Terms.'}
 DRAFT = {'id': 'est-1', 'number': 7, 'status': 'draft', 'token': 'tok', 'request_id': REQ_ID, 'created_at': '2026-12-16T00:00:00Z',
          'scope_text': '1. Fix the sink', 'markup_pct': 25, 'tax_rate_pct': 0, 'deposit_pct': 50, 'valid_until': '2027-01-15',
          'agreement_text': '', 'estimate_items': [], 'signatures': [], 'time_proposals': []}
@@ -19,9 +19,9 @@ JOB = {'id': REQ_ID, 'number': 102, 'status': 'priced', 'source': 'phone', 'prop
        'assignments': [], 'jobs': [], 'invoices': [], 'request_questions': [], 'activity': []}
 
 
-def start(open_app, width=1280, agreement=None):
+def start(open_app, width=1280, agreement=None, estimates=None, job=None, wait=True):
     draft = {**DRAFT, 'agreement_text': agreement if agreement is not None else ''}
-    app = open_app(**OWNER, width=width, tables={'requests': [{**JOB, 'estimates': [draft]}], 'settings': [SETTINGS]})
+    app = open_app(**OWNER, width=width, tables={'requests': [{**JOB, **(job or {}), 'estimates': [draft] if estimates is None else estimates}], 'settings': [SETTINGS]})
     writes = []
 
     def handle(route):
@@ -34,12 +34,13 @@ def start(open_app, width=1280, agreement=None):
 
     app.page.route(SUPABASE + '/rest/v1/**', handle)
     app.open(f'/request/{REQ_ID}')
-    expect(app.page.get_by_text('Step 1 of 5')).to_be_visible()
+    if wait:
+        expect(app.page.get_by_text('Step 1 of 5')).to_be_visible()
     return app, writes
 
 
 def next_btn(page):
-    return page.get_by_role('button', name='Next:')
+    return page.locator('#step-est').get_by_role('button', name='Next:')
 
 
 def test_draft_shows_one_step_at_a_time(open_app):
@@ -76,8 +77,8 @@ def test_back_keeps_what_was_typed_and_review_lists_everything(open_app):
     next_btn(page).click()
     expect(page.get_by_role('heading', name='Scope', exact=True)).to_be_visible()
     page.get_by_label('Scope of work (client sees this)').fill('Swap the trap under the bar sink')
-    page.get_by_role('button', name='← Back').click()
-    page.get_by_role('button', name='← Back').click()
+    page.locator('#step-est').get_by_role('button', name='← Back').click()
+    page.locator('#step-est').get_by_role('button', name='← Back').click()
     expect(page.locator('td[data-l=Description] input')).to_have_value('Replace sink trap')
     page.get_by_role('button', name='Review & send').click()        # finished steps can be jumped to from the step bar
     expect(page.get_by_text('Step 5 of 5')).to_be_visible()
@@ -97,7 +98,7 @@ def test_agreement_step_shows_what_was_picked_for_the_job(open_app):
     for _ in range(3):
         next_btn(page).click()
     expect(page.get_by_text('Step 4 of 5')).to_be_visible()
-    picked = page.locator('.wizard')
+    picked = page.locator('#step-est .wizard')
     expect(picked).to_contain_text('Picked for this job: Commercial · Restaurant / food service · Joe Diner · client is')
     expect(page.get_by_text('COMMERCIAL SERVICE AGREEMENT', exact=True)).to_be_visible()
     expect(page.get_by_text('Extra terms: RESTAURANT / FOOD SERVICE PROPERTY')).to_be_visible()
@@ -131,3 +132,49 @@ def test_phone_steps_fit(open_app):
     page = app.page
     width = page.evaluate("document.querySelector('.wizsteps').scrollWidth - document.querySelector('.wizsteps').clientWidth")
     assert width <= 0
+
+
+# ----- before the estimate: scope, then get a price -----
+
+def test_scope_and_price_are_steps(open_app):
+    app, _ = start(open_app, estimates=[], job={'scope': []}, wait=False)
+    page = app.page
+    prep = page.locator('#step-scope')
+    expect(prep.get_by_text('Step 1 of 2')).to_be_visible()
+    expect(prep.get_by_text('Or get a price from a sub')).to_have_count(0)
+    prep.get_by_role('button', name='Next: Get a price').click()
+    expect(prep.get_by_text('Add at least one scope line first')).to_be_visible()
+    prep.get_by_role('button', name='+ Add line').click()
+    prep.get_by_placeholder('What needs doing').fill('Install pole')
+    prep.locator('input[type=number]').first.fill('3')
+    prep.get_by_label('Unit').select_option('hr')
+    expect(prep.get_by_label('Labor hours')).to_have_count(0)          # hours come from the qty when the unit is time
+    prep.get_by_label('Unit').select_option('ea')
+    expect(prep.get_by_label('Labor hours')).to_be_visible()
+
+
+def test_job_with_scope_opens_on_get_a_price(open_app):
+    app, _ = start(open_app, estimates=[], job={'scope': [{'id': 'a', 'title': 'Install pole', 'qty': 3, 'unit': 'hr', 'materials': 100}]}, wait=False)
+    prep = app.page.locator('#step-scope')
+    expect(prep.get_by_text('Step 2 of 2')).to_be_visible()
+    expect(prep).to_contain_text('1 scope line · 3 hr labor · $100.00 materials')
+    expect(prep.get_by_role('button', name='Build estimate from scope & my rates →')).to_be_enabled()
+    prep.get_by_role('button', name='← Back').click()
+    expect(prep.get_by_label('Unit')).to_have_value('hr')
+
+
+def test_build_from_scope_fills_estimate_lines(open_app):
+    app, writes = start(open_app, estimates=[], job={'scope': [{'id': 'a', 'title': 'Install pole', 'qty': 3, 'unit': 'hr', 'materials': 100}]}, wait=False)
+    app.page.locator('#step-est').get_by_role('button', name='Build from scope & my rates').click()
+    app.page.wait_for_timeout(500)
+    items = [b for m, t, b in writes if m == 'POST' and t == 'estimate_items'][-1]
+    assert [(i['kind'], i['unit_price']) for i in items[:2]] == [('labor', 75), ('material', 120)]
+
+
+def test_refill_in_price_lines_step(open_app):
+    app, _ = start(open_app, job={'scope': [{'id': 'a', 'title': 'Install pole', 'qty': 3, 'unit': 'hr', 'materials': 100}]})
+    est = app.page.locator('#step-est')
+    est.get_by_role('button', name='Fill from scope & my rates').click()
+    expect(est.locator('td[data-l=Description] input').first).to_have_value('Install pole')
+    expect(est.locator('td[data-l=Price] input').nth(1)).to_have_value('120')
+    expect(est).to_contain_text('not on the map yet')
