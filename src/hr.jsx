@@ -93,7 +93,7 @@ export function trainingState(r) {
   if (r.expires_on) { const d = daysUntil(r.expires_on); if (d < 0) return 'expired'; if (d <= 30) return 'due soon'; }
   return 'current';
 }
-const STATE_BADGE = { overdue: 'badge urgent', expired: 'badge urgent', 'due soon': 'badge', assigned: 'badge', current: 'badge solid' };
+export const STATE_BADGE = { overdue: 'badge urgent', expired: 'badge urgent', 'due soon': 'badge', assigned: 'badge', current: 'badge solid' };
 
 async function openFile(path) {
   const { data, error } = await sb.storage.from('hr').createSignedUrl(path, 300);
@@ -728,9 +728,10 @@ const textToLinks = (t) => String(t || '').split('\n').map((x) => x.split('|').m
   .map(([kind, title, url]) => ({ kind: kind === 'video' ? 'video' : 'read', title, url }));
 
 // Assign many trainings to many employees at once. Skips anyone who already has a current or open record.
-function BulkAssign({ list, emps, newest, onDone, onClose }) {
+function BulkAssign({ list, emps, newest, subs = [], subNewest = [], onDone, onClose }) {
   const [pickT, setPickT] = useState(() => new Set());
   const [pickE, setPickE] = useState(() => new Set(emps.map((e) => e.id)));
+  const [pickS, setPickS] = useState(() => new Set());
   const [due, setDue] = useState(addMonths(today(), 1));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -740,13 +741,23 @@ function BulkAssign({ list, emps, newest, onDone, onClose }) {
   const rows = [];
   for (const t of list) if (pickT.has(t.id)) for (const e of emps) if (pickE.has(e.id)
     && !newest.some((r) => r.employee_id === e.id && r.training_id === t.id && trainingState(r) !== 'expired')) rows.push({ employee_id: e.id, training_id: t.id, due_on: due || null });
-  const pairs = pickT.size * pickE.size;
+  const subRows = [];
+  for (const t of list) if (pickT.has(t.id)) for (const s of subs) if (pickS.has(s.id)
+    && !subNewest.some((r) => r.sub_id === s.id && r.training_id === t.id && trainingState(r) !== 'expired')) subRows.push({ sub_id: s.id, training_id: t.id, due_on: due || null });
+  const people = pickE.size + pickS.size;
+  const pairs = pickT.size * people;
+  const total = rows.length + subRows.length;
   const go = async () => {
-    if (!rows.length) return;
+    if (!total) return;
     setBusy(true); setErr('');
-    try { await q(sb.from('training_records').insert(rows)); setMsg(`Assigned ${rows.length} training${rows.length === 1 ? '' : 's'}.`); setPickT(new Set()); onDone(); } catch (x) { setErr(x.message); }
+    try {
+      if (rows.length) await q(sb.from('training_records').insert(rows));
+      if (subRows.length) await q(sb.from('sub_training_records').insert(subRows));
+      setMsg(`Assigned ${total} training${total === 1 ? '' : 's'}.${subRows.length ? ' Subs take them from their job board link.' : ''}`); setPickT(new Set()); onDone();
+    } catch (x) { setErr(x.message); }
     setBusy(false);
   };
+  const allS = subs.length > 0 && subs.every((x) => pickS.has(x.id));
   const allT = list.length > 0 && list.every((t) => pickT.has(t.id));
   const allE = emps.length > 0 && emps.every((e) => pickE.has(e.id));
   return (
@@ -765,15 +776,19 @@ function BulkAssign({ list, emps, newest, onDone, onClose }) {
           <div className="spread"><strong>2. Employees</strong><label className="check"><input type="checkbox" checked={allE} onChange={(e) => setMany(pickE, setPickE, emps.map((x) => x.id), e.target.checked)} />All employees</label></div>
           {!emps.length && <p className="small muted">No employees yet.</p>}
           {emps.map((e) => <label key={e.id} className="check sub"><input type="checkbox" checked={pickE.has(e.id)} onChange={() => flip(pickE, setPickE, e.id)} />{fullName(e)}{e.status === 'candidate' ? ' (prospective)' : ''}</label>)}
+          {subs.length > 0 && (<div className="pickgroup" style={{ marginTop: 12 }}>
+            <div className="spread"><strong>Subcontractors</strong><label className="check"><input type="checkbox" checked={allS} onChange={(e) => setMany(pickS, setPickS, subs.map((x) => x.id), e.target.checked)} />All subs</label></div>
+            {subs.map((x) => <label key={x.id} className="check sub"><input type="checkbox" checked={pickS.has(x.id)} onChange={() => flip(pickS, setPickS, x.id)} />{x.name}{x.company ? ` (${x.company})` : ''}</label>)}
+          </div>)}
           <label style={{ marginTop: 12 }}>3. Due by</label><input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
         </div>
       </div>
       {err && <div className="err">{err}</div>}
       {msg && <div className="ok">{msg}</div>}
       <div className="btns">
-        <button className="btn" disabled={busy || !rows.length} onClick={go}>{busy ? 'Assigning…' : `Assign ${pickT.size} training${pickT.size === 1 ? '' : 's'} to ${pickE.size} employee${pickE.size === 1 ? '' : 's'}`}</button>
+        <button className="btn" disabled={busy || !total} onClick={go}>{busy ? 'Assigning…' : `Assign ${pickT.size} training${pickT.size === 1 ? '' : 's'} to ${pickE.size} employee${pickE.size === 1 ? '' : 's'}${pickS.size ? ` and ${pickS.size} sub${pickS.size === 1 ? '' : 's'}` : ''}`}</button>
       </div>
-      {pairs > rows.length && <p className="small muted" style={{ marginBottom: 0 }}>{pairs - rows.length} already assigned or up to date, so they're skipped.</p>}
+      {pairs > total && <p className="small muted" style={{ marginBottom: 0 }}>{pairs - total} already assigned or up to date, so they're skipped.</p>}
     </div>);
 }
 
@@ -793,7 +808,12 @@ function Safety() {
       q(sb.from('training_questions').select('id, training_id')),
       q(sb.from('training_attempts').select('*').order('taken_at', { ascending: false }).limit(300)),
     ]);
-    setData({ list, recs, emps, qs, attempts });
+    // Subs are optional here: before the sub trainings setup is run, these come back empty.
+    const [subs, subRecs] = await Promise.all([
+      sb.from('subcontractors').select('id, name, company').eq('active', true).is('removed_at', null).order('name').then((r) => r.data || []),
+      sb.from('sub_training_records').select('*').order('assigned_on', { ascending: false }).then((r) => r.data || []),
+    ]);
+    setData({ list, recs, emps, qs, attempts, subs, subRecs });
   };
   useEffect(() => { load().catch((x) => setErr(x.message)); }, []);
   if (!data) return <p>{err || 'Loading…'}</p>;
@@ -826,7 +846,9 @@ function Safety() {
   return (<>
     <div className="spread"><h1>Safety trainings</h1><span className="btns" style={{ margin: 0 }}><button className="btn sm" onClick={() => setBulk((v) => !v)}>Assign trainings</button><button className="btn sm alt" onClick={() => setEdit({ title: '', description: '', category: 'core', osha_ref: '', lesson: '', linksText: '', pass_pct: 80, hands_on: false, renew_months: 12, required_for_all: false, active: true, sort: (data.list.at(-1)?.sort || 0) + 1 })}>+ Add training</button></span></div>
     {err && <div className="err">{err}</div>}
-    {bulk && <BulkAssign list={data.list.filter((t) => t.active)} emps={data.emps} newest={newest} onDone={() => load()} onClose={() => setBulk(false)} />}
+    {bulk && <BulkAssign list={data.list.filter((t) => t.active)} emps={data.emps} newest={newest} subs={data.subs}
+      subNewest={data.subRecs.filter((r, i) => data.subRecs.findIndex((x) => x.sub_id === r.sub_id && x.training_id === r.training_id) === i)}
+      onDone={() => load()} onClose={() => setBulk(false)} />}
     <div className="tabs">
       <button className={'btn sm' + (view === 'attention' ? '' : ' alt')} onClick={() => setView('attention')}>Needs attention ({attention.length})</button>
       <button className={'btn sm' + (view === 'all' ? '' : ' alt')} onClick={() => setView('all')}>All records ({newest.length})</button>
@@ -930,20 +952,21 @@ function Questions({ training, onChange }) {
 }
 
 // An employee taking a test. The questions come without answers; the database grades it.
-function TakeTest({ recordId, onDone, onCancel }) {
+const empTestApi = { load: (id) => sb.rpc('my_test', { p_record: id }), submit: (id, answers) => sb.rpc('submit_test', { p_record: id, p_answers: answers }) };
+export function TakeTest({ recordId, onDone, onCancel, api = empTestApi }) {
   const [test, setTest] = useState(null);
   const [ans, setAns] = useState({});
   const [result, setResult] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { sb.rpc('my_test', { p_record: recordId }).then(({ data, error }) => (error ? setErr(error.message) : setTest(data))); }, [recordId]);
+  useEffect(() => { api.load(recordId).then(({ data, error }) => (error ? setErr(error.message) : setTest(data))); }, [recordId]);
   if (err && !test) return <div className="err">{err}</div>;
   if (!test) return <p>Loading test…</p>;
   const submit = async (ev) => {
     ev.preventDefault();
     if (Object.keys(ans).length < test.questions.length) return setErr('Answer every question first.');
     setBusy(true); setErr('');
-    const { data, error } = await sb.rpc('submit_test', { p_record: recordId, p_answers: ans });
+    const { data, error } = await api.submit(recordId, ans);
     setBusy(false);
     if (error) setErr(error.message); else setResult(data);
   };

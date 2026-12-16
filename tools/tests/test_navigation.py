@@ -33,6 +33,7 @@ SCREENS = [
     ('office new request', '/new', {'signed_in': True, 'admin': True}),
     ('office job page', '/request/made-up-id', {'signed_in': True, 'admin': True}),
     ('office subs', '/subs', {'signed_in': True, 'admin': True}),
+    ('sub onboarding packet', '/subjoin/' + 'a' * 48, {}),
     ('office clients', '/people', {'signed_in': True, 'admin': True}),
     ('office inspections', '/inspections', {'signed_in': True, 'admin': True}),
     ('office inspection review', '/inspection/made-up-id', {'signed_in': True, 'admin': True}),

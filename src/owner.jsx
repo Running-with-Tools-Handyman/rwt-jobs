@@ -12,6 +12,7 @@ import { SpotMap, navUrl, crowMiles } from './map.jsx';
 import { NavRow } from './nav.jsx';
 import { Sidebar } from './sidebar.jsx';
 import { CLIENT_ROLES, CLIENT_ROLE_LABEL, clientRole, agreementFor, COMMERCIAL_AGREEMENT } from './agreements.js';
+import { SubPacketNew, SubPacketPanel, SubTrainingsPanel } from './subs_onboard.jsx';
 
 // ---------------- shared bits ----------------
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
@@ -1634,6 +1635,7 @@ export function Subs() {
   const [f, setF] = useState(null);
   const [err, setErr] = useState('');
   const [showRemoved, setShowRemoved] = useState(false);
+  const [packet, setPacket] = useState(false);
   const load = async () => setList(await q(sb.from('subcontractors').select('*').order('active', { ascending: false }).order('name')));
   const remove = async (s) => {
     if (!window.confirm(`Delete ${s.name}? They come off your sub list and their links stop working.`)) return;
@@ -1661,8 +1663,9 @@ export function Subs() {
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   return (
     <Page>
-      <div className="spread"><h1>Subcontractors</h1><button className="btn sm" onClick={() => setF({ ...blankSub })}>+ Add sub</button></div>
+      <div className="spread"><h1>Subcontractors</h1><span className="btns" style={{ margin: 0 }}><button className="btn sm" onClick={() => { setF(null); setPacket(true); }}>Send onboarding packet</button><button className="btn sm alt" onClick={() => { setPacket(false); setF({ ...blankSub }); }}>+ Add sub myself</button></span></div>
       {err && <div className="err">{err}</div>}
+      {packet && <SubPacketNew onClose={() => setPacket(false)} onMade={load} />}
       {f && (
         <form className="card" onSubmit={save}>
           <NameFields required value={f.name} onChange={(v) => setF((x) => ({ ...x, name: v }))} />
@@ -1677,15 +1680,19 @@ export function Subs() {
           <label className="check"><input type="checkbox" checked={!!f.active} onChange={set('active')} />Active</label>
           <div className="btns"><button className="btn sm">Save</button><button type="button" className="btn sm alt" onClick={() => setF(null)}>Cancel</button>
             {f.id && <button type="button" className="link" style={{ marginLeft: 'auto', color: '#b00020' }} onClick={() => remove(f)}>Delete sub</button>}</div>
+          {f.id && <SubPacketPanel sub={f} onChanged={() => { setF(null); load(); }} />}
+          {f.id && <SubTrainingsPanel sub={f} />}
         </form>)}
       {!list ? <p>Loading…</p> : !list.filter((s) => !s.removed_at).length && !showRemoved ? <p className="muted">No subs yet. Add your first one.</p> : (
         <table><thead><tr><th>Name</th><th className="hide-sm">Trades</th><th>Phone</th><th className="hide-sm">Insurance</th><th></th></tr></thead>
           <tbody>{list.filter((s) => showRemoved || !s.removed_at).map((s) => (
             <tr key={s.id} style={{ opacity: s.active ? 1 : 0.5 }}>
-              <td><strong>{s.name}</strong>{s.company ? <div className="small muted">{s.company}</div> : null}</td>
+              <td><strong>{s.name}</strong>{s.company ? <div className="small muted">{s.company}</div> : null}
+                {s.onboarding_status === 'sent' && <div><span className="badge">Packet sent</span></div>}
+                {s.onboarding_status === 'submitted' && <div><button type="button" className="badge urgent" style={{ cursor: 'pointer' }} onClick={() => setF({ ...blankSub, ...s })}>Packet in, review it</button></div>}</td>
               <td className="hide-sm">{s.trades}</td>
               <td><a href={telHref(s.phone)}>{s.phone}</a></td>
-              <td className="hide-sm">{s.insurance_expires ? <span className={soon(s.insurance_expires) ? 'badge urgent' : ''}>{fmtDate(s.insurance_expires)}</span> : <span className="muted">not on file</span>}</td>
+              <td className="hide-sm">{s.insurance_expires ? <span className={soon(s.insurance_expires) ? 'badge urgent' : ''}>{fmtDate(s.insurance_expires)}</span> : s.has_gl_insurance === false ? <span className="badge urgent">No insurance</span> : <span className="muted">not on file</span>}</td>
               <td className="num">
                 {s.portal_token && s.active && s.phone && <a className="btn sm" href={smsHref(s.phone, `Hi ${first(s.name)}, here's your Running With Tools job board. Save it to your home screen — every job we send you shows up here: ${link('/sub/' + s.portal_token)}`)}>Text dashboard link</a>}{' '}
                 {s.portal_token && <a className="btn sm alt" href={`#/sub/${s.portal_token}`} target="_blank" rel="noreferrer">View</a>}{' '}
