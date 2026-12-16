@@ -463,3 +463,16 @@ details.adddetails .card { border: 0; padding: 10px 0 0; margin: 0; }
 .linklist { margin: 4px 0 10px; padding-left: 20px; }
 .trow { border-top: 1px solid var(--line); padding: 10px 0; }
 .trow:first-of-type { border-top: 0; }
+.uprow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.uprow:first-of-type { border-top: 0; }
+.printfile { border: 1px solid var(--line); padding: 18px; margin: 0 0 20px; background: #fff; }
+.printfile h2 { margin: 0 0 2px; }
+.printfile h3 { margin: 16px 0 6px; font-size: 1rem; }
+table.pf th { text-align: left; width: 32%; font-weight: 600; vertical-align: top; text-transform: none; letter-spacing: 0; font-size: .9rem; }
+table.pf td, table.pf th { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.pfimg { margin: 14px 0 0; break-inside: avoid; page-break-inside: avoid; }
+.pfimg img { max-width: 100%; max-height: 4.2in; border: 1px solid var(--line); }
+@media print {
+  .printfile { border: 0; padding: 0; margin: 0; break-after: page; page-break-after: always; }
+  .printfile:last-of-type { break-after: auto; page-break-after: auto; }
+}

@@ -7,7 +7,7 @@ import { Login, Dashboard, RequestDetail, Subs, Settings, NewRequest } from './o
 import { Portal } from './portal.jsx';
 import { People, Inspections, InspectionReview } from './owner_portal.jsx';
 import { startNav, NavRow } from './nav.jsx';
-import { HR, MyHR, useMyHr } from './hr.jsx';
+import { HR, MyHR, useMyHr, JoinPage } from './hr.jsx';
 import { Page } from './owner.jsx';
 
 // The screen someone was heading for when a Google or emailed-link sign-in brought them back.
@@ -119,6 +119,8 @@ function App() {
   if (a === 'track' && b) return <TrackPage token={b} />;
   if (a === 'sub' && b) return <SubHome token={b} />;
   if (a === 'portal') return <Portal sub={b} id={c} />;
+  if (a === 'join' && b) return <JoinPage token={b} />;
+  if (a === 'myinfo') return <JoinPage />;
 
   // Owner pages
   let page;

@@ -3,7 +3,8 @@
 // employee office access does not let them see this tab. Files live in the private "hr" bucket
 // and open with links that stop working after 5 minutes.
 import React, { useEffect, useMemo, useState } from 'react';
-import { sb, fmtDate, telHref } from './lib.js';
+import { sb, fmtDate, telHref, smsHref, mailHref, link, appBase } from './lib.js';
+import { NavRow } from './nav.jsx';
 import { Page, q } from './owner.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -50,6 +51,7 @@ export function HR({ sub, id }) {
   if (sub === 'handbook') return <Page><HrTabs on="/hr/handbook" /><Handbook /></Page>;
   if (sub === 'safety') return <Page><HrTabs on="/hr/safety" /><Safety /></Page>;
   if (sub === 'employee' && id) return <Page><HrTabs on="/hr" /><EmployeeFile id={id} /></Page>;
+  if (sub === 'print') return <Page><PrintFiles id={id} /></Page>;
   return <Page><HrTabs on="/hr" /><Employees /></Page>;
 }
 
@@ -63,7 +65,11 @@ export const DOC_KINDS = [
   { kind: 'handbook_ack', label: 'Signed handbook acknowledgment', need: () => true, tip: 'Print the last page of the handbook, have them sign, upload it.' },
   { kind: 'offer_letter', label: 'Offer letter / job description', need: () => false },
   { kind: 'direct_deposit', label: 'Direct deposit form', need: () => false },
-  { kind: 'drivers_license', label: "Driver's license copy", need: (e) => !!e.drives_company_vehicle },
+  { kind: 'drivers_license', label: "Driver's license copy", need: (e) => !!e.drives_company_vehicle, alt: ['dl_front'] },
+  { kind: 'dl_front', label: "Driver's license (front)", need: () => false },
+  { kind: 'dl_back', label: "Driver's license (back)", need: () => false },
+  { kind: 'id_front', label: 'Photo ID (front)', need: () => false },
+  { kind: 'id_back', label: 'Photo ID (back)', need: () => false },
   { kind: 'mvr', label: 'Driving record (MVR)', need: () => false, tip: 'Your vehicle insurer may ask for it.' },
   { kind: 'certification', label: 'License / certification', need: () => false, tip: 'EPA RRP, OSHA 10, CPR, trade licenses. Add the expiry date.' },
   { kind: 'background', label: 'Background check + signed consent', need: () => false, tip: 'A background check needs a separate signed disclosure (federal FCRA).' },
@@ -71,7 +77,7 @@ export const DOC_KINDS = [
   { kind: 'other', label: 'Other', need: () => false },
 ];
 const kindLabel = (k) => DOC_KINDS.find((d) => d.kind === k)?.label || k;
-export const missingPapers = (e, docs) => DOC_KINDS.filter((d) => d.need(e) && !docs.some((x) => x.employee_id === e.id && x.kind === d.kind));
+export const missingPapers = (e, docs) => DOC_KINDS.filter((d) => d.need(e) && !docs.some((x) => x.employee_id === e.id && [d.kind, ...(d.alt || [])].includes(x.kind)));
 
 // Training status for one record.
 export function trainingState(r) {
@@ -96,12 +102,13 @@ async function uploadFile(employeeId, file) {
 
 // ---------------- Employees list ----------------
 const ACCESS_LABEL = { none: 'No sign-in', office: 'Office', office_hr: 'Office + HR' };
-const STATUS_LABEL = { active: 'Active', on_leave: 'On leave', terminated: 'Former' };
+const STATUS_LABEL = { candidate: 'Prospective', active: 'Active', on_leave: 'On leave', terminated: 'Former' };
 
 function Employees() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [former, setFormer] = useState(false);
+  const [invite, setInvite] = useState(null);
   useEffect(() => {
     Promise.all([
       q(sb.from('employees').select('*').order('last_name')),
@@ -113,7 +120,8 @@ function Employees() {
   if (!data) return <p>Loading…</p>;
   const shown = data.emps.filter((e) => former || e.status !== 'terminated');
   return (<>
-    <div className="spread"><h1>Employees</h1><a className="btn sm" href="#/hr/employee/new">+ Add employee</a></div>
+    <div className="spread"><h1>Employees</h1><span className="btns" style={{ margin: 0 }}><a className="btn sm alt" href="#/hr/print">Print all files</a><button className="btn sm" onClick={() => setInvite({ first_name: '', last_name: '', phone: '', email: '', status: 'candidate' })}>Send an onboarding link</button><a className="btn sm alt" href="#/hr/employee/new">+ Add employee myself</a></span></div>
+    {invite && <InviteNew f={invite} setF={setInvite} />}
     {!shown.length ? <p className="muted">No employee files yet. Add your first one.</p> : (
       <table><thead><tr><th>Name</th><th className="hide-sm">Job</th><th className="hide-sm">Hired</th><th>Paperwork</th><th>Safety</th><th className="hide-sm">Dashboard</th></tr></thead>
         <tbody>{shown.map((e) => {
@@ -234,7 +242,7 @@ function EmployeeFile({ id }) {
         <div><label>Works in</label><select value={f.work_state} onChange={set('work_state')}><option value="SC">South Carolina</option><option value="NC">North Carolina</option><option value="both">Both</option></select></div>
       </div>
       <div className="row">
-        <div><label>Status</label><select value={f.status} onChange={set('status')}><option value="active">Active</option><option value="on_leave">On leave</option><option value="terminated">Former employee</option></select></div>
+        <div><label>Status</label><select value={f.status} onChange={set('status')}><option value="candidate">Prospective (not hired yet)</option><option value="active">Active</option><option value="on_leave">On leave</option><option value="terminated">Former employee</option></select></div>
         <div><label>Hire date</label><input type="date" value={f.hire_date} onChange={set('hire_date')} /></div>
         {f.status === 'terminated' && <div><label>Last day</label><input type="date" value={f.end_date} onChange={set('end_date')} /></div>}
       </div>
@@ -271,14 +279,96 @@ function EmployeeFile({ id }) {
       {msg && <div className="ok">{msg}</div>}
       <div className="btns"><button className="btn sm">{isNew ? 'Create employee file' : 'Save'}</button>
         <a className="btn sm alt" href="#/hr">Cancel</a>
+        {!isNew && <a className="btn sm alt" href={`#/hr/print/${id}`}>Print file</a>}
         {!isNew && <button type="button" className="link" style={{ marginLeft: 'auto', color: '#b00020' }} onClick={remove}>Delete file</button>}</div>
     </form>
     {!isNew && <>
+      <InviteCard emp={f} id={id} />
       <AccessCard emp={f} id={id} reload={load} />
       <Papers emp={{ ...f, id }} />
       <EmployeeTrainings emp={{ ...f, id }} />
     </>}
   </>);
+}
+
+// ---------------- Onboarding links (owner side) ----------------
+const joinLink = (token) => link('/join/' + token);
+const inviteText = (first, url) => `Hi ${first || 'there'}, it's Running With Tools Handyman. Please fill out your employee info here and upload a photo of the front and back of your driver's license and ID. You'll make a login with your personal email: ${url}`;
+
+function ShareInvite({ emp, token }) {
+  const [copied, setCopied] = useState(false);
+  const url = joinLink(token);
+  const msg = inviteText(emp.preferred_name || emp.first_name, url);
+  return (<>
+    <div className="linkbox small" style={{ wordBreak: 'break-all' }}>{url}</div>
+    <div className="btns">
+      {emp.phone && <a className="btn sm" href={smsHref(emp.phone, msg)}>Text it</a>}
+      <a className="btn sm alt" href={mailHref(emp.email || '', 'Your Running With Tools employee info', msg)}>Email it</a>
+      <button type="button" className="btn sm alt" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ } }}>{copied ? 'Copied' : 'Copy link'}</button>
+    </div>
+  </>);
+}
+
+function InviteNew({ f, setF }) {
+  const [err, setErr] = useState('');
+  const [made, setMade] = useState(null);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const create = async (ev) => {
+    ev.preventDefault(); setErr('');
+    try {
+      const emp = await q(sb.from('employees').insert({ first_name: f.first_name.trim(), last_name: f.last_name.trim(), phone: blank(f.phone.trim()), email: blank(f.email.trim().toLowerCase()), status: f.status }).select('*').single());
+      const inv = await q(sb.from('employee_invites').insert({ employee_id: emp.id }).select('token').single());
+      setMade({ emp, token: inv.token });
+    } catch (x) { setErr(/employees_email_key/.test(x.message) ? 'Another employee file already uses that email.' : x.message); }
+  };
+  if (made) return (
+    <div className="card">
+      <h2 style={{ marginTop: 0 }}>Link ready for {made.emp.first_name}</h2>
+      <p className="small" style={{ marginTop: 0 }}>They open it, make a login with their personal email, fill in their info, and upload their license and ID. It works once and expires in 14 days.</p>
+      <ShareInvite emp={made.emp} token={made.token} />
+      <div className="btns"><a className="btn sm alt" href={`#/hr/employee/${made.emp.id}`}>Open their file</a><button className="btn sm alt" onClick={() => setF(null)}>Close</button></div>
+    </div>);
+  return (
+    <form className="card" onSubmit={create}>
+      <h2 style={{ marginTop: 0 }}>Send an onboarding link</h2>
+      <div className="row">
+        <div><label>First name</label><input required value={f.first_name} onChange={set('first_name')} /></div>
+        <div><label>Last name</label><input required value={f.last_name} onChange={set('last_name')} /></div>
+      </div>
+      <div className="row">
+        <div><label>Mobile (to text the link)</label><input type="tel" value={f.phone} onChange={set('phone')} /></div>
+        <div><label>Email (optional)</label><input type="email" value={f.email} onChange={set('email')} placeholder="leave blank: they pick their own" /></div>
+      </div>
+      <label>This person is</label>
+      <div className="tabs" role="radiogroup">
+        {[['candidate', 'Prospective (not hired yet)'], ['active', 'A current employee']].map(([k, l]) => (
+          <button key={k} type="button" role="radio" aria-checked={f.status === k} className={'btn sm' + (f.status === k ? '' : ' alt')} onClick={() => setF({ ...f, status: k })}>{l}</button>))}
+      </div>
+      {err && <div className="err">{err}</div>}
+      <div className="btns"><button className="btn sm">Make the link</button><button type="button" className="btn sm alt" onClick={() => setF(null)}>Cancel</button></div>
+      <p className="small muted" style={{ marginBottom: 0 }}>If you fill in an email, they must sign in with that one. ID photos are for your file. For the I-9 you still have to look at their original documents (in person, or with E-Verify's remote option), and copy IDs for every new hire the same way, not just some.</p>
+    </form>);
+}
+
+function InviteCard({ emp, id }) {
+  const [list, setList] = useState(null);
+  const [err, setErr] = useState('');
+  const load = async () => setList(await q(sb.from('employee_invites').select('*').eq('employee_id', id).order('created_at', { ascending: false })));
+  useEffect(() => { load().catch((x) => setErr(x.message)); }, [id]);
+  const make = async () => { try { await q(sb.from('employee_invites').insert({ employee_id: id })); load(); } catch (x) { setErr(x.message); } };
+  if (!list) return null;
+  const cur = list.find((i) => !i.used_at && new Date(i.expires_at) > new Date());
+  const used = list.find((i) => i.used_at);
+  return (
+    <div className="card" id="onboarding">
+      <div className="spread"><h2 style={{ margin: 0 }}>Onboarding link</h2>{!cur && <button className="btn sm" onClick={make}>{list.length ? 'Make a new link' : 'Make a link'}</button>}</div>
+      {err && <div className="err">{err}</div>}
+      {emp.onboarded_at && <p className="small" style={{ marginBottom: 0 }}><span className="badge solid">Filled out</span> They last updated their info on {fmtDate(emp.onboarded_at)}.</p>}
+      {used && <p className="small muted">Login tied to {used.used_by_email} on {fmtDate(used.used_at)}.</p>}
+      {cur ? (<><p className="small" style={{ marginBottom: 4 }}>Works until {fmtDate(cur.expires_at)}, once.</p><ShareInvite emp={emp} token={cur.token} /></>)
+        : !used && <p className="small muted">Send them a link to fill in their own info, make a login, and upload their license and ID.</p>}
+    </div>
+  );
 }
 
 function AccessCard({ emp, id, reload }) {
@@ -339,7 +429,7 @@ function Papers({ emp }) {
       <div className="spread"><h2 style={{ margin: 0 }}>Papers on file</h2>{!add && <button className="btn sm" onClick={() => setAdd({ kind: 'w4', title: '', signed_on: today(), expires_on: '', notes: '', file: null })}>+ Add a paper</button>}</div>
       {err && <div className="err">{err}</div>}
       <ul className="small" style={{ listStyle: 'none', padding: 0 }}>
-        {needed.map((d) => { const has = docs.some((x) => x.kind === d.kind); return (
+        {needed.map((d) => { const has = docs.some((x) => [d.kind, ...(d.alt || [])].includes(x.kind)); return (
           <li key={d.kind} style={{ padding: '4px 0' }}><span aria-hidden="true">{has ? '✓' : '○'}</span> <strong>{d.label}</strong>{has ? '' : <span className="badge urgent" style={{ marginLeft: 6 }}>missing</span>}{d.tip && <div className="muted" style={{ marginLeft: 18 }}>{d.tip}</div>}</li>); })}
       </ul>
       {add && (
@@ -798,6 +888,245 @@ export function MyHR({ data, reload, office = false }) {
           <button className="btn" disabled={busy} onClick={sign}>{busy ? 'Signing…' : 'I have read it: sign'}</button>
         </div>)}
     </div>
+    <p className="small"><a href="#/myinfo">Update my contact info, emergency contact, or license and ID photos</a></p>
     {!office && <p className="small muted">Need the jobs dashboard? Ask the owner to turn on office access for you.</p>}
+  </>);
+}
+
+// ---------------- Onboarding (employee side) ----------------
+// #/join/<token>: a private link from the office. #/myinfo: an employee updating their own info later.
+const UPLOADS = [
+  ['dl_front', "Driver's license: front", true], ['dl_back', "Driver's license: back", true],
+  ['id_front', 'Other photo ID: front (optional)', false], ['id_back', 'Other photo ID: back (optional)', false],
+  ['w4', 'Signed W-4 (if the office gave you one)', false], ['state_w4', 'Signed SC W-4 or NC-4 (if given)', false],
+  ['direct_deposit', 'Direct deposit form or voided check (optional)', false],
+];
+
+function JoinSignIn({ token, first }) {
+  const [mode, setMode] = useState('new');
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const back = token ? '/join/' + token : '/myinfo';
+  const remember = () => { try { localStorage.removeItem('rwt_return'); localStorage.setItem('rwt_owner_return', back); } catch { /* ignore */ } };
+  const go = async (ev) => {
+    ev.preventDefault(); setErr(''); setMsg(''); setBusy(true); remember();
+    let error;
+    if (mode === 'link') {
+      ({ error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: appBase() } }));
+      if (!error) setMsg('Check your email and tap the sign-in link. Open it on this same phone or computer.');
+    } else if (mode === 'new') {
+      if (pw.length < 10) { setBusy(false); return setErr('Use at least 10 characters for your password.'); }
+      const r = await sb.auth.signUp({ email: email.trim(), password: pw, options: { emailRedirectTo: appBase() } });
+      error = r.error;
+      if (!error && !r.data.session) setMsg('Almost done: check your email and tap the link to confirm, then come back to this page.');
+    } else {
+      ({ error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw }));
+    }
+    setBusy(false);
+    if (error) setErr(/rate limit/i.test(error.message) ? 'Too many emails for now. Try again in a little while, or use Google.' : error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message);
+  };
+  return (
+    <div className="narrow glasscard">
+      <h1>{first ? `Welcome, ${first}` : 'Employee sign in'}</h1>
+      <p>Make a login with your <strong>personal email</strong>. You'll use it to fill in your info now, and later to see your safety trainings and the employee handbook.</p>
+      <button className="btn" style={{ width: '100%', margin: '8px 0 14px' }} onClick={async () => {
+        setErr(''); remember();
+        const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appBase() } });
+        if (error) setErr(error.message);
+      }}>Continue with Google</button>
+      <p className="small muted" style={{ textAlign: 'center' }}>or use any email</p>
+      <div className="tabs">
+        {[['new', 'Create a password'], ['password', 'I have a password'], ['link', 'Email me a link']].map(([k, l]) => (
+          <button key={k} type="button" className={'btn sm' + (mode === k ? '' : ' alt')} onClick={() => { setMode(k); setErr(''); }}>{l}</button>))}
+      </div>
+      {msg ? <div className="ok">{msg}</div> : (
+        <form onSubmit={go}>
+          <label>Your email</label><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
+          {mode !== 'link' && (<><label>{mode === 'password' ? 'Password' : 'Choose a password (10+ characters)'}</label>
+            <input type="password" required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === 'password' ? 'current-password' : 'new-password'} /></>)}
+          {err && <div className="err">{err}</div>}
+          <div className="btns"><button className="btn" disabled={busy}>{mode === 'link' ? 'Email me a link' : mode === 'password' ? 'Sign in' : 'Create my login'}</button></div>
+        </form>)}
+    </div>
+  );
+}
+
+export function JoinPage({ token }) {
+  const [info, setInfo] = useState(token ? null : { ok: true });
+  const [session, setSession] = useState(undefined);
+  const [claim, setClaim] = useState(token ? 'pending' : 'done');
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    if (token) sb.rpc('invite_info', { p_token: token }).then(({ data, error }) => setInfo(error ? { ok: false, reason: error.message } : data));
+    sb.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, [token]);
+  useEffect(() => {
+    if (!session || !token || claim !== 'pending') return;
+    try { localStorage.removeItem('rwt_owner_return'); } catch { /* ignore */ }
+    sb.rpc('claim_invite', { p_token: token }).then(({ error }) => { if (error) { setErr(error.message); setClaim('failed'); } else setClaim('done'); });
+  }, [session, token, claim]);
+  let body;
+  if (session === undefined || (token && !info)) body = <p>Loading…</p>;
+  else if (!session && token && !info.ok && !info.used) body = <div className="narrow"><h1>Employee info</h1><div className="err">{info.reason}</div></div>;
+  else if (!session) body = <JoinSignIn token={token && info.ok ? token : null} first={info?.first_name} />;
+  else if (claim === 'pending') body = <p>Linking your login…</p>;
+  else if (claim === 'failed') body = (<div className="narrow"><h1>Employee info</h1><div className="err">{err}</div><p className="small">Signed in as {session.user.email}.</p><div className="btns"><button className="btn alt" onClick={() => sb.auth.signOut()}>Sign out and try another email</button></div></div>);
+  else body = <MyInfoForm email={session.user.email} />;
+  return (<div className="glassy glassy-login"><NavRow top /><div className="wrap">{body}</div></div>);
+}
+
+function MyInfoForm({ email }) {
+  const [f, setF] = useState(null);
+  const [err, setErr] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState('');
+  const load = async () => {
+    const { data, error } = await sb.rpc('my_onboarding');
+    if (error) return setErr(error.message);
+    if (!data) return setErr(`No employee file is tied to ${email}. Ask the office for your onboarding link.`);
+    setF(Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v ?? ''])));
+  };
+  useEffect(() => { load(); }, []);
+  if (err && !f) return <div className="narrow"><div className="err">{err}</div><div className="btns"><button className="btn alt" onClick={() => sb.auth.signOut()}>Sign out</button></div></div>;
+  if (!f) return <p>Loading…</p>;
+  const set = (k) => (e) => { setSaved(false); setF({ ...f, [k]: e.target.value }); };
+  const has = (kind) => (f.uploads || []).some((u) => u.kind === kind);
+  const upload = async (kind, file) => {
+    if (!file) return;
+    setBusy(kind); setErr('');
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').replace(/[^\w]/g, '').slice(0, 5);
+      const path = `${f.id}/${Date.now()}-${kind}.${ext}`;
+      const { error } = await sb.storage.from('hr').upload(path, file, { contentType: file.type || 'application/octet-stream' });
+      if (error) throw new Error(error.message);
+      const r = await sb.rpc('add_my_document', { p_kind: kind, p_path: path });
+      if (r.error) throw new Error(r.error.message);
+      await load();
+    } catch (x) { setErr(x.message); }
+    setBusy('');
+  };
+  const save = async (ev) => {
+    ev.preventDefault(); setErr('');
+    if (f.ssn_last4 && !/^\d{4}$/.test(f.ssn_last4)) return setErr('Social Security: only the last 4 digits.');
+    const { error } = await sb.rpc('save_my_onboarding', { d: f });
+    if (error) setErr(error.message); else { setSaved(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  };
+  const missing = UPLOADS.filter(([k, , req]) => req && !has(k));
+  return (
+    <form className="narrow" onSubmit={save}>
+      <h1>Your employee info</h1>
+      {saved && <div className="ok">Saved. Thank you! {missing.length ? 'Please also upload the photos below.' : ''} <a href="#/">See your trainings and the handbook</a>.</div>}
+      <p className="small muted">Signed in as {email}. Only the owner can see what you enter here.</p>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>About you</h2>
+        <div className="row"><div><label>Legal first name</label><input required value={f.first_name} onChange={set('first_name')} /></div><div><label>Last name</label><input required value={f.last_name} onChange={set('last_name')} /></div></div>
+        <label>Goes by (optional)</label><input value={f.preferred_name} onChange={set('preferred_name')} />
+        <label>Mobile phone</label><input required type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" />
+        <label>Home address</label><input required value={f.address} onChange={set('address')} autoComplete="street-address" placeholder="Street, city, state, ZIP" />
+        <div className="row"><div><label>Date of birth</label><input required type="date" value={f.birth_date} onChange={set('birth_date')} /></div>
+          <div><label>Social Security, last 4 only</label><input inputMode="numeric" maxLength={4} pattern="\d{4}" value={f.ssn_last4} onChange={set('ssn_last4')} autoComplete="off" /></div></div>
+        <p className="small muted" style={{ margin: '4px 0 0' }}>Don't type your full Social Security number here. It goes on your W-4 and I-9 paperwork.</p>
+      </div>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Emergency contact</h2>
+        <div className="row"><div><label>Name</label><input required value={f.emergency_name} onChange={set('emergency_name')} /></div><div><label>Relationship</label><input value={f.emergency_relation} onChange={set('emergency_relation')} /></div></div>
+        <div className="row"><div><label>Phone</label><input required type="tel" value={f.emergency_phone} onChange={set('emergency_phone')} /></div><div><label>Second phone</label><input type="tel" value={f.emergency_phone2} onChange={set('emergency_phone2')} /></div></div>
+      </div>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Driver's license</h2>
+        <div className="row"><div><label>License number</label><input value={f.drivers_license_no} onChange={set('drivers_license_no')} autoComplete="off" /></div>
+          <div style={{ flex: '0 1 90px' }}><label>State</label><input maxLength={2} value={f.drivers_license_state} onChange={set('drivers_license_state')} /></div>
+          <div><label>Expires</label><input type="date" value={f.drivers_license_expires} onChange={set('drivers_license_expires')} /></div></div>
+      </div>
+      <div className="card" id="uploads">
+        <h2 style={{ marginTop: 0 }}>Photos and papers</h2>
+        <p className="small muted" style={{ marginTop: 0 }}>Take a clear photo with your phone, flat on a table with all four corners showing. Once uploaded, files are private: you can't open them again here, only the owner can.</p>
+        {UPLOADS.map(([k, label]) => (
+          <div key={k} className="uprow">
+            <span>{has(k) ? '✓ ' : ''}{label}</span>
+            <label className={'btn sm' + (has(k) ? ' alt' : '')} style={{ cursor: 'pointer' }}>
+              {busy === k ? 'Uploading…' : has(k) ? 'Replace' : 'Upload'}
+              <input type="file" accept="image/*,application/pdf" style={{ display: 'none' }} aria-label={'Upload ' + label} disabled={!!busy} onChange={(e) => upload(k, e.target.files[0])} />
+            </label>
+          </div>))}
+      </div>
+      {err && <div className="err">{err}</div>}
+      <div className="btns"><button className="btn">Save my info</button><a className="btn alt" href="#/">Done</a></div>
+    </form>
+  );
+}
+
+// ---------------- Print employee files ----------------
+// #/hr/print (everyone current) or #/hr/print/<id>. One file per page, with photo IDs and papers that are images.
+export function PrintFiles({ id }) {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  const [former, setFormer] = useState(false);
+  useEffect(() => {
+    (async () => {
+      let eq = sb.from('employees').select('*').order('last_name');
+      if (id) eq = eq.eq('id', id);
+      const [emps, docs, recs, list, handbook] = await Promise.all([
+        q(eq), q(sb.from('employee_documents').select('*').order('created_at')),
+        q(sb.from('training_records').select('*').order('assigned_on')), q(sb.from('safety_trainings').select('id, title')),
+        q(sb.from('handbook_sections').select('updated_at')),
+      ]);
+      const imgs = docs.filter((d) => d.file_path && /\.(jpe?g|png|gif|webp|heic)$/i.test(d.file_path)).map((d) => d.file_path);
+      let urls = {};
+      if (imgs.length) {
+        const { data: signed } = await sb.storage.from('hr').createSignedUrls(imgs, 600);
+        urls = Object.fromEntries((signed || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+      }
+      setData({ emps, docs, recs, list, urls, hbChanged: handbook.reduce((m, h) => (h.updated_at > m ? h.updated_at : m), '') });
+    })().catch((e) => setErr(e.message));
+  }, [id]);
+  if (err) return <div className="err">{err}</div>;
+  if (!data) return <p>Getting files ready to print…</p>;
+  const emps = data.emps.filter((e) => id || former || e.status !== 'terminated');
+  const title = (tid) => data.list.find((t) => t.id === tid)?.title || 'Training';
+  const Row = ({ k, v }) => (v === null || v === undefined || v === '' ? null : <tr><th>{k}</th><td>{v}</td></tr>);
+  const d = (x) => (x ? fmtDate(x) : '');
+  return (<>
+    <div className="noprint">
+      <div className="spread"><h1>Print {id ? 'employee file' : 'all employee files'}</h1><button className="btn" onClick={() => window.print()}>Print</button></div>
+      {!id && <label className="check"><input type="checkbox" checked={former} onChange={(e) => setFormer(e.target.checked)} />Include former employees</label>}
+      <p className="small muted">Each person prints on their own pages, with photos of their IDs and papers. PDFs are listed by name: open and print those from their file. Keep the paper copies locked up: they hold private information.</p>
+    </div>
+    {emps.map((e) => {
+      const docs = data.docs.filter((x) => x.employee_id === e.id);
+      const recs = data.recs.filter((x) => x.employee_id === e.id);
+      return (
+        <article key={e.id} className="printfile">
+          <h2>{e.first_name} {e.last_name}{e.preferred_name ? ` ("${e.preferred_name}")` : ''}</h2>
+          <p className="small">Running With Tools Handyman · Employee file · printed {fmtDate(new Date().toISOString())} · CONFIDENTIAL</p>
+          <table className="pf"><tbody>
+            <Row k="Status" v={STATUS_LABEL[e.status]} /><Row k="Job title" v={e.job_title} /><Row k="Type" v={e.employment_type?.replace('_', ' ')} />
+            <Row k="Works in" v={e.work_state} /><Row k="Hire date" v={d(e.hire_date)} /><Row k="Last day" v={d(e.end_date)} /><Row k="Reason left" v={e.end_reason} />
+            <Row k="Mobile" v={e.phone} /><Row k="Email" v={e.email} /><Row k="Address" v={e.address} /><Row k="Date of birth" v={d(e.birth_date)} />
+            <Row k="SSN (last 4)" v={e.ssn_last4 ? 'xxx-xx-' + e.ssn_last4 : ''} />
+            <Row k="Pay" v={e.pay_rate ? `${e.pay_type === 'hourly' ? '$' + e.pay_rate + ' / hour' : '$' + e.pay_rate + ' / year'}, paid ${e.pay_schedule}${e.overtime_exempt ? ', overtime-exempt' : ''}` : ''} />
+            <Row k="Emergency contact" v={[e.emergency_name, e.emergency_relation && `(${e.emergency_relation})`, e.emergency_phone, e.emergency_phone2].filter(Boolean).join(' ')} />
+            <Row k="Driver's license" v={[e.drivers_license_no, e.drivers_license_state, e.drivers_license_expires && 'exp. ' + d(e.drivers_license_expires)].filter(Boolean).join(' · ')} />
+            <Row k="Drives for work" v={e.drives_company_vehicle ? 'Yes' : ''} />
+            <Row k="E-Verify" v={[d(e.everify_done_on), e.everify_case_no && 'case ' + e.everify_case_no].filter(Boolean).join(' · ')} />
+            <Row k="New hire reported" v={d(e.new_hire_reported_on)} />
+            <Row k="Handbook signed" v={e.handbook_signed_on ? d(e.handbook_signed_on) + (data.hbChanged && e.handbook_signed_on < data.hbChanged.slice(0, 10) ? ' (older version)' : '') : 'Not signed'} />
+            <Row k="Dashboard access" v={ACCESS_LABEL[e.dashboard_access]} /><Row k="Notes" v={e.notes} />
+          </tbody></table>
+          <h3>Papers on file</h3>
+          {docs.length ? <table className="pf"><tbody>{docs.map((x) => <tr key={x.id}><th>{kindLabel(x.kind)}</th><td>{[x.title, x.signed_on && 'signed ' + d(x.signed_on), x.expires_on && 'expires ' + d(x.expires_on), x.notes].filter(Boolean).join(' · ')}</td></tr>)}</tbody></table> : <p className="small">None.</p>}
+          {missingPapers(e, data.docs).length > 0 && <p className="small"><strong>Missing:</strong> {missingPapers(e, data.docs).map((m) => m.label).join(', ')}</p>}
+          <h3>Safety trainings</h3>
+          {recs.length ? <table className="pf"><tbody>{recs.map((r) => <tr key={r.id}><th>{title(r.training_id)}</th><td>{trainingState(r)}{r.completed_on ? ' · done ' + d(r.completed_on) : ''}{r.expires_on ? ' · next due ' + d(r.expires_on) : ''}{r.best_score != null ? ' · test ' + r.best_score + '%' : ''}{r.trainer ? ' · by ' + r.trainer : ''}</td></tr>)}</tbody></table> : <p className="small">None assigned.</p>}
+          {docs.filter((x) => data.urls[x.file_path]).map((x) => (
+            <figure key={x.id} className="pfimg"><img src={data.urls[x.file_path]} alt={kindLabel(x.kind)} /><figcaption className="small">{kindLabel(x.kind)}{x.signed_on ? ' · ' + d(x.signed_on) : ''}</figcaption></figure>))}
+        </article>);
+    })}
+    {!emps.length && <p className="muted">No employee files yet.</p>}
   </>);
 }
