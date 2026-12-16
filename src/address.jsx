@@ -7,7 +7,7 @@ import { portal } from './lib.js';
 const LAKE_WYLIE = { lat: 35.1085, lng: -81.0425 };
 let loader = null;
 
-function loadGoogle(key) {
+export function loadGoogle(key) {
   if (window.google?.maps?.importLibrary) return Promise.resolve();
   if (loader) return loader;
   loader = new Promise((resolve, reject) => {
@@ -22,7 +22,7 @@ function loadGoogle(key) {
 }
 
 let keyPromise = null;
-const getKey = () => (keyPromise ||= portal('public_config').then((r) => r.maps_key || '').catch(() => ''));
+export const getKey = () => (keyPromise ||= portal('public_config').then((r) => r.maps_key || '').catch(() => ''));
 
 function partsFrom(components) {
   const get = (type, short = false) => {

@@ -89,3 +89,19 @@ export function PinPicker({ start, zoom = 18, height = 320, onChange }) {
       <div className="btns" style={{ marginTop: 6 }}><button type="button" className="btn sm alt" onClick={here}>📍 I'm here now</button>{locMsg && <span className="small muted">{locMsg}</span>}</div>
     </div>);
 }
+
+// View-only map with several labelled pins ({ lat, lng, label, color }), zoomed to fit them all.
+export function PinsMap({ pins, height = 260 }) {
+  const ref = useRef(null);
+  const [sat, setSat] = useState(false);
+  const map = useMap(ref, pins[0] || LAKE_WYLIE, 15, sat);
+  useEffect(() => {
+    if (!map.current || !pins.length) return undefined;
+    const ms = pins.map((p) => L.circleMarker([p.lat, p.lng], { radius: 9, color: '#000', weight: 2, fillColor: p.color || '#1e3a8a', fillOpacity: 0.9 })
+      .bindTooltip(p.label || '').addTo(map.current));
+    if (pins.length > 1) map.current.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])), { padding: [30, 30], maxZoom: 17 });
+    else map.current.setView([pins[0].lat, pins[0].lng], 17);
+    return () => ms.forEach((m) => m.remove());
+  }, [pins, map]);
+  return (<div className="mapbox" style={{ height }}><div ref={ref} className="mapfill" /><LayerToggle sat={sat} setSat={setSat} /></div>);
+}

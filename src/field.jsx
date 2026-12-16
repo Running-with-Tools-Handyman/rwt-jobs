@@ -1,9 +1,13 @@
 // Field app for employees (their HR page, #/ when they sign in): "My jobs" lists only the projects the office put
 // them on (project_crew), with the address, tap-to-navigate and the customer's number. "On my way" saves where they
 // are, works out an arrival time, and emails the owner and the customer (rpc on_my_way + notify function). On the day
-// a job is scheduled they tap "On my way" before they can clock in to it. SQL: supabase/migrations/20261216_field_app.sql.
+// a job is scheduled they tap "On my way" before they can clock in to it. "My schedule" shows their visits day by day,
+// and each project has a tracker (#/job/<request id>) with progress, visits, crew, materials, approved changes,
+// daily reports and photos, never any money. Clock-in is only to a project they're assigned to.
+// SQL: supabase/migrations/20261216_field_app.sql and 20261216_field_app_schedule.sql.
 import React, { useEffect, useState } from 'react';
-import { sb, telHref, smsHref, fmtDateTime } from './lib.js';
+import { sb, telHref, smsHref, fmtDate, fmtDateTime, STATUS_LABEL } from './lib.js';
+import { NavRow } from './nav.jsx';
 import { crowMiles } from './map.jsx';
 import { TimeClock, where } from './payroll.jsx';
 
@@ -29,6 +33,7 @@ export function FieldDay() {
   const reload = () => Promise.all([loadClock(), loadJobs()]);
   useEffect(() => { reload(); }, []);
   return (<>
+    <MySchedule />
     {jobs && <MyJobs jobs={jobs} clock={clock} reload={reload} />}
     {clock && <TimeClock data={clock} reload={reload} jobs={jobs} />}
   </>);
@@ -82,6 +87,7 @@ function JobRow({ j, clock, reload }) {
         {addressOf(j) || j.lat != null ? <a className="btn sm" href={directionsHref(j)} target="_blank" rel="noreferrer">Directions</a> : null}
         {addressOf(j) || j.lat != null ? <a className="btn sm alt" href={appleHref(j)} target="_blank" rel="noreferrer">Apple Maps</a> : null}
         {j.phone && <a className="btn sm alt" href={telHref(j.phone)}>Call {first || 'customer'}</a>}
+        <a className="btn sm alt" href={`#/job/${j.id}`}>Project tracker</a>
       </div>
       {(j.pin_note || j.access_notes || j.instructions || j.description) && (
         <div className="small" style={{ marginTop: 6 }}>
@@ -121,5 +127,117 @@ function JobRow({ j, clock, reload }) {
             <button className="btn alt" onClick={() => setStep(null)}>Cancel</button>
           </div>
         </div>)}
+    </div>);
+}
+
+// ---------------- my schedule: visits on their projects, a week at a time ----------------
+const dayKey = (d) => d.toLocaleDateString('en-CA');
+const sameDayLabel = (d, i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+
+export function MySchedule() {
+  const [list, setList] = useState(null);
+  const [day, setDay] = useState(0);
+  useEffect(() => { sb.rpc('my_schedule', { p_days: 7 }).then(({ data, error }) => setList(error ? null : data || [])); }, []);
+  if (!list) return null;
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
+  // A visit shows on every day it spans (multi-day jobs).
+  const on = (d) => list.filter((v) => dayKey(new Date(v.starts)) <= dayKey(d) && dayKey(new Date(v.ends || v.starts)) >= dayKey(d));
+  const shown = on(days[day]);
+  return (
+    <div className="card" id="my-schedule">
+      <h2 style={{ marginTop: 0 }}>My schedule</h2>
+      <div className="chips daychips" role="tablist" aria-label="Day">
+        {days.map((d, i) => { const n = on(d).length; return (
+          <button key={i} type="button" role="tab" aria-selected={day === i} className={`chip${day === i ? ' on' : ''}`} onClick={() => setDay(i)}>
+            {sameDayLabel(d, i)}{n ? ` (${n})` : ''}</button>); })}
+      </div>
+      {!shown.length ? <p className="small muted" style={{ margin: '10px 0 0' }}>Nothing scheduled {day === 0 ? 'today' : 'that day'}.</p>
+        : shown.map((v) => (
+          <div key={v.job_id + day} className="trow schedrow">
+            <div className="spread"><strong>{fmtTime(v.starts)}{v.ends ? `–${fmtTime(v.ends)}` : ''}</strong>
+              {v.status === 'in_progress' ? <span className="badge">In progress</span> : null}</div>
+            <div>#{v.number}{(v.work || []).length ? ` · ${v.work.join(', ')}` : ''}{v.customer ? ` · ${v.customer}` : ''}</div>
+            <div className="small">{addressOf(v)}</div>
+            {v.instructions && <div className="small muted">{v.instructions}</div>}
+            <div className="btns" style={{ marginTop: 6 }}>
+              {(addressOf(v) || v.lat != null) && <a className="btn sm" href={directionsHref(v)} target="_blank" rel="noreferrer">Directions</a>}
+              <a className="btn sm alt" href={`#/job/${v.request_id}`}>Project tracker</a>
+            </div>
+          </div>))}
+    </div>);
+}
+
+// ---------------- project tracker (#/job/<request id>), employee view, no money ----------------
+const MAT_LABEL = { needed: 'Need to get', ordered: 'Ordered', on_site: 'On site', installed: 'Installed' };
+
+export function MyProject({ id }) {
+  const [p, setP] = useState(undefined);
+  const [urls, setUrls] = useState({});
+  useEffect(() => {
+    sb.rpc('my_project', { p_request: id }).then(async ({ data, error }) => {
+      setP(error ? null : data);
+      const paths = (data?.photos || []).map((x) => x.path);
+      if (paths.length) {
+        const { data: signed } = await sb.storage.from('project').createSignedUrls(paths, 3600);
+        setUrls(Object.fromEntries((signed || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl])));
+      }
+    });
+  }, [id]);
+  if (p === undefined) return <div className="wrap">Loading…</div>;
+  return (<>
+    <NavRow top />
+    <div className="wrap narrow tracker">
+      <p className="small"><a href="#/">← My page</a></p>
+      {!p ? <div className="card soft">This project isn't one of yours, or it's finished. Ask the office if you think you should see it.</div> : (<>
+        <div className="spread"><h1 style={{ margin: 0 }}>#{p.number}{(p.work || []).length ? ` · ${p.work.join(', ')}` : ''}</h1>
+          <span className="badge solid">{STATUS_LABEL[p.status] || p.status}</span></div>
+        {p.customer && <div className="muted">{p.customer}</div>}
+        <div className="card" id="tracker-progress">
+          <div className="spread"><strong>Progress</strong><strong>{p.progress_pct}%</strong></div>
+          <div className="pbar big" role="progressbar" aria-valuenow={p.progress_pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${p.progress_pct}%` }} /></div>
+          {p.description && <p className="small" style={{ marginBottom: 0 }}>{p.description}</p>}
+        </div>
+        <div className="card fieldjob">
+          <div className="fieldaddr" style={{ marginTop: 0 }}>{addressOf(p) || 'No address on file.'}</div>
+          <div className="btns" style={{ marginTop: 6 }}>
+            {(addressOf(p) || p.lat != null) && <a className="btn sm" href={directionsHref(p)} target="_blank" rel="noreferrer">Directions</a>}
+            {p.phone && <a className="btn sm alt" href={telHref(p.phone)}>Call {String(p.customer || '').split(' ')[0] || 'customer'}</a>}
+          </div>
+          {p.pin_note && <div className="small"><strong>Parking / pin:</strong> {p.pin_note}</div>}
+          {p.access_notes && <div className="small"><strong>Getting in:</strong> {p.access_notes}</div>}
+        </div>
+        <Section title="Schedule" id="tracker-schedule" empty="No visits on the calendar yet." rows={p.visits} render={(v) => (
+          <div><strong>{fmtDateTime(v.starts)}</strong>{v.ends ? ` to ${fmtTime(v.ends)}` : ''}{v.status === 'completed' ? ' · done' : v.status === 'in_progress' ? ' · in progress' : ''}
+            {v.instructions && <div className="small muted">{v.instructions}</div>}</div>)} />
+        <Section title="Crew" id="tracker-crew" empty="No crew listed." rows={p.crew} render={(c) => (
+          <div>{c.name}{c.me ? ' (you)' : ''}{c.role ? <span className="muted"> · {c.role}</span> : ''}{c.kind === 'sub' ? <span className="muted"> · sub</span> : ''}</div>)} />
+        <Section title="Materials" id="tracker-materials" empty="No materials listed." rows={p.materials} render={(m) => (
+          <div className="spread"><span>{m.item} <span className="muted">· {Number(m.qty)}{m.unit ? ' ' + m.unit : ''}{m.supplier ? ` · ${m.supplier}` : ''}</span>{m.note && <div className="small muted">{m.note}</div>}</span>
+            <span className={m.status === 'needed' ? 'badge urgent' : 'badge'}>{MAT_LABEL[m.status] || m.status}</span></div>)} />
+        <Section title="Approved changes" id="tracker-changes" empty="No changes to the original work." rows={p.changes} render={(x) => (
+          <div><strong>Change #{x.number}: {x.title}</strong>{x.description && <div className="small">{x.description}</div>}</div>)} />
+        <Section title="Daily reports" id="tracker-reports" empty="No daily reports yet." rows={p.reports} render={(r) => (
+          <div><strong>{fmtDate(r.date)}</strong>{r.progress_pct != null ? <span className="muted"> · {r.progress_pct}% done</span> : ''}{r.weather ? <span className="muted"> · {r.weather}</span> : ''}
+            {r.work_done && <div className="small"><strong>Done:</strong> {r.work_done}</div>}
+            {r.issues && <div className="small"><strong>Issues:</strong> {r.issues}</div>}
+            {r.next_steps && <div className="small"><strong>Next:</strong> {r.next_steps}</div>}
+            {r.written_by && <div className="small muted">by {r.written_by}</div>}</div>)} />
+        <div className="card" id="tracker-photos">
+          <h2 style={{ marginTop: 0 }}>Photos</h2>
+          {!p.photos.length ? <p className="small muted" style={{ margin: 0 }}>No photos yet.</p> : (
+            <div className="photogrid">{p.photos.map((ph) => (
+              <figure key={ph.path} style={{ margin: 0 }}>{urls[ph.path] ? <a href={urls[ph.path]} target="_blank" rel="noreferrer"><img src={urls[ph.path]} alt={ph.caption || 'Project photo'} loading="lazy" /></a> : <div className="small muted">Loading…</div>}
+                <figcaption className="small muted">{ph.caption ? ph.caption + ' · ' : ''}{fmtDate(ph.taken_on)}</figcaption></figure>))}</div>)}
+        </div>
+      </>)}
+    </div>
+  </>);
+}
+
+function Section({ title, id, empty, rows, render }) {
+  return (
+    <div className="card" id={id}>
+      <h2 style={{ marginTop: 0 }}>{title}</h2>
+      {!rows.length ? <p className="small muted" style={{ margin: 0 }}>{empty}</p> : rows.map((r, i) => <div key={i} className="trow">{render(r)}</div>)}
     </div>);
 }
