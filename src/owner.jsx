@@ -1,7 +1,7 @@
 import { CountUp } from './motion.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  sb, link, appBase, fmt$, fmtDate, fmtDateTime, telHref, smsHref, mailHref, mapHref, round2, lineTotal, totalsFor, STATUS_LABEL, CUSTOMER_STAGE, fmtVisit, FILTERS,
+  sb, link, appBase, fmt$, fmtDate, fmtDateTime, telHref, smsHref, mailHref, mapHref, round2, lineTotal, totalsFor, STATUS_LABEL, CUSTOMER_STAGE, fmtVisit, FILTERS, jobHref,
 } from './lib.js';
 import { AddressBlock, NameFields, joinAddress, splitAddress } from './address.jsx';
 import { suggestParts, partsSearchUrl } from './parts.js';
@@ -221,7 +221,7 @@ export function Dashboard() {
         <h2 id="do" className="bighead">Do now</h2>
         {!board.doNow.length && <div className="bigcard quiet">You're all caught up.</div>}
         {board.doNow.map(({ r, what, btn }) => (
-          <a key={r.id + what} className="bigcard" href={`#/request/${r.id}`}>
+          <a key={r.id + what} className="bigcard" href={jobHref(r)}>
             <div className="bigmain">
               <div className="bigwhat">{what}{/emergency/i.test(r.urgency || '') && <span className="badge urgent" style={{ marginLeft: 8 }}>Emergency</span>}</div>
               <div className="bigwho">#{r.number} · {r.customers?.name}</div>
@@ -232,13 +232,13 @@ export function Dashboard() {
         <h2 id="coming" className="bighead">Next 7 days</h2>
         {!board.coming.length && <div className="bigcard quiet">Nothing scheduled this week.</div>}
         {board.coming.map((c, k) => (
-          <a key={k} className="bigcard thin" href={`#/request/${c.r.id}`}>
+          <a key={k} className="bigcard thin" href={jobHref(c.r)}>
             <div className="bigmain"><div className="bigwho">{c.when}</div><div>{c.label} · #{c.r.number} {c.r.customers?.name} · {where(c.r)}</div></div>
           </a>))}
         <h2 id="waiting" className="bighead">Waiting on others</h2>
         {!board.waiting.length && <div className="bigcard quiet">Nothing waiting.</div>}
         {board.waiting.map(({ r, what }) => (
-          <a key={r.id} className="bigcard thin" href={`#/request/${r.id}`}>
+          <a key={r.id} className="bigcard thin" href={jobHref(r)}>
             <div className="bigmain"><div><strong>{what}</strong></div><div className="small muted">#{r.number} · {r.customers?.name} · {where(r)}</div></div>
           </a>))}
         <div className="btns" style={{ marginTop: 28 }}><button className="btn alt" onClick={() => setShowAll(!showAll)}>{showAll ? 'Hide all jobs' : `All jobs (${rows.length})`}</button></div>
@@ -247,7 +247,7 @@ export function Dashboard() {
           <input placeholder="Search name, phone, address, job #" value={search} onChange={(e) => setSearch(e.target.value)} style={{ marginBottom: 12 }} />
           {!shown.length ? <p className="muted">Nothing here.</p> : (
             <div className="list">{shown.map((r) => (
-              <a key={r.id} className="req" href={`#/request/${r.id}`}>
+              <a key={r.id} className="req" href={jobHref(r)}>
                 <div className="spread"><strong>#{r.number} · {r.customers?.name}</strong><span className="badge">{STATUS_LABEL[r.status]}</span></div>
                 <div className="small">{where(r)} · {(r.work_types || []).join(', ')}</div>
                 <div className="small muted">Received {fmtDateTime(r.created_at)}</div>
@@ -484,6 +484,11 @@ export function RequestDetail({ id }) {
         <TrackerBox req={req} c={c} settings={settings} />
         <InternalNotes req={req} reload={load} />
       </div>
+      {['approved', 'scheduled', 'in_progress', 'completed', 'invoiced'].includes(req.status) && (
+        <a className="bigcard thin pdlink" href={`#/project/${req.id}`}>
+          <div className="bigmain"><strong>Project dashboard</strong><div className="small muted">Crew, materials, change orders, daily reports, photos, receipts and the money for this job</div></div>
+          <span className="btn bigbtn">Open →</span>
+        </a>)}
       <ViewAs req={req} />
       <HomeProfile property={p} reload={load} req={req} />
       <PartsSection req={req} property={p} reload={load} />
@@ -1247,6 +1252,9 @@ function InvoicesSection({ req, settings, reload }) {
     const inv = await q(sb.from('invoices').insert({ request_id: req.id, estimate_id: signed?.id || null, kind: 'final', tax_rate_pct: signed?.tax_rate_pct || settings.tax_rate_pct, due_date: due.toISOString().slice(0, 10) }).select('id').single());
     const rows = (signed?.estimate_items || []).map((i, k) => ({ invoice_id: inv.id, sort: k, description: i.description, qty: i.qty, unit_price: i.unit_price, taxable: i.taxable }));
     const depositPaid = round2(req.invoices.filter((v) => v.kind === 'deposit' && v.status !== 'void').reduce((a, v) => a + v.payments.reduce((s, p) => s + Number(p.amount), 0), 0));
+    // Change orders the client approved on the project dashboard (the table may not exist on an older database)
+    const { data: cos } = await sb.from('change_orders').select('number, title, amount').eq('request_id', req.id).eq('status', 'approved').order('number');
+    for (const co of cos || []) rows.push({ invoice_id: inv.id, sort: rows.length, description: `Change order #${co.number}: ${co.title}`, qty: 1, unit_price: Number(co.amount), taxable: false });
     if (depositPaid > 0) rows.push({ invoice_id: inv.id, sort: rows.length, description: 'Less deposit received', qty: 1, unit_price: -depositPaid, taxable: false });
     if (!rows.length) rows.push({ invoice_id: inv.id, sort: 0, description: 'Labor and materials', qty: 1, unit_price: 0, taxable: false });
     await sb.from('invoice_items').insert(rows);
