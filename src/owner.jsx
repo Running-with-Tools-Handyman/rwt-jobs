@@ -17,7 +17,7 @@ import { AccessList } from './access.jsx';
 
 // ---------------- shared bits ----------------
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
-const LOGO_URL = 'https://runningwithtoolshandyman.com/wp-content/uploads/2023/01/my-project-12.png?w=96';
+const LOGO_URL = 'https://runningwithtoolshandyman.com/wp-content/uploads/2026/12/rwt-logo-glass.png?w=96';
 function OwnerBar() {
   const h = window.location.hash;
   const on = (p) => (p === '/' ? h === '' || h === '#/' || h.startsWith('#/request') : h.startsWith('#' + p)) ? 'on' : '';
