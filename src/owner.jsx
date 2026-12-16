@@ -14,6 +14,7 @@ import { Sidebar } from './sidebar.jsx';
 import { CLIENT_ROLES, CLIENT_ROLE_LABEL, clientRole, agreementFor, COMMERCIAL_AGREEMENT } from './agreements.js';
 import { SubPacketNew, SubPacketPanel, SubTrainingsPanel } from './subs_onboard.jsx';
 import { AccessList } from './access.jsx';
+import { GoogleSettings } from './google.jsx';
 
 // ---------------- shared bits ----------------
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
@@ -1712,11 +1713,28 @@ const hw = (t, W = words(null)) => (t == null ? t : String(t).replace(/\bcustome
   .replace(/\bhomeowner(s?)\b/g, W.who + '$1').replace(/\bHomeowner(s?)\b/g, W.Who + '$1'));
 
 // ---------------- Settings ----------------
-export function Settings() {
+const SETTINGS_TABS = [['general', 'General'], ['google', 'Google']];
+
+export function Settings({ sub }) {
+  const tab = sub === 'google' ? 'google' : 'general';
+  return (
+    <Page>
+      <h1>Settings</h1>
+      <div className="tabs noprint" role="tablist" aria-label="Settings sections">
+        {SETTINGS_TABS.map(([k, label]) => (
+          <a key={k} role="tab" href={k === 'general' ? '#/settings' : '#/settings/' + k} className={'btn sm' + (tab === k ? '' : ' alt')} aria-selected={tab === k}>{label}</a>
+        ))}
+      </div>
+      {tab === 'google' ? <GoogleSettings /> : <GeneralSettings />}
+    </Page>
+  );
+}
+
+function GeneralSettings() {
   const [f, setF] = useState(null);
   const [msg, setMsg] = useState('');
   useEffect(() => { q(sb.from('settings').select('*').eq('id', 1).single()).then(setF).catch((e) => setMsg(e.message)); }, []);
-  if (!f) return <Page>{msg || 'Loading…'}</Page>;
+  if (!f) return <p>{msg || 'Loading…'}</p>;
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const save = async () => {
     const row = { ...f, updated_at: new Date().toISOString() };
@@ -1724,8 +1742,7 @@ export function Settings() {
     try { await q(sb.from('settings').update(row).eq('id', 1)); setMsg('Saved.'); } catch (e) { setMsg(e.message); }
   };
   return (
-    <Page>
-      <h1>Settings</h1>
+    <>
       <PasswordCard />
       <AccessList />
       <div className="card">
@@ -1780,6 +1797,6 @@ export function Settings() {
         {msg && <div className="ok">{msg}</div>}
         <div className="btns"><button className="btn" onClick={save}>Save settings</button></div>
       </div>
-    </Page>
+    </>
   );
 }
