@@ -12,6 +12,7 @@ import { HR, MyHR, useMyHr, JoinPage } from './hr.jsx';
 import { Page } from './owner.jsx';
 import { ProjectDashboard } from './project.jsx';
 import { Marketing } from './marketing.jsx';
+import { SubJoin, SubTrainings } from './subs_onboard.jsx';
 
 // The screen someone was heading for when a Google or emailed-link sign-in brought them back.
 // A moment after they arrive, the sign-in library wipes its tokens out of the address. An empty
@@ -121,6 +122,8 @@ function App() {
   if (a === 't' && b) return <TenantPage token={b} />;
   if (a === 'track' && b) return <TrackPage token={b} />;
   if (a === 'sub' && b) return <SubHome token={b} />;
+  if (a === 'subjoin' && b) return <SubJoin token={b} />;
+  if (a === 'subtrain' && b) return <SubTrainings token={b} />;
   if (a === 'portal') return <Portal sub={b} id={c} />;
   if (a === 'join' && b) return <JoinPage token={b} />;
   if (a === 'myinfo') return <JoinPage />;
