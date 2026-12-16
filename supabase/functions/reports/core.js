@@ -7,7 +7,8 @@
 //
 // Who may call what:
 //   tidy, build                  the signed-in owner (deps.isAdmin)
-//   builder_next, builder_done   the builder workflow, proved by a shared key in x-builder-key
+//   builder_next, builder_done   the builder workflow, proved by the identity token GitHub gives its job
+//                                (x-builder-token; see verifyBuilder). There is no shared secret.
 
 // How many characters each box of the form may hold. The same numbers live in
 // tools/reports/from_app.py (LIMITS) and src/report_content.js; a test keeps the three in step.
@@ -40,13 +41,61 @@ export class Fail extends Error {
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
-// Compare two secrets without stopping at the first different character.
-function sameText(given, expected) {
-  const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(expected);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < b.length; i++) diff |= (a[i % (a.length || 1)] ?? 0) ^ b[i];
-  return diff === 0;
+// ---------- who the builder is ----------
+
+// The builder is a run of this repository's reports workflow, on the main branch, started by the
+// function. It proves that with the identity token GitHub Actions issues to each job (OpenID Connect):
+// a token signed by GitHub that names the repository, the branch, the workflow file and what started
+// the run. Nothing secret is shared between the two sides, so there is nothing to copy, leak or rotate.
+//
+// trust = { issuer, audience, repositoryId, ref, workflow, keys(refresh) -> GitHub's public keys }
+class Refused extends Error {}
+
+const LEEWAY_SECONDS = 60; // allowed difference between GitHub's clock and ours
+
+function fromBase64Url(part) {
+  const padded = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
+  return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+}
+const readPart = (part) => JSON.parse(new TextDecoder().decode(fromBase64Url(part)));
+
+export async function verifyBuilder(token, trust, nowSeconds) {
+  const refuse = (why) => { throw new Refused(why); };
+  if (!trust || !trust.repositoryId) refuse('no repository is trusted');
+  const parts = typeof token === 'string' ? token.split('.') : [];
+  if (parts.length !== 3 || !parts.every(Boolean)) refuse('not a token');
+  let header;
+  let claims;
+  try { header = readPart(parts[0]); claims = readPart(parts[1]); } catch { refuse('unreadable token'); }
+  if (!header || !claims || header.alg !== 'RS256' || typeof header.kid !== 'string') refuse('unexpected signing method');
+
+  const named = (keys) => (Array.isArray(keys) ? keys : []).find((k) => k && k.kid === header.kid && k.kty === 'RSA');
+  const jwk = named(await trust.keys(false)) || named(await trust.keys(true)); // GitHub rotates its keys now and then
+  if (!jwk) refuse('unknown signing key');
+  let genuine = false;
+  try {
+    const key = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256', ext: true },
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    genuine = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, fromBase64Url(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  } catch { genuine = false; }
+  if (!genuine) refuse('bad signature');
+
+  // Only now is anything the token says believed. It is GitHub's own from here on, so a refusal may
+  // note what the token names: that is how a wrong address, branch or workflow file on either side is
+  // found. Each value is shortened and written as JSON, so nothing in it can break the log line.
+  const names = ['aud', 'repository_id', 'ref', 'event_name', 'workflow_ref']
+    .map((claim) => `${claim} ${JSON.stringify(claims[claim] ?? null).slice(0, 120)}`).join(', ');
+  const wrong = (what) => refuse(`wrong ${what}; the token names ${names}; this function is ${JSON.stringify(trust.audience)}`);
+  if (claims.iss !== trust.issuer) wrong('issuer');
+  if (!(Array.isArray(claims.aud) ? claims.aud : [claims.aud]).includes(trust.audience)) wrong('audience');
+  if (typeof claims.exp !== 'number' || claims.exp < nowSeconds - LEEWAY_SECONDS) refuse('expired');
+  if (typeof claims.nbf === 'number' && claims.nbf > nowSeconds + LEEWAY_SECONDS) refuse('not valid yet');
+  // The repository's number, not its name: a name can be given up and taken by someone else.
+  if (typeof claims.repository_id !== 'string' || claims.repository_id !== String(trust.repositoryId)) wrong('repository');
+  if (claims.ref !== trust.ref) wrong('branch');
+  if (claims.event_name !== 'workflow_dispatch') wrong('trigger');
+  if (typeof claims.workflow_ref !== 'string' || !claims.workflow_ref.endsWith(`/${trust.workflow}@${trust.ref}`)) wrong('workflow');
+  return claims;
 }
 
 // ---------- photos ----------
@@ -310,7 +359,13 @@ export function makeHandler(deps) {
     const action = typeof body?.action === 'string' ? body.action : '';
     try {
       if (action === 'builder_next' || action === 'builder_done') {
-        if (!deps.builderKey || !sameText(req.headers.get('x-builder-key') || '', deps.builderKey)) return json({ error: 'Not allowed.' }, 401);
+        try {
+          await verifyBuilder(req.headers.get('x-builder-token') || '', deps.builder, Math.floor(Date.parse(deps.now()) / 1000));
+        } catch (e) {
+          if (!(e instanceof Refused)) return json({ error: 'The builder could not be checked just now. Try again.' }, 503);
+          if (deps.log) deps.log(`builder refused: ${e.message}`); // the reason, never the token
+          return json({ error: 'Not allowed.' }, 401);
+        }
         return json(action === 'builder_next' ? await builderNext(deps) : await builderDone(deps, body));
       }
       if (action === 'tidy' || action === 'build') {

@@ -628,6 +628,8 @@ def test_stuck_build_offers_a_retry_after_five_minutes(office):
     o = office(content(), status='building', build_requested_at=long_ago)
     expect(o.page.get_by_text('This is taking longer than usual.')).to_be_visible()
     o.page.get_by_role('button', name='Try again').click()
+    expect(o.page.get_by_text('This is taking longer than usual.')).to_have_count(0)      # asked again: the wait starts over
+    expect(o.page.get_by_text('Building your report.')).to_be_visible()
     assert len(o.calls('fn', action='build')) == 1
 
     just_now = datetime.datetime.now(datetime.timezone.utc).isoformat()

@@ -2,13 +2,14 @@
 // and hands queued reports to that workflow (see .github/workflows/reports.yml and tools/reports/).
 //
 // Deploy with JWT verification OFF: the builder workflow is not a signed-in user. Every action is
-// checked in code instead (core.js): the owner's session for tidy and build, a shared key for the builder.
+// checked in code instead (core.js): the owner's session for tidy and build, and for the builder the
+// identity token GitHub gives its job, which says which repository, branch and workflow it is.
 //
 // Secrets this function reads:
-//   REPORTS_BUILDER_KEY     shared with the workflow (also a GitHub Actions secret of the same name)
-//   GITHUB_DISPATCH_TOKEN   fine-grained GitHub token for this repository, Actions: read and write
-//   GITHUB_REPO             owner/name of the repository that holds the workflow
+//   GITHUB_DISPATCH_TOKEN   fine-grained GitHub token for the repository below, Actions: read and write.
+//                           It starts the workflow; until it is set, Make report says the builder is not connected.
 //   ANTHROPIC_API_KEY       already set for inspection-ai
+// Optional, to point at another repository or branch: GITHUB_REPO, GITHUB_REPO_ID, GITHUB_REF.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { Fail, makeHandler } from "./core.js";
 
@@ -19,10 +20,35 @@ const BUCKET = "reports";
 const LINK_SECONDS = 600; // how long the builder's download links last
 const WORKFLOW = "reports.yml";
 
+// The repository whose workflow builds the reports. The builder is recognised by the repository's
+// number, which never changes, so a renamed or re-created repository of the same name is not trusted.
+const REPO = Deno.env.get("GITHUB_REPO") || "Running-with-Tools-Handyman/rwt-jobs";
+const REPO_ID = Deno.env.get("GITHUB_REPO_ID") || "1480666238";
+const BRANCH = Deno.env.get("GITHUB_REF") || "main";
+const GITHUB_ISSUER = "https://token.actions.githubusercontent.com";
+
+// GitHub's public signing keys, kept for an hour. A token signed with a key we have not seen makes
+// us look again (GitHub rotates them), but at most once a minute, so bad tokens cannot make us hammer GitHub.
+let keyCache: { at: number; keys: unknown[] } | null = null;
+async function githubKeys(refresh: boolean) {
+  const age = keyCache ? Date.now() - keyCache.at : Infinity;
+  if (keyCache && age < (refresh ? 60_000 : 3_600_000)) return keyCache.keys;
+  const config = await (await fetch(`${GITHUB_ISSUER}/.well-known/openid-configuration`)).json();
+  const listed = typeof config?.jwks_uri === "string" && config.jwks_uri.startsWith(`${GITHUB_ISSUER}/`);
+  const jwks = await (await fetch(listed ? config.jwks_uri : `${GITHUB_ISSUER}/.well-known/jwks`)).json();
+  keyCache = { at: Date.now(), keys: Array.isArray(jwks?.keys) ? jwks.keys : [] };
+  return keyCache.keys;
+}
+
 type Row = Record<string, unknown>;
 
 Deno.serve(makeHandler({
-  builderKey: Deno.env.get("REPORTS_BUILDER_KEY") || "",
+  // Who counts as the builder: a run of reports.yml in that repository, on that branch, started by this function.
+  builder: {
+    issuer: GITHUB_ISSUER, audience: `${URL_}/functions/v1/reports`, repositoryId: REPO_ID,
+    ref: `refs/heads/${BRANCH}`, workflow: `.github/workflows/${WORKFLOW}`, keys: githubKeys,
+  },
+  log: (line: string) => console.error("reports:", line),
   model: Deno.env.get("ANTHROPIC_MODEL") || "claude-sonnet-5-5",
 
   // True only for a signed-in user whose email is on the owner list (the same check the office app makes).
@@ -81,15 +107,14 @@ Deno.serve(makeHandler({
   // Starts the builder workflow. It takes no inputs: the workflow asks this function what is queued.
   async dispatch() {
     const token = Deno.env.get("GITHUB_DISPATCH_TOKEN");
-    const repo = Deno.env.get("GITHUB_REPO");
-    if (!token || !repo) throw new Fail(503, "The report builder is not connected yet. Ask for it to be set up.");
-    const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW}/dispatches`, {
+    if (!token) throw new Fail(503, "The report builder is not connected yet. It needs its GitHub token.");
+    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "site-reports", "Content-Type": "application/json",
       },
-      body: JSON.stringify({ ref: Deno.env.get("GITHUB_REF") || "main" }),
+      body: JSON.stringify({ ref: BRANCH }),
     });
     if (!r.ok) {
       console.error("reports: GitHub would not start the workflow:", r.status);

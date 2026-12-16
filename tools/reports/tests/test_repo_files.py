@@ -45,9 +45,11 @@ def test_workflow_is_started_without_inputs_and_tests_pull_requests(workflow):
     assert "tools/reports/**" in workflow["on"]["pull_request"]["paths"]
 
 
-def test_workflow_can_only_read_the_repository(workflow):
+def test_workflow_can_only_read_the_repository_and_only_the_build_gets_an_identity(workflow):
     assert workflow["permissions"] == {"contents": "read"}
-    assert all("permissions" not in job for job in workflow["jobs"].values())
+    # id-token lets a job ask GitHub for its identity token: that is how the function knows the builder
+    assert workflow["jobs"]["build"]["permissions"] == {"contents": "read", "id-token": "write"}
+    assert "permissions" not in workflow["jobs"]["test"]
 
 
 def test_build_runs_only_when_started_and_tests_only_on_pull_requests(workflow):
@@ -56,13 +58,9 @@ def test_build_runs_only_when_started_and_tests_only_on_pull_requests(workflow):
     assert all(job.get("timeout-minutes", 999) <= 20 for job in workflow["jobs"].values())
 
 
-def test_the_builder_key_is_the_only_secret_and_only_the_build_sees_it(workflow):
-    text = read(WORKFLOW)
-    assert set(re.findall(r"secrets\.(\w+)", text)) == {"REPORTS_BUILDER_KEY"}
-    assert "secrets." not in yaml.safe_dump(workflow["jobs"]["test"])
-    for job in workflow["jobs"].values():
-        for step in job["steps"]:
-            assert "secrets." not in str(step.get("run", "")), "a secret belongs in env, never on a command line"
+def test_the_workflow_holds_no_secrets(workflow):
+    assert "secrets." not in read(WORKFLOW) and "secrets." not in yaml.safe_dump(workflow)
+    assert set(workflow["jobs"]["build"]["steps"][-1]["env"]) == {"REPORTS_FN_URL"}
 
 
 def test_nothing_from_a_report_can_leave_through_the_run(workflow):

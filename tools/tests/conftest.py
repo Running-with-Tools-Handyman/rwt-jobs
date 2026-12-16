@@ -10,6 +10,7 @@ to run at any time. Needs Python with pytest and Playwright, and Google Chrome.
 import base64
 import functools
 import http.server
+import datetime
 import json
 import os
 import re
@@ -93,12 +94,15 @@ class Backend:
         self.fail_uploads = 0   # how many of the next photo uploads are refused
         self.fail_saves = 0     # how many of the next saves of a report are refused (no signal)
         self.upload_delay = 0   # seconds each photo upload takes
-        self._clock = 0
+        self._last = None
 
     def now(self):
-        """The pretend database clock: one second later each time it is read."""
-        self._clock += 1
-        return f'2026-12-15T12:{self._clock // 60:02d}:{self._clock % 60:02d}+00:00'
+        """The pretend database clock: the real time, and never the same answer twice."""
+        stamp = datetime.datetime.now(datetime.timezone.utc)
+        if self._last and stamp <= self._last:
+            stamp = self._last + datetime.timedelta(milliseconds=1)
+        self._last = stamp
+        return stamp.isoformat()
 
     def add_report(self, content=None, **columns):
         """Put a row in site_reports, the way the table's defaults would."""

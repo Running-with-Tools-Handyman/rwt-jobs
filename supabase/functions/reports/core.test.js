@@ -3,11 +3,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LIMITS, makeHandler, photoPaths, tidyRequest, tidyResult } from './core.js';
+import { webcrypto as crypto } from 'node:crypto';
 
 const REPORT = '11111111-2222-4333-8444-555555555555';
 const OTHER = '99999999-2222-4333-8444-555555555555';
 const OWNER = { Authorization: 'Bearer owner' };
-const BUILDER = { 'x-builder-key': 'the-key' };
+
+// ---- a stand-in for GitHub's token service: a key pair of our own, and tokens signed with it ----
+const NOW = Date.parse('2026-12-15T12:00:00.000Z') / 1000;
+const RSA = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+const github = await crypto.subtle.generateKey(RSA, true, ['sign', 'verify']);
+const stranger = await crypto.subtle.generateKey(RSA, true, ['sign', 'verify']);
+const GITHUB_KEYS = [{ ...(await crypto.subtle.exportKey('jwk', github.publicKey)), kid: 'key-1', use: 'sig' }];
+const TRUST = {
+  issuer: 'https://token.actions.githubusercontent.com', audience: 'https://x.example/functions/v1/reports',
+  repositoryId: '42', ref: 'refs/heads/main', workflow: '.github/workflows/reports.yml',
+};
+const CLAIMS = {
+  iss: TRUST.issuer, aud: TRUST.audience, iat: NOW - 5, nbf: NOW - 5, exp: NOW + 300,
+  repository: 'Example-Org/site', repository_id: '42', ref: 'refs/heads/main', event_name: 'workflow_dispatch',
+  workflow_ref: 'Example-Org/site/.github/workflows/reports.yml@refs/heads/main',
+};
+const b64 = (bytes) => Buffer.from(bytes).toString('base64url');
+async function token(claims = {}, { key = github.privateKey, header = {} } = {}) {
+  const head = b64(JSON.stringify({ typ: 'JWT', alg: 'RS256', kid: 'key-1', ...header }));
+  const body = b64(JSON.stringify({ ...CLAIMS, ...claims }));
+  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(`${head}.${body}`));
+  return `${head}.${body}.${b64(new Uint8Array(signature))}`;
+}
+const GOOD = await token();
+const BUILDER = { 'x-builder-token': GOOD };
 
 const content = (changes = {}) => ({
   v: 1, job: { name: 'Corner Cafe' }, show_business: false,
@@ -27,10 +52,12 @@ const wording = (entries, overview = 'Back of house was cleaned up.') => ({
 
 function world(rows = [], overrides = {}) {
   const table = new Map(rows.map((r) => [r.id, structuredClone(r)]));
-  const calls = { dispatch: 0, signed: [], uploads: [], removed: [], ai: [] };
+  const calls = { dispatch: 0, signed: [], uploads: [], removed: [], ai: [], keys: [], refused: [] };
   let made = 0;
   const deps = {
-    builderKey: 'the-key', model: 'test-model',
+    builder: { ...TRUST, keys: async (refresh) => { calls.keys.push(refresh); return GITHUB_KEYS; } },
+    log: (line) => { calls.refused.push(line); },
+    model: 'test-model',
     isAdmin: async (auth) => auth === 'Bearer owner',
     db: {
       get: async (id) => (table.has(id) ? structuredClone(table.get(id)) : null),
@@ -92,19 +119,100 @@ test('tidy and build need the signed-in owner', async () => {
   assert.equal(table.get(REPORT).status, 'draft');
 });
 
-test('builder actions need the builder key', async () => {
-  const { post, table } = world([row({ status: 'queued', build_requested_at: '2026-12-15T11:30:00.000Z' })]);
-  for (const headers of [{}, OWNER, { 'x-builder-key': 'the-kex' }, { 'x-builder-key': 'the-key-and-more' }]) {
-    assert.equal((await post({ action: 'builder_next' }, headers)).status, 401);
-    assert.equal((await post({ action: 'builder_done', id: REPORT, build_id: OTHER, ok: true }, headers)).status, 401);
+test('the builder is a run of the reports workflow on main, vouched for by GitHub', async () => {
+  const { post, table, calls } = world([row({ status: 'queued', build_requested_at: '2026-12-15T11:30:00.000Z' })]);
+  const tampered = GOOD.split('.').map((part, i) => (i === 1 ? b64(JSON.stringify({ ...CLAIMS, repository_id: '42', ref: 'refs/heads/main', exp: NOW + 99999 })) : part)).join('.');
+  const refused = {
+    'no token': {},
+    'the owner, not the builder': OWNER,
+    'not a token': { 'x-builder-token': 'let-me-in' },
+    'unreadable': { 'x-builder-token': 'a.b.c' },
+    'unsigned': { 'x-builder-token': `${b64(JSON.stringify({ alg: 'none', kid: 'key-1' }))}.${GOOD.split('.')[1]}.` },
+    'another signing method': { 'x-builder-token': await token({}, { header: { alg: 'HS256' } }) },
+    'changed after signing': { 'x-builder-token': tampered },
+    'signed by someone else': { 'x-builder-token': await token({}, { key: stranger.privateKey }) },
+    'a key GitHub does not list': { 'x-builder-token': await token({}, { header: { kid: 'key-9' } }) },
+    'another issuer': { 'x-builder-token': await token({ iss: 'https://token.example.com' }) },
+    'made out to someone else': { 'x-builder-token': await token({ aud: 'https://github.com/Example-Org' }) },
+    'expired': { 'x-builder-token': await token({ exp: NOW - 120 }) },
+    'not valid yet': { 'x-builder-token': await token({ nbf: NOW + 600 }) },
+    'no expiry': { 'x-builder-token': await token({ exp: undefined }) },
+    'another repository': { 'x-builder-token': await token({ repository_id: '43' }) },
+    'the same name, another repository': { 'x-builder-token': await token({ repository: 'Example-Org/site', repository_id: '4242' }) },
+    'another branch': { 'x-builder-token': await token({ ref: 'refs/heads/try-me', workflow_ref: 'Example-Org/site/.github/workflows/reports.yml@refs/heads/try-me' }) },
+    'a pull request': { 'x-builder-token': await token({ event_name: 'pull_request' }) },
+    'another workflow': { 'x-builder-token': await token({ workflow_ref: 'Example-Org/site/.github/workflows/deploy.yml@refs/heads/main' }) },
+    'a look-alike workflow path': { 'x-builder-token': await token({ workflow_ref: 'Example-Org/site/.github/workflows/not-reports.yml@refs/heads/main' }) },
+  };
+  for (const [why, headers] of Object.entries(refused)) {
+    assert.equal((await post({ action: 'builder_next' }, headers)).status, 401, `accepted: ${why}`);
+    assert.equal((await post({ action: 'builder_done', id: REPORT, build_id: OTHER, ok: true }, headers)).status, 401, `accepted: ${why}`);
   }
   assert.equal(table.get(REPORT).status, 'queued');
+  assert.ok(calls.refused.some((line) => line.includes('wrong repository')), 'the reason is written to the log');
+  assert.ok(calls.refused.every((line) => !line.includes(GOOD.split('.')[2].slice(0, 12))), 'the token itself is never logged');
+
+  assert.equal((await post({ action: 'builder_next' }, BUILDER)).status, 200);
+  assert.equal(table.get(REPORT).status, 'building');
 });
 
-test('with no builder key configured, nobody is the builder', async () => {
-  const { post } = world([], { builderKey: '' });
-  assert.equal((await post({ action: 'builder_next' }, { 'x-builder-key': '' })).status, 401);
-  assert.equal((await post({ action: 'builder_next' })).status, 401);
+test('a token made out to several audiences is fine when ours is one of them', async () => {
+  const { post } = world();
+  assert.equal((await post({ action: 'builder_next' }, { 'x-builder-token': await token({ aud: ['https://other.example', TRUST.audience] }) })).status, 200);
+});
+
+test('a refused token that GitHub really signed leaves what it names in the log', async () => {
+  // This is how a wrong setting on either side is found: the address the job asked for, the branch, the workflow file.
+  const { post, calls } = world();
+  const fromPullRequest = await token({
+    event_name: 'pull_request', ref: 'refs/pull/12/merge',
+    workflow_ref: 'Example-Org/site/.github/workflows/reports.yml@refs/pull/12/merge',
+  });
+  const answer = await post({ action: 'builder_next' }, { 'x-builder-token': fromPullRequest });
+  assert.deepEqual(answer, { status: 401, body: { error: 'Not allowed.' } }, 'the caller is told nothing more');
+  const line = calls.refused.at(-1);
+  assert.ok(line.startsWith('builder refused: wrong branch'), line);
+  for (const named of [
+    `aud "${TRUST.audience}"`, 'repository_id "42"', 'ref "refs/pull/12/merge"', 'event_name "pull_request"',
+    'workflow_ref "Example-Org/site/.github/workflows/reports.yml@refs/pull/12/merge"', `this function is "${TRUST.audience}"`,
+  ]) assert.ok(line.includes(named), `the log does not say ${named}: ${line}`);
+});
+
+test('the log stays one short line whatever a signed token names, and an unsigned one is never quoted', async () => {
+  const { post, calls } = world();
+  const loud = await token({ aud: `https://other.example/${'A'.repeat(5000)}`, ref: 'refs/heads/x\nreports: builder accepted', event_name: undefined });
+  assert.equal((await post({ action: 'builder_next' }, { 'x-builder-token': loud })).status, 401);
+  const line = calls.refused.at(-1);
+  assert.ok(line.startsWith('builder refused: wrong audience'), line);
+  assert.ok(line.length < 1000, `the line is ${line.length} characters long`);
+  assert.ok(!/[\r\n]/.test(line), 'a line break got into the log');
+  assert.ok(line.includes('event_name null'), line);
+
+  const forged = await token({ aud: 'FORGED-MARKER', ref: 'FORGED-MARKER' }, { key: stranger.privateKey });
+  assert.equal((await post({ action: 'builder_next' }, { 'x-builder-token': forged })).status, 401);
+  assert.equal(calls.refused.at(-1), 'builder refused: bad signature');
+  assert.ok(calls.refused.every((entry) => !entry.includes(forged.split('.')[2].slice(0, 12)) && !entry.includes(loud.split('.')[2].slice(0, 12))), 'a token was logged');
+});
+
+test('when GitHub has rotated its keys they are fetched once more', async () => {
+  const served = [[], GITHUB_KEYS];
+  const { post, calls } = world([], { builder: { ...TRUST, keys: async (refresh) => { calls.keys.push(refresh); return served.shift() ?? GITHUB_KEYS; } } });
+  assert.equal((await post({ action: 'builder_next' }, BUILDER)).status, 200);
+  assert.deepEqual(calls.keys, [false, true]);
+});
+
+test('with no repository configured, nobody is the builder', async () => {
+  const { post } = world([], { builder: { ...TRUST, repositoryId: '', keys: async () => GITHUB_KEYS } });
+  assert.equal((await post({ action: 'builder_next' }, { 'x-builder-token': await token({ repository_id: '' }) })).status, 401);
+  assert.equal((await post({ action: 'builder_next' }, { 'x-builder-token': await token({ repository_id: undefined }) })).status, 401);
+  const { post: bare } = world([], { builder: undefined });
+  assert.equal((await bare({ action: 'builder_next' }, BUILDER)).status, 401);
+});
+
+test('if GitHub cannot be asked for its keys the builder is told to come back, not let in', async () => {
+  const { post, table } = world([row({ status: 'queued', build_requested_at: 'a' })], { builder: { ...TRUST, keys: async () => { throw new Error('network'); } } });
+  assert.equal((await post({ action: 'builder_next' }, BUILDER)).status, 503);
+  assert.equal(table.get(REPORT).status, 'queued');
 });
 
 test('the AI is asked for wording with every note and told to add nothing', () => {

@@ -90,7 +90,7 @@ the model for the look; this feature reuses that builder so the output is the sa
 phone ──save──▶ site_reports row (content JSON)        photos ──▶ private bucket "reports"
 phone ──"build"──▶ edge function "reports" ──▶ marks the row queued, starts the workflow
 GitHub Actions: tools/reports/run_queue.py
-    asks the function for the next queued report   (builder key)
+    asks the function for the next queued report   (proved by GitHub's identity token)
     downloads its photos through short-lived links
     builds report.pdf and photos.zip               (tools/reports/package.py)
     uploads both through short-lived links, reports done
@@ -105,7 +105,10 @@ phone polls the row ──▶ ready: shows downloads
   bucket of its own instead of the existing `docs` bucket, whose rules key every path to a property.
 - **Edge function `reports`** (JWT check done in code, because the workflow is not a signed-in user):
   - `tidy` and `build`: signed-in owner only.
-  - `builder_next` and `builder_done`: the workflow only, proved by a shared key.
+  - `builder_next` and `builder_done`: the workflow only. The job sends the identity token GitHub Actions
+    gives it (OpenID Connect), and the function checks GitHub's signature and that the token names this
+    repository (by its number), the main branch, the `reports.yml` workflow and a run it started.
+    There is no shared key to copy, leak or rotate.
   - Logic lives in `core.js` with tests; `index.ts` only wires it to Supabase, GitHub and the AI.
 - **Workflow `.github/workflows/reports.yml`**: started by the function; drains the queue. It takes no
   inputs and prints only counts, so a public run shows nothing about any report. On pull requests it
@@ -116,7 +119,8 @@ phone polls the row ──▶ ready: shows downloads
 ## Security
 
 - Every function action checks who is calling before doing anything. Owner actions verify the session
-  and `is_admin()`. Builder actions compare the key in constant time.
+  and `is_admin()`. Builder actions verify GitHub's signed identity token, so a run on another branch, a
+  pull request, another workflow or another repository gets nothing.
 - Photo paths handed to the builder are rebuilt from the report id and photo ids; anything that does
   not match `<report id>/<letters, digits, - or _>.jpg` is refused.
 - Download links given to the workflow last ten minutes. Each upload link works for one file at one path, once, and
@@ -129,12 +133,10 @@ phone polls the row ──▶ ready: shows downloads
 ## Going live needs these, each with the owner's say-so
 
 1. Apply `supabase/migrations/20261216_site_reports.sql` to the project.
-2. Deploy the `reports` edge function and set its secrets: `REPORTS_BUILDER_KEY`,
-   `GITHUB_DISPATCH_TOKEN` (a fine-grained GitHub token for this repository with Actions read and
-   write), and `GITHUB_REPO`.
-3. Add `REPORTS_BUILDER_KEY` to this repository's Actions secrets.
-4. Merge to `main`. That deploys the app and makes the workflow startable.
-5. Build one real report from a phone and open the PDF.
+2. Deploy the `reports` edge function (JWT verification off) and set its one secret:
+   `GITHUB_DISPATCH_TOKEN`, a fine-grained GitHub token for this repository with Actions read and write.
+3. Merge to `main`. That deploys the app and makes the workflow startable.
+4. Build one real report from a phone and open the PDF.
 
 ## Left open
 

@@ -125,9 +125,9 @@ Builder changes from the model (each has a test in `test_package.py`):
 
 **Files:** Create `tools/reports/run_queue.py`, `tools/reports/tests/test_run_queue.py`.
 
-**Interfaces:** Consumes `package.build_package`, `from_app.ReportError`. Produces `run_queue.run(fn_url: str, key: str, log=print) -> int` (number of failed reports) and `main()` reading `REPORTS_FN_URL` and `REPORTS_BUILDER_KEY`; exit status 1 when any report failed or the settings are missing.
+**Interfaces:** Consumes `package.build_package`, `from_app.ReportError`. Produces `run_queue.builder_token(audience, request_url, request_token) -> str` (the job's GitHub identity token), `run_queue.run(fn_url: str, token: Callable[[], str], log=print) -> int` (number of failed reports) and `main()` reading `REPORTS_FN_URL` plus the two `ACTIONS_ID_TOKEN_*` variables GitHub sets; exit status 1 when any report failed or it is not running as such a job. (First built with a shared key; changed to the identity token before going live, so no secret has to be copied anywhere.)
 
-Protocol (the function side is Task 3): POST JSON `{"action": ...}` with header `x-builder-key`.
+Protocol (the function side is Task 3): POST JSON `{"action": ...}` with header `x-builder-token` (a fresh identity token per call).
 - `builder_next` -> `{"report": null}` or `{"report": {"id", "build_id", "content", "business_name", "photos": [{"id", "url"}], "upload": {"pdf": url, "zip": url}}}`.
 - Upload: `PUT <url>` with the file bytes and `content-type`.
 - `builder_done` with `{"id", "build_id", "ok", "pages", "pdf_name", "zip_name", "photo_names", "error"}`.
@@ -147,10 +147,10 @@ Protocol (the function side is Task 3): POST JSON `{"action": ...}` with header 
 
 **Files:** Create `supabase/functions/reports/core.js`, `core.test.js`, `index.ts`.
 
-**Interfaces (produces):** `makeHandler(deps) -> (Request) => Promise<Response>`, `tidyRequest(input, model)`, `tidyResult(apiJson, input)`, `photoPaths(reportId, content)`. `deps`: `builderKey`, `isAdmin(authHeader)`, `db.get(id)`, `db.update(id, patch, whenStatus?)` (returns the row or null), `db.oldestQueued()`, `db.businessName()`, `storage.signDownload(paths)`, `storage.signUpload(path)`, `storage.remove(paths)`, `dispatch()`, `ai(body)`, `newId()`, `now()`.
+**Interfaces (produces):** `makeHandler(deps) -> (Request) => Promise<Response>`, `verifyBuilder(token, trust, nowSeconds)`, `tidyRequest(input, model)`, `tidyResult(apiJson, input)`, `photoPaths(reportId, content)`. `deps`: `builder` (`{issuer, audience, repositoryId, ref, workflow, keys(refresh)}`), `log(line)`, `isAdmin(authHeader)`, `db.get(id)`, `db.update(id, patch, whenStatus?)` (returns the row or null), `db.oldestQueued()`, `db.businessName()`, `storage.signDownload(paths)`, `storage.signUpload(path)`, `storage.remove(paths)`, `dispatch()`, `ai(body)`, `newId()`, `now()`.
 
 Actions and answers (`{"error": message}` with the status shown on failure):
-- No or unknown action: 400. `tidy`, `build` without an owner session: 401. Builder actions without the right key (or when no key is configured): 401.
+- No or unknown action: 400. `tidy`, `build` without an owner session: 401. Builder actions without a valid identity token from the `reports.yml` workflow on main of the trusted repository: 401 (503 when GitHub's keys cannot be fetched).
 - `tidy {job_name, entries:[{id, note, materials, rfi, photos}]}`: at most 60 entries and 20,000 characters of notes (400 beyond). Answers `{overview, entries:[{id, title, description, done, open, materials, callout}]}`; entries the AI invents ids for are dropped; every string trimmed and cut to the form's limit for its box (`LIMITS`, the same numbers as `from_app.LIMITS`).
 - `build {id}`: 404 unknown; 400 with the owner-fixable message when there is no job name or no photo; else row -> `queued`, `build_requested_at`, `build_error` null, then `dispatch()`. A dispatch failure sets `error` with `Could not start the report builder.` and answers 502.
 - `builder_next`: oldest queued row -> `building` with a new `build_id` (only if still queued; otherwise look again). Answers as in Task 2. A database trigger stamps `updated_at` (only when the content changes) and `build_requested_at`, so both clocks the app compares are the database's.
@@ -164,7 +164,7 @@ Actions and answers (`{"error": message}` with the status shown on failure):
 
 **Files:** Create `supabase/migrations/20261216_site_reports.sql`, `supabase/checks/site_reports.sql`, `.github/workflows/reports.yml`, `tools/reports/tests/test_repo_files.py`.
 
-- [ ] **Step 1:** Write `test_repo_files.py`: the workflow parses as YAML; `workflow_dispatch` has no inputs; top-level permissions are `contents: read` only; the build job runs only on `workflow_dispatch` and the test job only on `pull_request`; no step uploads an artifact; the only secret used is `REPORTS_BUILDER_KEY`; the SQL enables row-level security on `site_reports`, every policy in it mentions `is_admin()`, and the bucket is created private. Run. Expected: fails, files missing.
+- [ ] **Step 1:** Write `test_repo_files.py`: the workflow parses as YAML; `workflow_dispatch` has no inputs; top-level permissions are `contents: read` only; the build job runs only on `workflow_dispatch` and the test job only on `pull_request`; no step uploads an artifact; the workflow uses no secret, and only the build job may ask for an identity token; the SQL enables row-level security on `site_reports`, every policy in it mentions `is_admin()`, and the bucket is created private. Run. Expected: fails, files missing.
 - [ ] **Step 2:** Write the three files. The check file is a read-only script that switches role (`anon`, `authenticated` with a non-owner email, `authenticated` with an owner email) and counts visible rows and objects. Run the test. Expected: pass.
 
 ### Task 5: Menu, routes, list, new report

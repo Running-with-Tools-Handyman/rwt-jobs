@@ -4,6 +4,8 @@ name: Site reports
 # - Started by the "reports" edge function when the owner taps Make report. It takes no inputs: the
 #   job asks the function what is queued and uploads the results through short-lived links.
 #   This repository is public, so the job prints counts only and uploads no artifacts.
+#   It holds no secret either: the job proves who it is with the identity token GitHub gives it,
+#   and the function checks that it comes from this workflow, in this repository, on main.
 # - On a pull request that touches the builder it runs the builder's tests instead, which also
 #   proves the runner has what the builder needs (Chrome, fonts, Python packages).
 on:
@@ -19,6 +21,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write   # lets this job ask GitHub for its identity token
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,7 +37,6 @@ jobs:
         run: python tools/reports/run_queue.py
         env:
           REPORTS_FN_URL: https://egjkkbgirefvpqealihs.supabase.co/functions/v1/reports
-          REPORTS_BUILDER_KEY: ${{ secrets.REPORTS_BUILDER_KEY }}
   test:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
