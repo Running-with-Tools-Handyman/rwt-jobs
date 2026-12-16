@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { sb } from './lib.js';
+import { BugButton, Bugs } from './bugs.jsx';
 import { QuoteForm, SubPage, EstimatePage, InvoicePage, WorkOrderPage, TenantPage, TrackPage, SubHome } from './public.jsx';
 import { Login, Dashboard, RequestDetail, Subs, Settings, NewRequest } from './owner.jsx';
 import { Portal } from './portal.jsx';
@@ -51,7 +52,7 @@ function OwnerGate({ children }) {
       if (!session) {
         // remember the job link that was opened (e.g. from an email) so sign-in lands there
         const h = window.location.hash.replace(/^#/, '');
-        try { if (/^\/(request|subs|people|inspections?|settings|new|hr|me)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
+        try { if (/^\/(request|subs|people|inspections?|settings|new|hr|me|bugs)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
         return alive && setState({ loading: false, session: null, admin: false });
       }
       // clean the sign-in tokens out of the address bar and go back to the page that was opened
@@ -71,7 +72,7 @@ function OwnerGate({ children }) {
   if (state.loading) return <div className="wrap">Loading…</div>;
   if (!state.session) return <Login />;
   if (!state.admin) return <NotOffice />;
-  return children;
+  return <>{children}<BugButton /></>;
 }
 
 // Signed in but not an office user: an employee sees their trainings and the handbook, anyone else a pointer to the portal.
@@ -132,6 +133,7 @@ function App() {
   else if (a === 'settings') page = <Settings />;
   else if (a === 'hr') page = <HR sub={b} id={c} />;
   else if (a === 'me') page = <MyPage />;
+  else if (a === 'bugs') page = <Bugs id={b} />;
   else if (a === 'new') page = <NewRequest />;
   else page = <Dashboard />;
   return <OwnerGate>{page}</OwnerGate>;
