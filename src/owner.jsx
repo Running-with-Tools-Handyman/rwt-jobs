@@ -10,6 +10,7 @@ import { MediaGrid } from './public.jsx';
 import { SpotMap, navUrl, crowMiles } from './map.jsx';
 import { NavRow } from './nav.jsx';
 import { Sidebar } from './sidebar.jsx';
+import { CLIENT_ROLES, CLIENT_ROLE_LABEL, clientRole, agreementFor, COMMERCIAL_AGREEMENT } from './agreements.js';
 
 // ---------------- shared bits ----------------
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
@@ -363,7 +364,7 @@ export const propertyLabel = (req) => req.property_kind === 'commercial'
   : req.property_kind === 'homeowner' ? 'Homeowner' : null;
 
 export function NewRequest() {
-  const [f, setF] = useState({ property_kind: 'homeowner', commercial_type: '', business_name: '', name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: 'phone' });
+  const [f, setF] = useState({ property_kind: 'homeowner', client_role: 'homeowner', commercial_type: '', business_name: '', name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: 'phone' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -376,7 +377,7 @@ export function NewRequest() {
       const prop = await q(sb.from('properties').insert({ customer_id: cust.id, address: f.address, town: f.town || null, state: f.state || null, zip: f.zip || null, lat: f.lat, lng: f.lng, place_id: f.place_id }).select('id').single());
       const r = await q(sb.from('requests').insert({
         customer_id: cust.id, property_id: prop.id, description: f.description, urgency: f.urgency, source: f.source,
-        property_kind: f.property_kind, commercial_type: f.property_kind === 'commercial' ? f.commercial_type : null,
+        property_kind: f.property_kind, client_role: f.client_role, commercial_type: f.property_kind === 'commercial' ? f.commercial_type : null,
         business_name: f.property_kind === 'commercial' ? (f.business_name.trim() || null) : null,
         work_types: f.work_types.split(',').map((s) => s.trim()).filter(Boolean),
       }).select('id').single());
@@ -392,8 +393,12 @@ export function NewRequest() {
         <div className="chips" role="group" aria-labelledby="kind-label">
           {[['homeowner', 'Homeowner'], ['commercial', 'Commercial property']].map(([k, t]) => (
             <button type="button" key={k} className={'chip' + (f.property_kind === k ? ' on' : '')} aria-pressed={f.property_kind === k}
-              onClick={() => setF((x) => ({ ...x, property_kind: k }))}>{t}</button>))}
+              onClick={() => setF((x) => ({ ...x, property_kind: k, client_role: x.property_kind === k ? x.client_role : CLIENT_ROLES[k][0][0] }))}>{t}</button>))}
         </div>
+        <label htmlFor="client-role">Client is</label>
+        <select id="client-role" value={f.client_role} onChange={set('client_role')}>
+          {CLIENT_ROLES[f.property_kind].map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+        </select>
         {f.property_kind === 'commercial' && <>
           <label htmlFor="commercial-type">Type of commercial property</label>
           <select id="commercial-type" required value={f.commercial_type} onChange={set('commercial_type')}>
@@ -469,6 +474,7 @@ export function RequestDetail({ id }) {
           <div><label>Address</label><a href={mapHref(`${p.address}, ${p.town || ''}`)} target="_blank" rel="noreferrer">{p.address}{p.town ? ', ' + p.town : ''}{p.state ? ', ' + p.state : ''}</a> <span className="small muted">{p.zip || ''} {p.own_rent || ''}{p.place_id || p.records?.status === 'found' ? ' · ✓ verified' : ''}</span></div>
           <div><label>Prefers</label>{c.contact_method || '—'}</div>
           <div><label>Property</label>{propertyLabel(req) || '—'}</div>
+          <div><label>Client is</label>{CLIENT_ROLE_LABEL[clientRole(req)]}{req.client_role ? '' : <span className="small muted"> (guessed)</span>}</div>
           <div><label>Type of work</label>{(req.work_types || []).join(', ') || '—'}</div>
           <div><label>Urgency</label>{/emergency/i.test(req.urgency || '') ? <span className="badge urgent">{req.urgency}</span> : req.urgency || '—'}</div>
         </div>
@@ -969,7 +975,7 @@ function EstimatesSection({ req, settings, reload }) {
       request_id: req.id, assignment_id: assignment?.id || null,
       scope_text: Array.isArray(req.scope) && req.scope.length ? req.scope.map((l, i) => `${i + 1}. ${l.title}`).join('\n') : req.description,
       markup_pct: settings.default_markup_pct, tax_rate_pct: settings.tax_rate_pct, deposit_pct: settings.default_deposit_pct,
-      agreement_text: settings.agreement_text, valid_until: valid.toISOString().slice(0, 10),
+      agreement_text: agreementFor(req, settings), valid_until: valid.toISOString().slice(0, 10),
     }).select('id').single());
     const m = 1 + Number(settings.default_markup_pct) / 100;
     const items = assignment ? assignment.sub_price_items.sort((x, y) => x.sort - y.sort).map((i, k) => ({
@@ -1465,9 +1471,12 @@ export function Settings() {
         </div>
         <p className="small muted">Best link: in your Google Business Profile, choose "Ask for reviews" and copy that link — it opens the review box directly. Texts go out automatically once a texting service is connected; until then they wait on your Jobs page for one-tap sending.</p>
         <label>Payment instructions (shown on invoices)</label><textarea value={f.payment_instructions} onChange={set('payment_instructions')} />
-        <label>Standard agreement (copied onto each new estimate)</label>
+        <label>Residential agreement (copied onto new estimates for homeowner jobs)</label>
         <textarea style={{ minHeight: 400, fontSize: '.85rem' }} value={f.agreement_text} onChange={set('agreement_text')} />
-        <p className="small muted">Have a local attorney review this agreement before relying on it.</p>
+        <label>Commercial agreement (copied onto new estimates for commercial jobs)</label>
+        <textarea style={{ minHeight: 400, fontSize: '.85rem' }} value={f.commercial_agreement_text || COMMERCIAL_AGREEMENT} onChange={set('commercial_agreement_text')} />
+        <p className="small muted">Each new estimate also gets extra terms for the kind of building (restaurant, medical, school…) and the kind of client (landlord, realtor job, business tenant, property manager) added at the end. You can still change the agreement on any estimate before sending it.</p>
+        <p className="small muted">Have a local attorney review these agreements before relying on them.</p>
         {msg && <div className="ok">{msg}</div>}
         <div className="btns"><button className="btn" onClick={save}>Save settings</button></div>
       </div>

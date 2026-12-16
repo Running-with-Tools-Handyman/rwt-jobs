@@ -67,6 +67,7 @@ def test_commercial_request_saves_type(open_app):
     assert sent['requests']['property_kind'] == 'commercial'
     assert sent['requests']['commercial_type'] == 'Retail'
     assert sent['requests']['business_name'] == 'Main St Dental'
+    assert sent['requests']['client_role'] == 'building_owner'
 
 
 def test_homeowner_request_drops_commercial_type(open_app):
@@ -85,6 +86,7 @@ def test_homeowner_request_drops_commercial_type(open_app):
     assert sent['requests']['property_kind'] == 'homeowner'
     assert sent['requests']['commercial_type'] is None
     assert sent['requests']['business_name'] is None
+    assert sent['requests']['client_role'] == 'homeowner'
 
 
 JOB = {'id': REQ_ID, 'number': 101, 'status': 'new', 'source': 'phone', 'property_kind': 'commercial', 'commercial_type': 'Retail', 'business_name': 'Main St Dental',
@@ -124,3 +126,14 @@ def test_homeowner_job_keeps_homeowner_words(open_app):
     expect(page.get_by_text('Homeowner job tracker')).to_be_visible()
     expect(page.get_by_role('heading', name='Home profile')).to_be_visible()
     expect(page.get_by_role('heading', name='2 · Estimate to homeowner')).to_be_visible()
+
+
+def test_client_choices_follow_property_kind(open_app):
+    app = open_app(**OWNER)
+    app.open('/new')
+    page = app.page
+    role = page.locator('#client-role')
+    expect(role.locator('option')).to_have_text(['Homeowner (lives there)', 'Landlord / property manager', 'Buying or selling (realtor job)'])
+    page.get_by_role('button', name='Commercial property').click()
+    expect(role.locator('option')).to_have_text(['Building owner', 'Business tenant (leases the space)', 'Property manager'])
+    expect(role).to_have_value('building_owner')
