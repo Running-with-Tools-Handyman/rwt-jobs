@@ -10,6 +10,7 @@ import { People, Inspections, InspectionReview } from './owner_portal.jsx';
 import { startNav, NavRow } from './nav.jsx';
 import { HR, MyHR, useMyHr, JoinPage } from './hr.jsx';
 import { Page } from './owner.jsx';
+import { ProjectDashboard } from './project.jsx';
 import { Marketing } from './marketing.jsx';
 
 // The screen someone was heading for when a Google or emailed-link sign-in brought them back.
@@ -53,7 +54,7 @@ function OwnerGate({ children }) {
       if (!session) {
         // remember the job link that was opened (e.g. from an email) so sign-in lands there
         const h = window.location.hash.replace(/^#/, '');
-        try { if (/^\/(request|subs|people|inspections?|settings|new|hr|me|marketing|bugs)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
+        try { if (/^\/(request|project|subs|people|inspections?|settings|new|hr|me|marketing|bugs)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
         return alive && setState({ loading: false, session: null, admin: false });
       }
       // clean the sign-in tokens out of the address bar and go back to the page that was opened
@@ -127,6 +128,7 @@ function App() {
   // Owner pages
   let page;
   if (a === 'request' && b) page = <RequestDetail id={b} />;
+  else if (a === 'project' && b) page = <ProjectDashboard id={b} tab={new URLSearchParams(h.split('?')[1] || '').get('tab')} />;
   else if (a === 'subs') page = <Subs />;
   else if (a === 'people') page = <People />;
   else if (a === 'inspections') page = <Inspections />;

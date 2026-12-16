@@ -1,7 +1,7 @@
 import { CountUp } from './motion.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  sb, link, appBase, fmt$, fmtDate, fmtDateTime, telHref, smsHref, mailHref, mapHref, round2, lineTotal, totalsFor, STATUS_LABEL, CUSTOMER_STAGE, fmtVisit, FILTERS,
+  sb, link, appBase, fmt$, fmtDate, fmtDateTime, telHref, smsHref, mailHref, mapHref, round2, lineTotal, totalsFor, STATUS_LABEL, CUSTOMER_STAGE, fmtVisit, FILTERS, jobHref,
 } from './lib.js';
 import { AddressBlock, NameFields, joinAddress, splitAddress } from './address.jsx';
 import { suggestParts, partsSearchUrl } from './parts.js';
@@ -221,7 +221,7 @@ export function Dashboard() {
         <h2 id="do" className="bighead">Do now</h2>
         {!board.doNow.length && <div className="bigcard quiet">You're all caught up.</div>}
         {board.doNow.map(({ r, what, btn }) => (
-          <a key={r.id + what} className="bigcard" href={`#/request/${r.id}`}>
+          <a key={r.id + what} className="bigcard" href={jobHref(r)}>
             <div className="bigmain">
               <div className="bigwhat">{what}{/emergency/i.test(r.urgency || '') && <span className="badge urgent" style={{ marginLeft: 8 }}>Emergency</span>}</div>
               <div className="bigwho">#{r.number} · {r.customers?.name}</div>
@@ -232,13 +232,13 @@ export function Dashboard() {
         <h2 id="coming" className="bighead">Next 7 days</h2>
         {!board.coming.length && <div className="bigcard quiet">Nothing scheduled this week.</div>}
         {board.coming.map((c, k) => (
-          <a key={k} className="bigcard thin" href={`#/request/${c.r.id}`}>
+          <a key={k} className="bigcard thin" href={jobHref(c.r)}>
             <div className="bigmain"><div className="bigwho">{c.when}</div><div>{c.label} · #{c.r.number} {c.r.customers?.name} · {where(c.r)}</div></div>
           </a>))}
         <h2 id="waiting" className="bighead">Waiting on others</h2>
         {!board.waiting.length && <div className="bigcard quiet">Nothing waiting.</div>}
         {board.waiting.map(({ r, what }) => (
-          <a key={r.id} className="bigcard thin" href={`#/request/${r.id}`}>
+          <a key={r.id} className="bigcard thin" href={jobHref(r)}>
             <div className="bigmain"><div><strong>{what}</strong></div><div className="small muted">#{r.number} · {r.customers?.name} · {where(r)}</div></div>
           </a>))}
         <div className="btns" style={{ marginTop: 28 }}><button className="btn alt" onClick={() => setShowAll(!showAll)}>{showAll ? 'Hide all jobs' : `All jobs (${rows.length})`}</button></div>
@@ -247,7 +247,7 @@ export function Dashboard() {
           <input placeholder="Search name, phone, address, job #" value={search} onChange={(e) => setSearch(e.target.value)} style={{ marginBottom: 12 }} />
           {!shown.length ? <p className="muted">Nothing here.</p> : (
             <div className="list">{shown.map((r) => (
-              <a key={r.id} className="req" href={`#/request/${r.id}`}>
+              <a key={r.id} className="req" href={jobHref(r)}>
                 <div className="spread"><strong>#{r.number} · {r.customers?.name}</strong><span className="badge">{STATUS_LABEL[r.status]}</span></div>
                 <div className="small">{where(r)} · {(r.work_types || []).join(', ')}</div>
                 <div className="small muted">Received {fmtDateTime(r.created_at)}</div>
@@ -515,6 +515,7 @@ export function RequestDetail({ id }) {
         <select value={req.status} onChange={(e) => setStatus(e.target.value)} style={{ width: 'auto' }}>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       </div>
+      {!['cancelled'].includes(req.status) && <JobSteps req={req} />}
       <div className="card">
         <div className="grid2">
           <div><label>Phone</label><a href={telHref(c.phone)}>{c.phone}</a> {c.phone && <a className="small" href={smsHref(c.phone, `Hi ${first(c.name)}, this is ${settings.business_name}. `)}>(text)</a>} {c.ok_to_text ? <span className="small muted">· OK to text</span> : null}</div>
@@ -532,6 +533,11 @@ export function RequestDetail({ id }) {
         <TrackerBox req={req} c={c} settings={settings} />
         <InternalNotes req={req} reload={load} />
       </div>
+      {['approved', 'scheduled', 'in_progress', 'completed', 'invoiced'].includes(req.status) && (
+        <a className="bigcard thin pdlink" href={`#/project/${req.id}`}>
+          <div className="bigmain"><strong>Project dashboard</strong><div className="small muted">Crew, materials, change orders, daily reports, photos, receipts and the money for this job</div></div>
+          <span className="btn bigbtn">Open →</span>
+        </a>)}
       <ViewAs req={req} />
       <HomeProfile property={p} reload={load} req={req} />
       <PartsSection req={req} property={p} reload={load} />
@@ -609,6 +615,26 @@ function ScopeEditor({ req, reload }) {
       </div>
       {msg && <div className={/Saved/.test(msg) ? 'ok' : 'small muted'}>{msg}</div>}
     </div>);
+}
+
+// Where this job is on the way from request to a signed estimate. Each step jumps to its section.
+function JobSteps({ req }) {
+  const est = (req.estimates || []).filter((e) => e.status !== 'void');
+  const sent = est.some((e) => ['sent', 'viewed', 'signed', 'declined'].includes(e.status));
+  const signed = est.some((e) => e.status === 'signed') || ['approved', 'scheduled', 'in_progress', 'completed', 'invoiced', 'paid', 'closed'].includes(req.status);
+  const steps = [
+    { label: 'Request', to: 'top', done: true },
+    { label: 'Scope', to: 'step-scope', done: (req.scope || []).length > 0 || est.length > 0 },
+    { label: 'Sub price', to: 'step-sub', done: (req.assignments || []).some((a) => a.status === 'priced') || est.length > 0 },
+    { label: 'Estimate', to: 'step-est', done: sent || signed },
+    { label: `${words(req).Who} signs`, to: 'step-est', done: signed },
+  ];
+  const now = steps.findIndex((x) => !x.done);
+  const go = (id) => (id === 'top' ? window.scrollTo({ top: 0, behavior: 'smooth' }) : document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  return (
+    <nav className="jobsteps noprint" aria-label="Job progress">
+      {steps.map((x, i) => <button key={x.label} className={x.done ? 'done' : i === now ? 'now' : ''} aria-current={i === now ? 'step' : undefined} onClick={() => go(x.to)}>{x.done ? '✓' : `${i + 1}.`} {x.label}</button>)}
+    </nav>);
 }
 
 // What the office should do next on this job, for the phone action bar.
@@ -1037,14 +1063,18 @@ function EstimatesSection({ req, settings, reload }) {
     <div className="card" id="step-est">
       <h2>2 · Estimate to {words(req).who}</h2>
       {req.estimates.map((e) => <EstimateEditor key={e.id} est={e} req={req} settings={settings} reload={reload} />)}
-      {!req.estimates.some((e) => ['draft', 'sent', 'viewed', 'signed'].includes(e.status)) && (
+      {!req.estimates.some((e) => ['draft', 'sent', 'viewed', 'signed'].includes(e.status)) && (<>
+        <p className="small muted">{priced.length ? 'Start from a sub\'s price (your cost and markup are filled in), or start blank.' : 'No sub price yet. Start blank and price it yourself, or get a sub\'s price above first.'} Then go step by step: price lines, tax and deposit, scope, agreement, review and send.</p>
         <div className="btns">
           {priced.map((a) => <button key={a.id} className="btn sm" disabled={busy} onClick={() => create(a)}>Build from {a.subcontractors.name}'s price ({fmt$(lineTotal(a.sub_price_items, 'unit_cost'))})</button>)}
           <button className="btn sm alt" disabled={busy} onClick={() => create(null)}>Start a blank estimate</button>
-        </div>)}
+        </div></>)}
     </div>
   );
 }
+
+// The steps of building a draft estimate. Next saves the draft, so nothing is lost between steps.
+const EST_STEPS = ['Price lines', 'Tax & deposit', 'Scope', 'Agreement', 'Review & send'];
 
 function EstimateEditor({ est, req, settings, reload }) {
   const W = words(req);
@@ -1054,12 +1084,14 @@ function EstimateEditor({ est, req, settings, reload }) {
   const [busy, setBusy] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   const [msg, setMsg] = useState('');
+  const [step, setStep] = useState(0);
   useEffect(() => { setF(est); setItems(est.estimate_items.length ? est.estimate_items : [blankEstItem()]); }, [est]);
   const upd = (i, k, v) => setItems((x) => x.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
   const cost = lineTotal(items, 'unit_cost');
   const t = totalsFor(items, f.tax_rate_pct);
   const profit = round2(t.subtotal - cost);
   const applyMarkup = () => { const m = 1 + Number(f.markup_pct) / 100; setItems((x) => x.map((i) => ({ ...i, unit_price: round2(Number(i.unit_cost) * m) }))); };
+  const priced = items.filter((i) => i.description && Number(i.unit_price) > 0);
 
   const save = async () => {
     await q(sb.from('estimates').update({
@@ -1074,8 +1106,19 @@ function EstimateEditor({ est, req, settings, reload }) {
     if (rows.length) await q(sb.from('estimate_items').insert(rows));
   };
   const doSave = async () => { setBusy(true); try { await save(); setMsg('Saved.'); reload(); } catch (e) { setMsg(e.message); } setBusy(false); };
+  // Move between steps. Going forward saves the draft first; the first step needs a priced line.
+  const go = async (to) => {
+    setMsg('');
+    if (to > step && step === 0 && !priced.length) return setMsg('Add at least one line with a description and a price first.');
+    if (to > step) {
+      setBusy(true);
+      try { await save(); } catch (e) { setBusy(false); return setMsg(e.message); }
+      setBusy(false);
+    }
+    setStep(to);
+  };
   const send = async () => {
-    if (!items.some((i) => i.description && Number(i.unit_price) > 0)) return setMsg('Add at least one priced line first.');
+    if (!priced.length) return setMsg('Add at least one priced line first.');
     if (!window.confirm(`Send estimate for ${fmt$(t.total)}? After sending it's locked. You can void it and make a new one if needed.`)) return;
     setBusy(true);
     try {
@@ -1097,52 +1140,134 @@ function EstimateEditor({ est, req, settings, reload }) {
   const url = link(`/e/${est.token}`);
   const text = `Hi ${first(c.name)}, here's your estimate from ${settings.business_name}: ${url}\nYou can review it, sign, and pick a time right from your phone. Questions? Call ${settings.business_phone}.`;
   const sig = est.signatures?.[0];
+  const deposit = round2(t.total * (Number(f.deposit_pct) || 0) / 100);
+  const agreementFits = (f.agreement_text || '').trim() === agreementFor(req, settings).trim();
+  const agreementTitle = (f.agreement_text || '').trim().split('\n')[0] || 'No agreement';
+  const extras = (f.agreement_text || '').match(/ADDITIONAL TERMS: [^\n]+/g) || [];
 
+  const linesTable = (
+    <div style={{ overflowX: 'auto' }}>
+      <table className="items stack"><thead><tr><th>Type</th><th style={{ minWidth: 180 }}>Description</th><th>Qty</th><th>Unit</th><th>Your cost</th><th>Price</th><th>Tax</th><th className="num">Amount</th><th></th></tr></thead>
+        <tbody>{items.map((it, i) => (
+          <tr key={i}>
+            <td data-l="Type"><select disabled={locked} value={it.kind} onChange={(e) => upd(i, 'kind', e.target.value)}><option value="labor">Labor</option><option value="material">Material</option><option value="other">Other</option></select></td>
+            <td data-l="Description"><input disabled={locked} value={it.description} onChange={(e) => upd(i, 'description', e.target.value)} /></td>
+            <td data-l="Qty" style={{ width: 64 }}><input disabled={locked} type="number" step="0.25" value={it.qty} onChange={(e) => upd(i, 'qty', e.target.value)} /></td>
+            <td data-l="Unit" style={{ width: 64 }}><input disabled={locked} value={it.unit || ''} onChange={(e) => upd(i, 'unit', e.target.value)} /></td>
+            <td data-l="Your cost" style={{ width: 90 }}><input disabled={locked} type="number" step="0.01" value={it.unit_cost} onChange={(e) => upd(i, 'unit_cost', e.target.value)} /></td>
+            <td data-l="Price" style={{ width: 90 }}><input disabled={locked} type="number" step="0.01" value={it.unit_price} onChange={(e) => upd(i, 'unit_price', e.target.value)} /></td>
+            <td data-l="Tax"><input disabled={locked} type="checkbox" checked={!!it.taxable} onChange={(e) => upd(i, 'taxable', e.target.checked)} /></td>
+            <td data-l="Amount" className="num">{fmt$((Number(it.qty) || 0) * (Number(it.unit_price) || 0))}</td>
+            <td data-l="">{!locked && <button className="link" aria-label="Remove line" onClick={() => setItems((x) => x.filter((_, j) => j !== i))}>✕</button>}</td>
+          </tr>))}</tbody></table>
+    </div>);
+  const totalsBox = (
+    <div className="totals" style={{ marginTop: 10 }}>
+      <div className="muted"><span>Your cost</span><span>{fmt$(cost)}</span></div>
+      <div className="muted"><span>Your profit</span><span>{fmt$(profit)}{t.subtotal > 0 ? ` (${Math.round((profit / t.subtotal) * 100)}%)` : ''}</span></div>
+      <div><span>Subtotal</span><span>{fmt$(t.subtotal)}</span></div>
+      {t.tax > 0 && <div><span>Tax</span><span>{fmt$(t.tax)}</span></div>}
+      <div className="grand"><span>{W.Who} total</span><span>{fmt$(t.total)}</span></div>
+      {deposit > 0 && <div className="muted"><span>Deposit to start ({Number(f.deposit_pct)}%)</span><span>{fmt$(deposit)}</span></div>}
+    </div>);
+  const setField = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+  // ----- draft: one step at a time -----
+  if (!locked) return (
+    <div className="wizard" style={{ borderTop: '1px solid #ddd', paddingTop: 10, marginTop: 10 }}>
+      <div className="spread"><strong>Estimate #{est.number}</strong><span className="badge">draft</span></div>
+      <ol className="wizsteps" aria-label="Estimate steps">
+        {EST_STEPS.map((s, i) => (
+          <li key={s}><button type="button" className={'wizstep' + (i === step ? ' on' : '') + (i < step ? ' done' : '')} aria-current={i === step ? 'step' : undefined}
+            disabled={busy || (i > step && !priced.length)} onClick={() => go(i)}><span className="n">{i < step ? '✓' : i + 1}</span><span className="t">{s}</span></button></li>))}
+      </ol>
+      <div className="small muted">Step {step + 1} of {EST_STEPS.length}</div>
+      <h3 style={{ margin: '6px 0 4px' }}>{EST_STEPS[step]}</h3>
+
+      {step === 0 && (<>
+        <p className="small muted">What the job costs you and what you charge. Use "Apply markup" to fill every price from your cost.</p>
+        {linesTable}
+        <div className="btns">
+          <button className="btn sm alt" onClick={() => setItems((x) => [...x, blankEstItem()])}>+ Add line</button>
+          <span className="linkbox"><span className="small" style={{ fontWeight: 700 }}>Markup</span><input aria-label="Markup %" type="number" style={{ width: 64 }} value={f.markup_pct} onChange={setField('markup_pct')} /><span className="small">%</span><button className="btn sm alt" style={{ whiteSpace: 'nowrap' }} onClick={applyMarkup}>Apply {Number(f.markup_pct) || 0}% markup</button></span>
+        </div>
+        <div className="spread" style={{ marginTop: 8 }}><span className="small muted">{priced.length} priced line{priced.length === 1 ? '' : 's'}</span><strong>Subtotal {fmt$(t.subtotal)}</strong></div>
+      </>)}
+
+      {step === 1 && (<>
+        <p className="small muted">How much tax, how much down to start, and how long the price holds.</p>
+        <div className="row">
+          <div><label>Tax %</label><input type="number" step="0.001" value={f.tax_rate_pct} onChange={setField('tax_rate_pct')} /></div>
+          <div><label>Deposit %</label><input type="number" value={f.deposit_pct} onChange={setField('deposit_pct')} /></div>
+          <div><label>Valid until</label><input type="date" value={f.valid_until || ''} onChange={setField('valid_until')} /></div>
+        </div>
+        {totalsBox}
+      </>)}
+
+      {step === 2 && (<>
+        <p className="small muted">The {W.who} reads this on the estimate. Keep it plain: what you'll do and where.</p>
+        <label htmlFor={`scope-${est.id}`}>Scope of work ({W.who} sees this)</label>
+        <textarea id={`scope-${est.id}`} style={{ minHeight: 160 }} value={f.scope_text || ''} onChange={setField('scope_text')} />
+      </>)}
+
+      {step === 3 && (<>
+        <p className="small muted">Picked for this job: <strong>{propertyLabel(req) || (req.property_kind === 'commercial' ? 'Commercial' : 'Homeowner')}</strong> · client is <strong>{CLIENT_ROLE_LABEL[clientRole(req)]}</strong>.</p>
+        <div className="card soft" style={{ margin: '6px 0' }}>
+          <strong>{agreementTitle}</strong>
+          {extras.length > 0 && <ul className="small" style={{ margin: '6px 0 0 18px' }}>{extras.map((x) => <li key={x}>{x.replace('ADDITIONAL TERMS: ', 'Extra terms: ')}</li>)}</ul>}
+          {!agreementFits && <div className="small" style={{ marginTop: 6 }}>This has been changed from the standard agreement for this job.{' '}
+            <button className="link small" onClick={() => setF((x) => ({ ...x, agreement_text: agreementFor(req, settings) }))}>Put the standard one back</button></div>}
+        </div>
+        <button className="link small" onClick={() => setShowAgreement((v) => !v)}>{showAgreement ? 'Hide agreement' : 'Read / edit the full agreement'}</button>
+        {showAgreement && <textarea aria-label="Agreement" style={{ minHeight: 260, fontSize: '.85rem' }} value={f.agreement_text || ''} onChange={setField('agreement_text')} />}
+      </>)}
+
+      {step === 4 && (<>
+        <p className="small muted">Check it over. Once sent it's locked (you can void it and start a new one).</p>
+        <div className="review">
+          <div><span>Sending to</span><span>{c.name}{c.phone ? ` · ${c.phone}` : ''}{c.email ? ` · ${c.email}` : ''}</span></div>
+          <div><span>Price lines</span><span>{priced.map((i) => i.description).join(', ')} <button className="link small" onClick={() => go(0)}>Change</button></span></div>
+          <div><span>Total</span><span><strong>{fmt$(t.total)}</strong>{t.tax > 0 ? ` incl. ${fmt$(t.tax)} tax` : ''}{deposit > 0 ? ` · ${fmt$(deposit)} deposit` : ''} <button className="link small" onClick={() => go(1)}>Change</button></span></div>
+          <div><span>Good until</span><span>{f.valid_until ? fmtDate(f.valid_until) : '—'}</span></div>
+          <div><span>Scope</span><span style={{ whiteSpace: 'pre-wrap' }}>{(f.scope_text || '—').slice(0, 400)} <button className="link small" onClick={() => go(2)}>Change</button></span></div>
+          <div><span>Agreement</span><span>{agreementTitle}{extras.length ? ` + ${extras.length} extra section${extras.length > 1 ? 's' : ''}` : ''} <button className="link small" onClick={() => go(3)}>Change</button></span></div>
+          <div><span>Your profit</span><span>{fmt$(profit)}{t.subtotal > 0 ? ` (${Math.round((profit / t.subtotal) * 100)}%)` : ''}</span></div>
+        </div>
+        <div className="btns"><a className="btn sm alt" href={url} target="_blank" rel="noreferrer">Preview what the {W.who} sees</a></div>
+      </>)}
+
+      {msg && <div className={msg === 'Saved.' ? 'ok small' : 'err small'} style={{ marginTop: 6 }}>{msg}</div>}
+      <div className="wiznav">
+        {step > 0 ? <button className="btn alt" disabled={busy} onClick={() => go(step - 1)}>← Back</button> : <span />}
+        <button className="link small" disabled={busy} onClick={doSave}>Save draft</button>
+        {step < EST_STEPS.length - 1
+          ? <button className="btn" disabled={busy} onClick={() => go(step + 1)}>Next: {EST_STEPS[step + 1]} →</button>
+          : <button className="btn" disabled={busy} onClick={send}>Send to {W.who} →</button>}
+      </div>
+    </div>);
+
+  // ----- sent, signed, declined or void: read-only -----
   return (
     <div style={{ borderTop: '1px solid #ddd', paddingTop: 10, marginTop: 10 }}>
       <div className="spread"><strong>Estimate #{est.number}</strong><span className={'badge' + (est.status === 'signed' ? ' solid' : '')}>{est.status}</span></div>
       {est.status === 'void' ? <p className="small muted">Voided.</p> : (<>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="items stack"><thead><tr><th>Type</th><th style={{ minWidth: 180 }}>Description</th><th>Qty</th><th>Unit</th><th>Your cost</th><th>Price</th><th>Tax</th><th className="num">Amount</th><th></th></tr></thead>
-            <tbody>{items.map((it, i) => (
-              <tr key={i}>
-                <td data-l="Type"><select disabled={locked} value={it.kind} onChange={(e) => upd(i, 'kind', e.target.value)}><option value="labor">Labor</option><option value="material">Material</option><option value="other">Other</option></select></td>
-                <td data-l="Description"><input disabled={locked} value={it.description} onChange={(e) => upd(i, 'description', e.target.value)} /></td>
-                <td data-l="Qty" style={{ width: 64 }}><input disabled={locked} type="number" step="0.25" value={it.qty} onChange={(e) => upd(i, 'qty', e.target.value)} /></td>
-                <td data-l="Unit" style={{ width: 64 }}><input disabled={locked} value={it.unit || ''} onChange={(e) => upd(i, 'unit', e.target.value)} /></td>
-                <td data-l="Your cost" style={{ width: 90 }}><input disabled={locked} type="number" step="0.01" value={it.unit_cost} onChange={(e) => upd(i, 'unit_cost', e.target.value)} /></td>
-                <td data-l="Price" style={{ width: 90 }}><input disabled={locked} type="number" step="0.01" value={it.unit_price} onChange={(e) => upd(i, 'unit_price', e.target.value)} /></td>
-                <td data-l="Tax"><input disabled={locked} type="checkbox" checked={!!it.taxable} onChange={(e) => upd(i, 'taxable', e.target.checked)} /></td>
-                <td data-l="Amount" className="num">{fmt$((Number(it.qty) || 0) * (Number(it.unit_price) || 0))}</td>
-                <td data-l="">{!locked && <button className="link" onClick={() => setItems((x) => x.filter((_, j) => j !== i))}>✕</button>}</td>
-              </tr>))}</tbody></table>
-        </div>
-        {!locked && <div className="btns"><button className="btn sm alt" onClick={() => setItems((x) => [...x, blankEstItem()])}>+ Add line</button></div>}
+        {linesTable}
         <div className="row">
-          <div><label>Markup %</label><div className="linkbox"><input disabled={locked} type="number" value={f.markup_pct} onChange={(e) => setF((x) => ({ ...x, markup_pct: e.target.value }))} />{!locked && <button className="btn sm alt" onClick={applyMarkup}>Apply</button>}</div></div>
-          <div><label>Tax %</label><input disabled={locked} type="number" step="0.001" value={f.tax_rate_pct} onChange={(e) => setF((x) => ({ ...x, tax_rate_pct: e.target.value }))} /></div>
-          <div><label>Deposit %</label><input disabled={locked} type="number" value={f.deposit_pct} onChange={(e) => setF((x) => ({ ...x, deposit_pct: e.target.value }))} /></div>
-          <div><label>Valid until</label><input disabled={locked} type="date" value={f.valid_until || ''} onChange={(e) => setF((x) => ({ ...x, valid_until: e.target.value }))} /></div>
+          <div><label>Markup %</label><input disabled type="number" value={f.markup_pct} /></div>
+          <div><label>Tax %</label><input disabled type="number" value={f.tax_rate_pct} /></div>
+          <div><label>Deposit %</label><input disabled type="number" value={f.deposit_pct} /></div>
+          <div><label>Valid until</label><input disabled type="date" value={f.valid_until || ''} /></div>
         </div>
-        <div className="totals" style={{ marginTop: 10 }}>
-          <div className="muted"><span>Your cost</span><span>{fmt$(cost)}</span></div>
-          <div className="muted"><span>Your profit</span><span>{fmt$(profit)}{t.subtotal > 0 ? ` (${Math.round((profit / t.subtotal) * 100)}%)` : ''}</span></div>
-          <div><span>Subtotal</span><span>{fmt$(t.subtotal)}</span></div>
-          {t.tax > 0 && <div><span>Tax</span><span>{fmt$(t.tax)}</span></div>}
-          <div className="grand"><span>{W.Who} total</span><span>{fmt$(t.total)}</span></div>
-        </div>
+        {totalsBox}
         <label>Scope of work ({W.who} sees this)</label>
-        <textarea disabled={locked} value={f.scope_text || ''} onChange={(e) => setF((x) => ({ ...x, scope_text: e.target.value }))} />
-        <button className="link small" onClick={() => setShowAgreement((v) => !v)}>{showAgreement ? 'Hide agreement' : 'View / edit agreement for this estimate'}</button>
-        {showAgreement && <textarea disabled={locked} style={{ minHeight: 260, fontSize: '.85rem' }} value={f.agreement_text || ''} onChange={(e) => setF((x) => ({ ...x, agreement_text: e.target.value }))} />}
-        {msg && <div className="small" style={{ marginTop: 6 }}>{msg}</div>}
+        <textarea disabled value={f.scope_text || ''} />
+        <button className="link small" onClick={() => setShowAgreement((v) => !v)}>{showAgreement ? 'Hide agreement' : 'View agreement for this estimate'}</button>
+        {showAgreement && <textarea disabled style={{ minHeight: 260, fontSize: '.85rem' }} value={f.agreement_text || ''} />}
         <div className="btns">
-          {!locked && <button className="btn sm alt" disabled={busy} onClick={doSave}>Save draft</button>}
-          {!locked && <button className="btn sm" disabled={busy} onClick={send}>Send to {W.who}</button>}
           {['sent', 'viewed', 'declined'].includes(est.status) && <button className="btn sm danger" onClick={voidIt}>Void</button>}
-          <a className="btn sm alt" href={url} target="_blank" rel="noreferrer">{locked ? `View ${W.who} page` : 'Preview'}</a>
+          <a className="btn sm alt" href={url} target="_blank" rel="noreferrer">View {W.who} page</a>
         </div>
-        {locked && est.status !== 'signed' && est.status !== 'declined' && <SendBox url={url} phone={c.phone} email={c.email} smsText={text} subject={`Your estimate from ${settings.business_name}`} />}
+        {est.status !== 'signed' && est.status !== 'declined' && <SendBox url={url} phone={c.phone} email={c.email} smsText={text} subject={`Your estimate from ${settings.business_name}`} />}
         <div className="small muted">{est.sent_at && `Sent ${fmtDateTime(est.sent_at)}`}{est.viewed_at && ` · Opened ${fmtDateTime(est.viewed_at)}`}</div>
         {est.status === 'declined' && <div className="err small">Declined{est.declined_reason ? `: ${est.declined_reason}` : ''}</div>}
         {sig && (<div className="card soft" style={{ marginTop: 10 }}>
@@ -1295,6 +1420,9 @@ function InvoicesSection({ req, settings, reload }) {
     const inv = await q(sb.from('invoices').insert({ request_id: req.id, estimate_id: signed?.id || null, kind: 'final', tax_rate_pct: signed?.tax_rate_pct || settings.tax_rate_pct, due_date: due.toISOString().slice(0, 10) }).select('id').single());
     const rows = (signed?.estimate_items || []).map((i, k) => ({ invoice_id: inv.id, sort: k, description: i.description, qty: i.qty, unit_price: i.unit_price, taxable: i.taxable }));
     const depositPaid = round2(req.invoices.filter((v) => v.kind === 'deposit' && v.status !== 'void').reduce((a, v) => a + v.payments.reduce((s, p) => s + Number(p.amount), 0), 0));
+    // Change orders the client approved on the project dashboard (the table may not exist on an older database)
+    const { data: cos } = await sb.from('change_orders').select('number, title, amount').eq('request_id', req.id).eq('status', 'approved').order('number');
+    for (const co of cos || []) rows.push({ invoice_id: inv.id, sort: rows.length, description: `Change order #${co.number}: ${co.title}`, qty: 1, unit_price: Number(co.amount), taxable: false });
     if (depositPaid > 0) rows.push({ invoice_id: inv.id, sort: rows.length, description: 'Less deposit received', qty: 1, unit_price: -depositPaid, taxable: false });
     if (!rows.length) {
       // A project added by the office has no estimate: bill the price agreed on the phone, if one was written down.

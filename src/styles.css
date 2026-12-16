@@ -246,6 +246,31 @@ details.adddetails .card { border: 0; padding: 10px 0 0; margin: 0; }
   table.items.stack td[data-l="Amount"] { font-weight: 800; align-self: end; }
 }
 
+/* ---------- project dashboard (#/project/<id>, src/project.jsx) ---------- */
+.pdhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.pdhead .btns { align-items: center; }
+button.tile { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.tile.dark { color: #fff; }
+.pdtiles .tnum { font-size: 2rem; }
+.pbar { display: block; height: 8px; background: #e6e6e6; margin-top: 8px; overflow: hidden; }
+.pbar > span { display: block; height: 100%; background: #1e3a8a; transition: width .3s; }
+.pbar.big { height: 18px; border: 2px solid #000; background: #fff; }
+.pdtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0; }
+.pdgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .pdgrid { grid-template-columns: 1fr; } }
+.crewrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.crewrow:first-child { border-top: 0; }
+.crewtag { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; padding: 3px 7px; background: #000; color: #fff; flex: 0 0 auto; }
+.crewtag.sub { background: #fff; color: #000; border: 1px solid #000; }
+.corow { border-top: 1px solid var(--line); padding: 10px 0; }
+table.fin td.num { white-space: nowrap; }
+table.fin tr.gap td { border: 0; padding: 4px; }
+table.mats tr.done td { color: #0a5a22; }
+.pdphoto { margin: 0; flex-direction: column; aspect-ratio: auto; }
+.pdphoto a { display: block; width: 100%; aspect-ratio: 1; }
+.pdphoto figcaption { padding: 4px 6px; width: 100%; }
+.pdlink { border-color: #1e3a8a !important; border-width: 2px !important; }
+
 /* owner preview banner on public pages */
 .previewbar { position: sticky; top: 0; z-index: 50; background: #fff3c4; color: #000; border-bottom: 2px solid #000; padding: 10px 14px; display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; font-size: 14px; }
 
@@ -517,6 +542,32 @@ table.pf td, table.pf th { padding: 4px 6px; border-bottom: 1px solid var(--line
 @media print { .signed .sigimg { max-height: 70px; } }
 .pickgroup { margin: 8px 0; }
 .check.sub { margin-left: 22px; font-weight: normal; }
+
+/* Estimate wizard: one step at a time with Next / Back */
+.wizsteps { list-style: none; display: flex; gap: 4px; padding: 0; margin: 10px 0 6px; overflow-x: auto; }
+.wizsteps li { flex: 1 1 0; min-width: 0; }
+.wizstep { width: 100%; display: flex; align-items: center; gap: 6px; font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 8px; border: 1px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; text-align: left; }
+.wizstep .n { flex: 0 0 auto; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; font-size: .72rem; }
+.wizstep .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wizstep.done { color: #000; border-color: #000; }
+.wizstep.on { background: #000; color: #fff; border-color: #000; }
+.wizstep:disabled { cursor: default; opacity: .6; }
+.wiznav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.review > div { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.review > div > span:first-child { flex: 0 0 110px; font-weight: 700; }
+.jobsteps { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 10px; font-size: .82rem; color: var(--muted); }
+.jobsteps button { font: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.jobsteps .done { color: #0a5a22; }
+.jobsteps .now { color: #000; font-weight: 800; text-decoration: underline; }
+@media (max-width: 640px) {
+  .wizsteps li { flex: 0 0 34px; }
+  .wizsteps li:has(.on) { flex: 1 1 auto; }
+  .wizstep { justify-content: center; padding: 6px 4px; }
+  .wizstep .t { display: none; }
+  .wizstep.on { justify-content: flex-start; padding: 6px 8px; }
+  .wizstep.on .t { display: inline; }
+  .wiznav .btn { padding: 11px 14px; }
+}
 
 /* ---------- payroll ---------- */
 table.hours td, table.payrun td { padding: 4px 6px; vertical-align: top; }

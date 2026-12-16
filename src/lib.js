@@ -86,3 +86,7 @@ export const FILTERS = [
   ['bill', 'To bill / collect', ['completed', 'invoiced']],
   ['done', 'Done', ['paid', 'closed', 'cancelled']],
 ];
+
+// Where a job opens from the office lists: the project dashboard once it is scheduled or under way,
+// the full job page before that.
+export const jobHref = (r) => (['scheduled', 'in_progress'].includes(r.status) ? `#/project/${r.id}` : `#/request/${r.id}`);
