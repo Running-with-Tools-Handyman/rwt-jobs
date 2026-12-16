@@ -6,6 +6,7 @@ import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { SignaturePad, SignDate } from './signature.jsx';
 import { PinPicker, SpotMap, navUrl } from './map.jsx';
 import { NavRow } from './nav.jsx';
+import { SubTrainingCard } from './subs_onboard.jsx';
 
 const BIZ = 'Running With Tools Handyman';
 const BIZ_PHONE = '(314) 941-4573';
@@ -626,6 +627,7 @@ export function SubHome({ token }) {
         <div className="tile"><span className="tnum">{d.jobs.length}</span><span className="tcap">Jobs to do</span></div>
         <div className="tile"><span className="tnum">{fmt$((d.payouts || []).filter((x) => x.status !== 'paid').reduce((t, x) => t + Number(x.amount || 0), 0)).replace('.00', '')}</span><span className="tcap">Pay pending</span></div>
       </div>
+      <SubTrainingCard token={token} />
       {!todo && !d.visits.length && <div className="bigcard quiet" style={{ marginTop: 20 }}>Nothing waiting on you right now. New jobs from {d.business.name} show up here.</div>}
       {d.to_price.length > 0 && <h2 className="bighead">Price these</h2>}
       {d.to_price.map((x) => <Card key={x.token} href={`#/s/${x.token}`} x={x} what={(d.answered || []).includes(x.token) ? 'Homeowner answered your question' : /emergency/i.test(x.urgency || '') ? 'Urgent — needs a price' : 'Needs your price'} btn="Price it" />)}
