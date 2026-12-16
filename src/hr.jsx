@@ -79,6 +79,7 @@ export const DOC_KINDS = [
   { kind: 'certification', label: 'License / certification', need: () => false, tip: 'EPA RRP, OSHA 10, CPR, trade licenses. Add the expiry date.' },
   { kind: 'background', label: 'Background check + signed consent', need: () => false, tip: 'A background check needs a separate signed disclosure (federal FCRA).' },
   { kind: 'review', label: 'Review / write-up', need: () => false },
+  { kind: 'prior_employment', label: 'Earlier employment record', need: () => false },
   { kind: 'other', label: 'Other', need: () => false },
 ];
 const kindLabel = (k) => DOC_KINDS.find((d) => d.kind === k)?.label || k;
@@ -123,6 +124,11 @@ function Employees() {
   if (err) return <div className="err">{err}</div>;
   if (!data) return <p>Loading…</p>;
   const shown = data.emps.filter((e) => former || e.status !== 'terminated');
+  const formerList = data.emps.filter((e) => e.status === 'terminated');
+  const hire = async (e) => {
+    if (!window.confirm(`Hire ${fullName(e)} as of today?`)) return;
+    try { await q(sb.from('employees').update({ status: 'active', hire_date: e.hire_date || today() }).eq('id', e.id)); load(); } catch (x) { setErr(x.message); }
+  };
   return (<>
     <div className="spread"><h1>Employees</h1><span className="btns" style={{ margin: 0 }}><a className="btn sm alt" href="#/hr/payroll">Payroll</a><a className="btn sm alt" href="#/hr/print">Print all files</a><button className="btn sm" onClick={() => setInvite({ first_name: '', last_name: '', phone: '', email: '', status: 'candidate' })}>Send an onboarding link</button><a className="btn sm alt" href="#/hr/employee/new">+ Add employee myself</a></span></div>
     {invite && <InviteNew f={invite} setF={setInvite} onMade={load} />}
@@ -133,7 +139,7 @@ function Employees() {
           const bad = data.recs.filter((r) => r.employee_id === e.id && ['overdue', 'expired'].includes(trainingState(r))).length;
           return (
             <tr key={e.id} style={{ opacity: e.status === 'terminated' ? 0.55 : 1 }}>
-              <td><a href={`#/hr/employee/${e.id}`}><strong>{fullName(e)}</strong></a>{e.status !== 'active' && <div className="small muted">{STATUS_LABEL[e.status]}</div>}{e.phone && <div className="small"><a href={telHref(e.phone)}>{e.phone}</a></div>}</td>
+              <td><a href={`#/hr/employee/${e.id}`}><strong>{fullName(e)}</strong></a>{e.status !== 'active' && <div className="small muted">{STATUS_LABEL[e.status]}</div>}{e.status === 'candidate' && <button className="btn sm" style={{ marginTop: 4 }} onClick={() => hire(e)}>Hire</button>}{e.phone && <div className="small"><a href={telHref(e.phone)}>{e.phone}</a></div>}</td>
               <td className="hide-sm">{e.job_title}</td>
               <td className="hide-sm">{e.hire_date ? fmtDate(e.hire_date) : <span className="muted">—</span>}</td>
               <td>{miss.length ? <span className="badge urgent" title={miss.map((m) => m.label).join(', ')}>{miss.length} missing</span> : <span className="badge solid">Complete</span>}</td>
@@ -141,7 +147,14 @@ function Employees() {
               <td className="hide-sm small">{ACCESS_LABEL[e.dashboard_access]}</td>
             </tr>);
         })}</tbody></table>)}
-    {data.emps.some((e) => e.status === 'terminated') && <p><button className="link" onClick={() => setFormer((v) => !v)}>{former ? 'Hide former employees' : 'Show former employees'}</button></p>}
+    {formerList.length > 0 && (
+      <div className="spread" style={{ marginTop: 12 }}>
+        <select aria-label="Previous employees" value="" style={{ width: 'auto', minWidth: 240 }} onChange={(ev) => { if (ev.target.value) window.location.hash = `#/hr/employee/${ev.target.value}`; }}>
+          <option value="">Previous employees ({formerList.length})…</option>
+          {formerList.map((e) => <option key={e.id} value={e.id}>{fullName(e)}{e.end_date ? ` (left ${fmtDate(e.end_date)})` : ''}</option>)}
+        </select>
+        <button className="link" onClick={() => setFormer((v) => !v)}>{former ? 'Hide former employees in the list' : 'Show former employees in the list'}</button>
+      </div>)}
     <div className="card soft" style={{ marginTop: 20 }}>
       <strong>Hiring someone? The short list</strong>
       <ol className="small" style={{ margin: '8px 0 0', paddingLeft: 20 }}>
@@ -167,12 +180,52 @@ const BLANK = {
 };
 const DATE_FIELDS = ['birth_date', 'hire_date', 'end_date', 'drivers_license_expires', 'everify_done_on', 'new_hire_reported_on', 'handbook_signed_on'];
 
+// Hire a prospective employee, or rehire a former one. A rehire first files a record of the earlier
+// employment (dates, job, pay, why they left) in their papers, then starts the new hire date.
+function HireCard({ f, id, onDone }) {
+  const rehire = f.status === 'terminated';
+  const [date, setDate] = useState(today());
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const go = async () => {
+    if (!date) return setErr('Pick the start date.');
+    setBusy(true); setErr('');
+    try {
+      if (rehire) {
+        const pay = f.pay_rate ? `${f.pay_type === 'salary' ? '$' + f.pay_rate + ' a year' : '$' + f.pay_rate + ' an hour'}` : '';
+        const notes = [f.job_title && `Job: ${f.job_title}`, `Type: ${String(f.employment_type || '').replace('_', ' ')}`, pay && `Pay: ${pay}`,
+          f.end_reason && `Reason they left: ${f.end_reason}`, `Rehired ${fmtDate(date)}`].filter(Boolean).join('. ');
+        await q(sb.from('employee_documents').insert({ employee_id: id, kind: 'prior_employment',
+          title: `Earlier employment: ${f.hire_date ? fmtDate(f.hire_date) : 'start not recorded'} to ${f.end_date ? fmtDate(f.end_date) : 'end not recorded'}`,
+          signed_on: blank(f.end_date), notes }));
+      }
+      await q(sb.from('employees').update({ status: 'active', hire_date: date, end_date: null, end_reason: null }).eq('id', id));
+      await onDone(rehire ? `${fullName(f)} is active again. Their earlier employment is saved under Papers.` : `${fullName(f)} is now an employee.`);
+    } catch (x) { setErr(x.message); }
+    setBusy(false);
+  };
+  return (
+    <div className="card soft">
+      <strong>{rehire ? `Rehire ${fullName(f)}` : `Hire ${fullName(f)}`}</strong>
+      {rehire && <p className="small" style={{ margin: '6px 0' }}>Worked here {f.hire_date ? fmtDate(f.hire_date) : '(start not recorded)'} to {f.end_date ? fmtDate(f.end_date) : '(end not recorded)'}{f.end_reason ? `. Left: ${f.end_reason}` : ''}. That stays on file as a record under Papers.</p>}
+      {err && <div className="err">{err}</div>}
+      <div className="row" style={{ alignItems: 'end' }}>
+        <div><label>{rehire ? 'New start date' : 'Start date'}</label><input type="date" aria-label="Start date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+        <div><button className="btn" disabled={busy} onClick={go}>{busy ? 'Working…' : rehire ? 'Make active employee again' : 'Hire as employee'}</button></div>
+      </div>
+      <p className="small muted" style={{ margin: '6px 0 0' }}>{rehire
+        ? 'For a rehire: get a new W-4 and state form, and report them as a new hire to the state again. If they left less than 3 years ago, you can update their old I-9 (Supplement B) instead of a new one; otherwise do a new I-9. Turn their dashboard sign-in back on below if they need it.'
+        : 'Next: W-4 and state form, I-9 by day 3, E-Verify (SC), and report the new hire to the state within 20 days.'}</p>
+    </div>);
+}
+
 function EmployeeFile({ id }) {
   const isNew = id === 'new';
   const [f, setF] = useState(isNew ? { ...BLANK } : null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [showPay, setShowPay] = useState(false);
+  const [hireMsg, setHireMsg] = useState('');
   const load = async () => {
     const e = await q(sb.from('employees').select('*').eq('id', id).single());
     setF(Object.fromEntries(Object.entries({ ...BLANK, ...e }).map(([k, v]) => [k, v ?? (typeof BLANK[k] === 'boolean' ? false : '')])));
@@ -211,6 +264,8 @@ function EmployeeFile({ id }) {
   return (<>
     <div className="spread"><h1>{isNew ? 'New employee' : fullName(f)}</h1>{!isNew && <span className="badge">{STATUS_LABEL[f.status]}</span>}</div>
     {err && <div className="err">{err}</div>}
+    {hireMsg && <div className="ok">{hireMsg}</div>}
+    {!isNew && ['candidate', 'terminated'].includes(f.status) && <HireCard f={f} id={id} onDone={async (t) => { await load(); setHireMsg(t); }} />}
     <form className="card" onSubmit={save}>
       <h2 style={{ marginTop: 0 }}>Personal</h2>
       <div className="row">
