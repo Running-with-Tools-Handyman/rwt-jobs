@@ -363,3 +363,54 @@ def test_training_list_has_a_tab_per_group_and_trade(open_app):
     expect(app.page.get_by_role('button', name='Framing: wood')).to_be_visible()
     expect(app.page.get_by_role('button', name='Framing: steel (light-gauge and structural)')).to_be_visible()
     expect(app.page.get_by_role('button', name='Fall protection')).to_have_count(0)
+
+
+FORMER = {**EMP, 'id': '77777777-7777-4777-8777-777777777777', 'first_name': 'Pat', 'last_name': 'Gone', 'email': 'pat@example.com',
+          'status': 'terminated', 'hire_date': '2024-03-04', 'end_date': '2025-06-30', 'end_reason': 'Moved away', 'dashboard_access': 'none'}
+PROSPECT = {**EMP, 'id': '88888888-8888-4888-8888-888888888888', 'first_name': 'Lee', 'last_name': 'New', 'email': 'lee@example.com',
+            'status': 'candidate', 'hire_date': None, 'dashboard_access': 'none'}
+
+
+def test_hire_a_prospective_employee_from_the_list(open_app):
+    # Catches: no quick way to turn a prospective employee into an employee.
+    app = open_app(**HR_OWNER, tables={**DATA, 'employees': [EMP, PROSPECT]})
+    app.open('/hr')
+    app.page.on('dialog', lambda d: d.accept())
+    app.page.get_by_role('row').filter(has_text='Lee New').get_by_role('button', name='Hire').click()
+    wait_for_call(app, 'update:employees')
+    assert app.backend.sent['update:employees']['status'] == 'active'
+
+
+def test_hire_from_the_employee_file(open_app):
+    app = open_app(**HR_OWNER, tables={**DATA, 'employees': [PROSPECT]})
+    app.open('/hr/employee/' + PROSPECT['id'])
+    app.page.get_by_label('Start date').fill('2026-12-21')
+    app.page.get_by_role('button', name='Hire as employee').click()
+    wait_for_call(app, 'update:employees')
+    sent = app.backend.sent['update:employees']
+    assert sent['status'] == 'active' and sent['hire_date'] == '2026-12-21'
+    assert 'insert:employee_documents' not in app.backend.calls
+
+
+def test_previous_employees_dropdown_opens_their_file(open_app):
+    app = open_app(**HR_OWNER, tables={**DATA, 'employees': [EMP, FORMER]})
+    app.open('/hr')
+    expect(app.page.get_by_role('row').filter(has_text='Pat Gone')).to_have_count(0)
+    app.page.get_by_label('Previous employees').select_option(FORMER['id'])
+    expect(app.page).to_have_url(re.compile(FORMER['id']))
+
+
+def test_rehire_keeps_a_record_of_earlier_employment(open_app):
+    # Catches: rehiring wiping out the old hire date, last day and reason without a record.
+    app = open_app(**HR_OWNER, tables={**DATA, 'employees': [FORMER]})
+    app.open('/hr/employee/' + FORMER['id'])
+    expect(app.page.get_by_text('Rehire Pat Gone')).to_be_visible()
+    app.page.get_by_label('Start date').fill('2027-01-04')
+    app.page.get_by_role('button', name='Make active employee again').click()
+    wait_for_call(app, 'update:employees')
+    doc = app.backend.sent['insert:employee_documents']
+    assert doc['kind'] == 'prior_employment' and doc['employee_id'] == FORMER['id']
+    assert '2024' in doc['title'] and '2025' in doc['title'] and 'Moved away' in doc['notes']
+    sent = app.backend.sent['update:employees']
+    assert sent['status'] == 'active' and sent['hire_date'] == '2027-01-04' and sent['end_date'] is None
+    assert app.backend.calls.index('insert:employee_documents') < app.backend.calls.index('update:employees')
