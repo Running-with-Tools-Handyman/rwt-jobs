@@ -351,8 +351,14 @@ function ReviewQueue() {
 }
 
 // ---------------- New request (phone calls etc.) ----------------
+export const COMMERCIAL_TYPES = ['Office', 'Retail', 'Mixed-use', 'Restaurant / food service', 'Industrial / warehouse',
+  'Multi-family / apartments', 'Medical / dental', 'Hotel / hospitality', 'Church / nonprofit', 'School / daycare', 'Other'];
+export const propertyLabel = (req) => req.property_kind === 'commercial'
+  ? ['Commercial', req.commercial_type, req.business_name].filter(Boolean).join(' · ')
+  : req.property_kind === 'homeowner' ? 'Homeowner' : null;
+
 export function NewRequest() {
-  const [f, setF] = useState({ name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: 'phone' });
+  const [f, setF] = useState({ property_kind: 'homeowner', commercial_type: '', business_name: '', name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: 'phone' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -365,6 +371,8 @@ export function NewRequest() {
       const prop = await q(sb.from('properties').insert({ customer_id: cust.id, address: f.address, town: f.town || null, state: f.state || null, zip: f.zip || null, lat: f.lat, lng: f.lng, place_id: f.place_id }).select('id').single());
       const r = await q(sb.from('requests').insert({
         customer_id: cust.id, property_id: prop.id, description: f.description, urgency: f.urgency, source: f.source,
+        property_kind: f.property_kind, commercial_type: f.property_kind === 'commercial' ? f.commercial_type : null,
+        business_name: f.property_kind === 'commercial' ? (f.business_name.trim() || null) : null,
         work_types: f.work_types.split(',').map((s) => s.trim()).filter(Boolean),
       }).select('id').single());
       await logActivity(r.id, 'Request created by office', f.source);
@@ -375,7 +383,22 @@ export function NewRequest() {
     <Page>
       <h1>New request</h1>
       <form onSubmit={save} className="card">
-        <NameFields required who="Homeowner " value={f.name} onChange={(v) => setF((x) => ({ ...x, name: v }))} />
+        <label id="kind-label">Property</label>
+        <div className="chips" role="group" aria-labelledby="kind-label">
+          {[['homeowner', 'Homeowner'], ['commercial', 'Commercial property']].map(([k, t]) => (
+            <button type="button" key={k} className={'chip' + (f.property_kind === k ? ' on' : '')} aria-pressed={f.property_kind === k}
+              onClick={() => setF((x) => ({ ...x, property_kind: k }))}>{t}</button>))}
+        </div>
+        {f.property_kind === 'commercial' && <>
+          <label htmlFor="commercial-type">Type of commercial property</label>
+          <select id="commercial-type" required value={f.commercial_type} onChange={set('commercial_type')}>
+            <option value="" disabled>Pick one…</option>
+            {COMMERCIAL_TYPES.map((t) => <option key={t}>{t}</option>)}
+          </select>
+          <label htmlFor="business-name">Business name</label>
+          <input id="business-name" value={f.business_name} onChange={set('business_name')} placeholder="Main St Dental" />
+        </>}
+        <NameFields required who={f.property_kind === 'commercial' ? 'Contact ' : 'Homeowner '} value={f.name} onChange={(v) => setF((x) => ({ ...x, name: v }))} />
         <div className="row"><div><label>Phone</label><input required value={f.phone} onChange={set('phone')} /></div>
           <div><label>Email</label><input type="email" value={f.email} onChange={set('email')} /></div></div>
         <AddressBlock required label="Street address" value={f}
@@ -430,7 +453,7 @@ export function RequestDetail({ id }) {
   return (
     <Page>
       <div className="spread" style={{ marginTop: 6 }}>
-        <h1>#{req.number} · {c.name}{req.source === 'tenant report' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Tenant report</span> : null}</h1>
+        <h1>#{req.number} · {c.name}{req.source === 'tenant report' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Tenant report</span> : null}{req.property_kind === 'commercial' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Commercial</span> : null}</h1>
         <select value={req.status} onChange={(e) => setStatus(e.target.value)} style={{ width: 'auto' }}>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       </div>
@@ -440,6 +463,7 @@ export function RequestDetail({ id }) {
           <div><label>Email</label>{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : '—'}</div>
           <div><label>Address</label><a href={mapHref(`${p.address}, ${p.town || ''}`)} target="_blank" rel="noreferrer">{p.address}{p.town ? ', ' + p.town : ''}{p.state ? ', ' + p.state : ''}</a> <span className="small muted">{p.zip || ''} {p.own_rent || ''}{p.place_id || p.records?.status === 'found' ? ' · ✓ verified' : ''}</span></div>
           <div><label>Prefers</label>{c.contact_method || '—'}</div>
+          <div><label>Property</label>{propertyLabel(req) || '—'}</div>
           <div><label>Type of work</label>{(req.work_types || []).join(', ') || '—'}</div>
           <div><label>Urgency</label>{/emergency/i.test(req.urgency || '') ? <span className="badge urgent">{req.urgency}</span> : req.urgency || '—'}</div>
         </div>
