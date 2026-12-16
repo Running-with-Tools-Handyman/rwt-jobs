@@ -193,7 +193,7 @@ def test_owner_sees_training_catalog_groups_and_scores(open_app):
     app.page.get_by_role('button', name='Test scores (1)').click()
     expect(app.page.get_by_role('row').filter(has_text='Sam Tester').get_by_text('60% fail')).to_be_visible()
     app.page.get_by_role('button', name='Training list (1)').click()
-    expect(app.page.get_by_role('heading', name='Lifts and equipment')).to_be_visible()
+    expect(app.page.get_by_role('tab', name='Lifts and equipment (1)')).to_have_attribute('aria-selected', 'true')
     app.page.get_by_role('button', name='Scissor lifts').click()
     expect(app.page.get_by_text('Guardrails are your fall protection.')).to_be_visible()
 
@@ -320,3 +320,22 @@ def test_bulk_assign_skips_trainings_someone_already_has(open_app):
     box.get_by_label('All trainings').check()
     expect(box.get_by_role('button', name='Assign 1 training to 1 employee')).to_be_disabled()
     expect(box.get_by_text('1 already assigned or up to date')).to_be_visible()
+
+
+def test_training_list_has_a_tab_per_group_and_trade(open_app):
+    # Catches: everyone/equipment/trade trainings piled on one long page instead of separate tabs.
+    def t(i, title, cat):
+        return {**TRAINING, 'id': f'77777777-7777-4777-8777-77777777777{i}', 'title': title, 'category': cat, 'sort': i, 'links': []}
+    trainings = [t(1, 'Fall protection', 'core'), t(2, 'Scissor lifts', 'equipment'), t(3, 'Electrical trade work', 'trade'),
+                 t(4, 'Plumbing', 'trade'), t(5, 'Framing: wood', 'trade'), t(6, 'Framing: steel (light-gauge and structural)', 'trade')]
+    app = open_app(**HR_OWNER, tables={**DATA, 'safety_trainings': trainings})
+    app.open('/hr/safety')
+    app.page.get_by_role('button', name='Training list (6)').click()
+    tabs = app.page.get_by_role('tablist', name='Training groups').get_by_role('tab')
+    expect(tabs).to_have_text(['Everyone (1)', 'Lifts and equipment (1)', 'Electrical (1)', 'Plumbing (1)', 'Framing (2)'])
+    expect(app.page.get_by_role('button', name='Fall protection')).to_be_visible()
+    expect(app.page.get_by_role('button', name='Plumbing', exact=True)).to_have_count(0)
+    app.page.get_by_role('tab', name='Framing (2)').click()
+    expect(app.page.get_by_role('button', name='Framing: wood')).to_be_visible()
+    expect(app.page.get_by_role('button', name='Framing: steel (light-gauge and structural)')).to_be_visible()
+    expect(app.page.get_by_role('button', name='Fall protection')).to_have_count(0)

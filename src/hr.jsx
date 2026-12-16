@@ -613,6 +613,10 @@ function Handbook() {
 }
 
 // ---------------- Safety trainings ----------------
+// Tabs on the training list: "Everyone", "Lifts and equipment", then one tab per trade, named by the
+// first word of the training's title (Electrical, Plumbing, Welding, Painting, Drywall, Flooring, Framing…).
+const tabOf = (t) => ((t.category || 'core') === 'trade' ? (t.title.split(/[\s:,]/)[0] || 'Other') : (t.category || 'core'));
+const TAB_LABEL = { core: 'Everyone', equipment: 'Lifts and equipment' };
 export const CATEGORY = { core: 'Construction safety (everyone)', equipment: 'Lifts and equipment', trade: 'Trade trainings' };
 
 // Lesson text: lines starting with "- " become bullet points.
@@ -696,6 +700,7 @@ function Safety() {
   const [open, setOpen] = useState(null);
   const [view, setView] = useState('attention');
   const [bulk, setBulk] = useState(false);
+  const [tab, setTab] = useState('core');
   const load = async () => {
     const [list, recs, emps, qs, attempts] = await Promise.all([
       q(sb.from('safety_trainings').select('*').order('sort')),
@@ -766,10 +771,16 @@ function Safety() {
       </form>)}
     {view === 'list' ? (<>
       <div className="card soft"><strong>Starter content: needs your review.</strong> Lessons and tests are written from OSHA's construction rules (29 CFR 1926) and link only to official OSHA and EPA pages and Department of Labor videos. They don't replace hands-on training by a competent person: trainings marked "hands-on" stay open until you sign them off.</div>
-      {Object.entries(CATEGORY).map(([cat, label]) => {
-        const list = data.list.filter((t) => (t.category || 'core') === cat);
-        if (!list.length) return null;
-        return (<section key={cat}><h2>{label}</h2>{list.map((t) => (
+      {(() => {
+        const tabs = [...new Set(['core', 'equipment', ...data.list.map(tabOf)])].filter((k) => data.list.some((t) => tabOf(t) === k));
+        const cur = tabs.includes(tab) ? tab : tabs[0];
+        const list = data.list.filter((t) => tabOf(t) === cur);
+        return (<section>
+          <div className="tabs" role="tablist" aria-label="Training groups">
+            {tabs.map((k) => { const n = data.list.filter((t) => tabOf(t) === k && t.active).length; return (
+              <button key={k} type="button" role="tab" aria-selected={k === cur} className={'btn sm' + (k === cur ? '' : ' alt')} onClick={() => { setTab(k); setOpen(null); }}>{TAB_LABEL[k] || k} ({n})</button>); })}
+          </div>
+          {list.map((t) => (
           <div key={t.id} className="card" style={{ opacity: t.active ? 1 : 0.5 }}>
             <div className="spread"><button type="button" className="link" style={{ fontWeight: 700, textAlign: 'left' }} onClick={() => setOpen(open === t.id ? null : t.id)} aria-expanded={open === t.id}>{t.title}</button>
               <span className="small"><button className="link" onClick={() => assignAll(t)}>Assign to everyone</button> · <button className="link" onClick={() => setEdit({ ...t, linksText: undefined })}>Edit</button></span></div>
@@ -778,7 +789,7 @@ function Safety() {
             <div className="small" style={{ marginTop: 6 }}>{t.renew_months ? `Every ${t.renew_months} months` : 'Once'} · {t.required_for_all ? 'Everyone' : 'Only those who need it'} · {nQ(t)} test questions{t.hands_on ? ' · hands-on sign-off' : ''} · {count(t)} of {data.emps.length} current</div>
             {open === t.id && <div style={{ marginTop: 12 }}><Lesson text={t.lesson} /><Links links={t.links} /><Questions training={t} onChange={load} /></div>}
           </div>))}</section>);
-      })}
+      })()}
     </>) : view === 'scores' ? (
       data.attempts.length ? (
         <table><thead><tr><th>Employee</th><th>Training</th><th>Score</th><th className="hide-sm">Taken</th></tr></thead>
