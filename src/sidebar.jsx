@@ -28,6 +28,7 @@ const PATHS = {
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z',
   out: 'M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l4-4-4-4M14 12H4',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
+  bug: 'M8 9a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM12 9v9M9 5.5 7.5 4M15 5.5 16.5 4M8 11H4.5M19.5 11H16M8 15.5H5M19 15.5h-3',
 };
 const Icon = ({ name }) => (
   <svg className="sbi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PATHS[name]} /></svg>
@@ -217,6 +218,7 @@ export function Sidebar({ open = false, onClose = () => {} }) {
           {menu && (
             <div className="sbmenu" role="menu">
               <a href="#/me" role="menuitem"><Icon name="hr" />My trainings & handbook</a>
+              <a href="#/bugs" role="menuitem"><Icon name="bug" />Bug reports</a>
               <a href={SITE_URL} role="menuitem"><Icon name="globe" />Go to the website</a>
               <button type="button" role="menuitem" onClick={() => sb.auth.signOut()}><Icon name="out" />Sign out</button>
             </div>
