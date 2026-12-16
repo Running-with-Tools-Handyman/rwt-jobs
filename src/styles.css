@@ -589,3 +589,9 @@ table.hours input, table.payrun input { padding: 4px 6px; font-size: .9rem; }
 .mkbiz, .mkbody { white-space: pre-wrap; font: inherit; font-size: .9rem; background: #fff; border: 1px solid var(--line); padding: 10px; margin: 8px 0 0; max-height: 220px; overflow: auto; }
 .chips a.chip { text-decoration: none; color: inherit; font-size: .88rem; }
 .timeclock .btn.big { display: block; width: 100%; font-size: 1.3rem; padding: 18px; margin: 12px 0 8px; }
+
+/* Field app: My jobs on the employee page (src/field.jsx) */
+.fieldjob .fieldaddr { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+.fieldjob .btn.big { display: block; width: 100%; font-size: 1.3rem; padding: 18px; margin: 8px 0 0; }
+.fieldjob .omw .chips { margin: 10px 0 6px; }
+.fieldjob .omw .chip { min-width: 64px; text-align: center; padding: 12px 10px; }
