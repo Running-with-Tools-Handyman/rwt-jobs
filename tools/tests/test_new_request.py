@@ -99,3 +99,28 @@ def test_job_shows_commercial_type(open_app):
     app = open_app(**OWNER, tables={'requests': [JOB], 'settings': [{'id': 1, 'business_name': 'RWT'}]})
     app.open(f'/request/{REQ_ID}')
     expect(app.page.get_by_text('Commercial · Retail · Main St Dental')).to_be_visible()
+
+
+def open_job(open_app, **extra):
+    app = open_app(**OWNER, tables={'requests': [{**JOB, **extra}], 'settings': [{'id': 1, 'business_name': 'RWT'}]})
+    app.open(f'/request/{REQ_ID}')
+    expect(app.page.get_by_text('Leaking sink')).to_be_visible()
+    return app.page
+
+
+def test_commercial_job_says_client_and_building(open_app):
+    # Catches: homeowner wording left on a commercial job.
+    page = open_job(open_app)
+    expect(page.get_by_role('heading', name='Main St Dental')).to_be_visible()
+    expect(page.get_by_text('Client job tracker')).to_be_visible()
+    expect(page.get_by_role('heading', name='Property profile')).to_be_visible()
+    expect(page.get_by_role('heading', name='2 · Estimate to client')).to_be_visible()
+    job_text = ' '.join(page.locator('.card, h1').all_inner_texts()).lower()     # the job, not the sidebar
+    assert 'homeowner' not in job_text
+
+
+def test_homeowner_job_keeps_homeowner_words(open_app):
+    page = open_job(open_app, property_kind='homeowner', commercial_type=None, business_name=None)
+    expect(page.get_by_text('Homeowner job tracker')).to_be_visible()
+    expect(page.get_by_role('heading', name='Home profile')).to_be_visible()
+    expect(page.get_by_role('heading', name='2 · Estimate to homeowner')).to_be_visible()
