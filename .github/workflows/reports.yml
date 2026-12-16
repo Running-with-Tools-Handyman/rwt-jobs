@@ -53,3 +53,24 @@ jobs:
       - run: tools/reports/install_fonts.sh
       - name: Builder tests
         run: python -m pytest tools/reports/tests -q -p no:cacheprovider
+  # TEMPORARY, removed in the next commit: from a real GitHub runner, checks that the deployed
+  # function refuses everything that is not the build job on main, this job's own genuine token included.
+  live-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tools/reports/requirements.txt
+      - run: pip install --quiet -r tools/reports/requirements.txt
+      - name: Ask the live function, expect to be refused
+        run: python tools/reports/tests/live_refusals.py
+        env:
+          REPORTS_FN_URL: https://egjkkbgirefvpqealihs.supabase.co/functions/v1/reports
