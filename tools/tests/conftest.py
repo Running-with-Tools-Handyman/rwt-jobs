@@ -115,7 +115,13 @@ class Backend:
             body = req.post_data_json
             row = {'id': 'new-row-id', 'token': 'new-link-token', **(body[0] if isinstance(body, list) else body or {})}
             self.calls.append('insert:' + path[len('/rest/v1/'):])
+            self.sent['insert:' + path[len('/rest/v1/'):]] = body
             return send(row if 'vnd.pgrst.object' in (req.headers.get('accept') or '') else [row], 201)
+        if path.startswith('/rest/v1/') and req.method in ('PATCH', 'DELETE'):   # an update or delete: note it
+            name = ('update:' if req.method == 'PATCH' else 'delete:') + path[len('/rest/v1/'):]
+            self.calls.append(name)
+            self.sent[name] = req.post_data_json if req.method == 'PATCH' else req.url.split('?', 1)[-1]
+            return send([])
         if path.startswith('/rest/v1/'):
             rows = self.tables.get(path[len('/rest/v1/'):], [])
             if rows and req.method == 'GET':

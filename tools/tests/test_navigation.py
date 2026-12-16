@@ -40,6 +40,7 @@ SCREENS = [
     ('office HR employees', '/hr', {'signed_in': True, 'admin': True, 'hr': True}),
     ('office HR employee file', '/hr/employee/new', {'signed_in': True, 'admin': True, 'hr': True}),
     ('office HR handbook', '/hr/handbook', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('office HR payroll', '/hr/payroll', {'signed_in': True, 'admin': True, 'hr': True}),
     ('office HR safety', '/hr/safety', {'signed_in': True, 'admin': True, 'hr': True}),
     ('office HR, no HR access', '/hr', {'signed_in': True, 'admin': True}),
     ('employee home', '/', {'signed_in': True, 'rpcs': {'my_hr': {'employee': {'first_name': 'Sam', 'last_name': 'T'}, 'handbook': [], 'trainings': []}}}),
