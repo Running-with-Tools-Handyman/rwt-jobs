@@ -9,6 +9,7 @@ import { SignBlock, SignedLine } from './signature.jsx';
 import { Page, q } from './owner.jsx';
 import { Payroll, PayStubs, MyPayStubs } from './payroll.jsx';
 import { FieldDay } from './field.jsx';
+import { MyVehicles, EmployeeVehicles } from './assets.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const addMonths = (d, m) => { const x = new Date(d + 'T12:00:00'); x.setMonth(x.getMonth() + Number(m)); return x.toISOString().slice(0, 10); };
@@ -347,6 +348,7 @@ function EmployeeFile({ id }) {
       <AccessCard emp={f} id={id} reload={load} />
       <Papers emp={{ ...f, id }} />
       <EmployeeTrainings emp={{ ...f, id }} />
+      <EmployeeVehicles employeeId={id} />
     </>}
   </>);
 }
@@ -1030,6 +1032,7 @@ export function MyHR({ data, reload, office = false }) {
     {err && <div className="err">{err}</div>}
     <FieldDay />
     <MyPayStubs />
+    <MyVehicles />
     <div className="card" id="my-trainings">
       <h2 style={{ marginTop: 0 }}>My safety trainings</h2>
       {!data.trainings.length ? <p className="small muted" style={{ margin: 0 }}>Nothing assigned to you yet.</p> : (<>

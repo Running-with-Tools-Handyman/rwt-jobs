@@ -6,8 +6,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, fmt$, fmtDate, fmtDateTime, round2, totalsFor, telHref, smsHref, mapHref, STATUS_LABEL, link } from './lib.js';
 import { Page, q } from './owner.jsx';
+import { ProjectEquipment, useJobAssets } from './assets.jsx';
+import { jobAssetCosts } from './assets_calc.js';
 
-const TABS = [['overview', 'Overview'], ['materials', 'Materials'], ['changes', 'Change orders'], ['reports', 'Daily reports'], ['photos', 'Photos'], ['receipts', 'Receipts']];
+const TABS = [['overview', 'Overview'], ['materials', 'Materials'], ['changes', 'Change orders'], ['reports', 'Daily reports'], ['photos', 'Photos'], ['receipts', 'Receipts'], ['equipment', 'Equipment']];
 const MAT_STATUS = [['needed', 'Need to get'], ['ordered', 'Ordered'], ['on_site', 'On site'], ['installed', 'Installed'], ['returned', 'Returned']];
 const RECEIPT_CATS = ['materials', 'tools', 'equipment rental', 'permit', 'dump fees', 'fuel', 'other'];
 const CO_HOW = ['text', 'phone call', 'in person', 'email', 'signed paper'];
@@ -32,7 +34,8 @@ export function contractFor(req) {
   return { amount: null, from: '' };
 }
 
-export function money(req) {
+// ja: equipment checkouts and mileage for the job (from useJobAssets), when loaded.
+export function money(req, ja) {
   const c = contractFor(req);
   const crew = req.project_crew || [];
   const cos = req.change_orders || [];
@@ -50,9 +53,10 @@ export function money(req) {
   const invoiced = round2(invs.reduce((a, v) => a + totalsFor(v.invoice_items || [], v.tax_rate_pct).total, 0));
   const collected = round2((req.invoices || []).filter((v) => v.status !== 'void').reduce((a, v) => a + (v.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0), 0));
   const contract = c.amount == null ? null : round2(c.amount + approvedCO);
-  const spent = round2(labor + subs + receipts);
-  const expectedCost = round2(labor + subs + Math.max(receipts, planned));
-  return { ...c, base: c.amount, approvedCO, pendingCO, contract, hours: round2(hours), labor: round2(labor), subs, receipts, planned, spent, expectedCost,
+  const gear = ja ? jobAssetCosts(ja.checkouts, ja.mileage) : { equipment: 0, mileage: 0, total: 0, miles: 0, days: 0 };
+  const spent = round2(labor + subs + receipts + gear.total);
+  const expectedCost = round2(labor + subs + Math.max(receipts, planned) + gear.total);
+  return { ...c, gear, base: c.amount, approvedCO, pendingCO, contract, hours: round2(hours), labor: round2(labor), subs, receipts, planned, spent, expectedCost,
     profit: contract == null ? null : round2(contract - expectedCost), invoiced, collected, leftToBill: contract == null ? null : round2(contract - invoiced) };
 }
 
@@ -60,6 +64,7 @@ export function ProjectDashboard({ id, tab: tab0 }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState(TABS.some((t) => t[0] === tab0) ? tab0 : 'overview');
+  const [ja, reloadJa] = useJobAssets(id);
   const load = async () => {
     try {
       const [req, subs, people] = await Promise.all([
@@ -94,10 +99,10 @@ export function ProjectDashboard({ id, tab: tab0 }) {
   if (!d) return <Page>Loading…</Page>;
   const { req } = d;
   const c = req.customers || {}, p = req.properties || {};
-  const m = money(req);
+  const m = money(req, ja);
   const who = req.property_kind === 'commercial' && req.business_name ? req.business_name : c.name;
   const nextJob = req.jobs.find((j) => ['scheduled', 'in_progress'].includes(j.status));
-  const counts = { materials: req.project_materials.length, changes: req.change_orders.length, reports: req.daily_reports.length, photos: req.project_photos.length, receipts: req.project_receipts.length };
+  const counts = { materials: req.project_materials.length, changes: req.change_orders.length, reports: req.daily_reports.length, photos: req.project_photos.length, receipts: req.project_receipts.length, equipment: ja.checkouts.filter((x) => !x.returned_on).length };
   const startJob = async () => {
     if (nextJob) await sb.from('jobs').update({ status: 'in_progress' }).eq('id', nextJob.id);
     await sb.from('requests').update({ status: 'in_progress' }).eq('id', req.id);
@@ -146,6 +151,7 @@ export function ProjectDashboard({ id, tab: tab0 }) {
       {tab === 'reports' && <DailyReports req={req} reload={load} />}
       {tab === 'photos' && <PhotosCard req={req} reload={load} />}
       {tab === 'receipts' && <ReceiptsCard req={req} reload={load} />}
+      {tab === 'equipment' && <ProjectEquipment req={req} ja={ja} reload={reloadJa} people={d.people} />}
     </Page>
   );
 }
@@ -298,8 +304,9 @@ function FinancialsCard({ req, m }) {
         <Row k="Labor" v={$(m.labor)} note={`${m.hours} hrs from daily reports`} />
         <Row k="Subs" v={$(m.subs)} />
         <Row k="Materials and other receipts" v={$(m.receipts)} note={m.planned ? `Materials list adds up to ${fmt$(m.planned)}` : ''} />
+        {m.gear.total ? <Row k="Equipment and mileage" v={$(m.gear.total)} note={`${m.gear.days} equipment day${m.gear.days === 1 ? '' : 's'}, ${m.gear.miles} miles`} /> : null}
         <Row k="Spent so far" v={$(m.spent)} strong />
-        <Row k="Expected profit" v={m.profit == null ? '—' : `${fmt$(m.profit)}${margin != null ? ` (${margin}%)` : ''}`} strong note="Contract minus labor, subs, and receipts or the materials list, whichever is more" />
+        <Row k="Expected profit" v={m.profit == null ? '—' : `${fmt$(m.profit)}${margin != null ? ` (${margin}%)` : ''}`} strong note={`Contract minus labor, subs${m.gear.total ? ', equipment and mileage' : ''}, and receipts or the materials list, whichever is more`} />
         <tr className="gap"><td colSpan="2" /></tr>
         <Row k="Invoiced" v={$(m.invoiced)} />
         <Row k="Collected" v={$(m.collected)} />

@@ -9,6 +9,7 @@ import { q } from './owner.jsx';
 import {
   PERIODS, SCHEDULE_LABEL, money, hrs, computeStub, splitOvertime, periodFor, daysBetween, quarterOf, toCsv, taxYear,
 } from './payroll_calc.js';
+import { mileageForPay } from './assets_calc.js';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -389,12 +390,27 @@ export function TimeClock({ data, reload, jobs } = {}) {
 }
 
 // ---------------- pay runs ----------------
-async function buildStubs(run, emps, runs, stubs, settings) {
+// Approved mileage in employees' own vehicles (Assets > Mileage) not paid back yet, up to the end of the period.
+// Empty if the assets setup hasn't been run.
+async function pendingMileage(end) {
+  const { data, error } = await sb.from('mileage_logs').select('id, employee_id, amount, trip_date, status, pay_stub_id, asset_id')
+    .eq('status', 'approved').is('pay_stub_id', null).is('asset_id', null).lte('trip_date', end);
+  return error ? [] : data || [];
+}
+// Mark that mileage as paid on these stubs, so the next pay run doesn't pay it again.
+async function linkMileage(logs, made, end) {
+  for (const s of made || []) {
+    const ids = mileageForPay(logs, s.employee_id, end).rows.map((m) => m.id);
+    if (ids.length) await sb.from('mileage_logs').update({ pay_stub_id: s.id }).in('id', ids);
+  }
+}
+
+async function buildStubs(run, emps, runs, stubs, settings, mileage = []) {
   const entries = await q(sb.from('time_entries').select('employee_id, work_date, hours').gte('work_date', run.period_start).lte('work_date', run.period_end));
   const ytd = ytdBefore(stubs, runs, run.pay_date, run.id);
   return emps.filter(onPayroll).map((e) => {
     const split = splitOvertime(entries.filter((t) => t.employee_id === e.id), settings.workweek_starts ?? 1, e.overtime_exempt);
-    const input = { regular_hours: split.regular, overtime_hours: split.overtime };
+    const input = { regular_hours: split.regular, overtime_hours: split.overtime, reimbursement: mileageForPay(mileage, e.id, run.period_end).amount };
     return { pay_run_id: run.id, employee_id: e.id, employee_name: nameOf(e), ...computeStub(e, input, ytd[e.id], run.pay_date, settings) };
   });
 }
@@ -412,8 +428,9 @@ function Runs({ data, reload }) {
     setBusy(true); setErr('');
     try {
       const run = await q(sb.from('pay_runs').insert({ period_start: f.period_start, period_end: f.period_end, pay_date: f.pay_date }).select().single());
-      const rows = await buildStubs(run, emps, runs, stubs, settings);
-      if (rows.length) await q(sb.from('pay_stubs').insert(rows));
+      const mileage = await pendingMileage(run.period_end);
+      const rows = await buildStubs(run, emps, runs, stubs, settings, mileage);
+      if (rows.length) await linkMileage(mileage, await q(sb.from('pay_stubs').insert(rows).select()), run.period_end);
       window.location.hash = `#/hr/payroll/${run.id}`;
     } catch (e) { setErr(e.message); setBusy(false); }
   };
@@ -466,17 +483,20 @@ function PayRun({ id, data, reload }) {
   };
   const act = async (fn, done) => { setBusy(true); setErr(''); setMsg(''); try { await fn(); setMsg(done); setDirty(false); await reload(); } catch (e) { setErr(e.message); } setBusy(false); };
   const recalc = () => act(async () => {
-    const fresh = await buildStubs(run, emps, runs, stubs, settings);
+    const mileage = await pendingMileage(run.period_end);
+    const fresh = await buildStubs(run, emps, runs, stubs, settings, mileage);
     for (const s of rows) {
       const f = fresh.find((x) => x.employee_id === s.employee_id); if (!f) continue;
       const e = emp(s.employee_id);
-      const keep = { pto_hours: s.pto_hours, bonus: s.bonus, reimbursement: s.reimbursement, other_deduction: s.other_deduction };
+      const newMiles = mileageForPay(mileage, s.employee_id, run.period_end).amount; // approved since this run was started
+      const keep = { pto_hours: s.pto_hours, bonus: s.bonus, reimbursement: Math.round((Number(s.reimbursement || 0) + newMiles) * 100) / 100, other_deduction: s.other_deduction };
       const calc = computeStub(e, { ...keep, regular_hours: f.regular_hours, overtime_hours: f.overtime_hours }, ytd[s.employee_id], run.pay_date, settings);
       await q(sb.from('pay_stubs').update({ ...calc, other_deduction_note: s.other_deduction_note || null }).eq('id', s.id));
     }
+    await linkMileage(mileage, rows, run.period_end);
     const missing = fresh.filter((f) => !rows.some((s) => s.employee_id === f.employee_id));
-    if (missing.length) await q(sb.from('pay_stubs').insert(missing));
-  }, 'Hours pulled again from the timesheet.');
+    if (missing.length) await linkMileage(mileage, await q(sb.from('pay_stubs').insert(missing).select()), run.period_end);
+  }, 'Hours and approved mileage pulled again.');
   const totals = Object.fromEntries(['gross', 'fed_withholding', 'social_security', 'medicare', 'state_withholding', 'other_deduction', 'reimbursement', 'net_pay', 'employer_ss', 'employer_medicare', 'futa', 'suta'].map((k) => [k, sum(rows, k)]));
   const employerCost = totals.gross + totals.reimbursement + totals.employer_ss + totals.employer_medicare + totals.futa + totals.suta;
   const csv = () => download(`payroll-${run.pay_date}.csv`, toCsv([
@@ -515,7 +535,7 @@ function PayRun({ id, data, reload }) {
               <td><strong>{money(totals.gross)}</strong></td><td>{money(totals.fed_withholding)}</td><td>{money(totals.social_security)}</td><td>{money(totals.medicare)}</td><td>{money(totals.state_withholding)}</td><td><strong>{money(totals.net_pay)}</strong></td>{!draft && <td />}</tr>
           </tbody></table>
       </div>)}
-    <p className="small muted">Withholding is an estimate from each person's W-4 and state form (set them under Tax setup). Your share on top of their pay: Social Security {money(totals.employer_ss)}, Medicare {money(totals.employer_medicare)}, FUTA {money(totals.futa)}, state unemployment {money(totals.suta)}.</p>
+    <p className="small muted">Withholding is an estimate from each person's W-4 and state form (set them under Tax setup). Your share on top of their pay: Social Security {money(totals.employer_ss)}, Medicare {money(totals.employer_medicare)}, FUTA {money(totals.futa)}, state unemployment {money(totals.suta)}. Reimburse $ includes approved mileage from <a href="#/assets/mileage">Assets &gt; Mileage</a> (not taxed).</p>
     <div className="btns noprint">
       {draft && <button className="btn" disabled={busy || !dirty} onClick={() => act(saveRows, 'Saved.')}>Save changes</button>}
       {draft && <button className="btn alt" disabled={busy} onClick={recalc}>Pull hours again</button>}

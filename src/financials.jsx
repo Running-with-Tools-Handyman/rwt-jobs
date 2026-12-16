@@ -16,7 +16,7 @@ function useFinancialData() {
     let alive = true;
     (async () => {
       try {
-        const [requests, runs, hr] = await Promise.all([
+        const [requests, runs, hr, assets] = await Promise.all([
           q(sb.from('requests').select(`id, number, status, created_at, contract_amount,
             estimates(id, number, status, sent_at, signed_at, created_at, tax_rate_pct, estimate_items(qty, unit_price, taxable)),
             invoices(id, status, kind, sent_at, created_at, due_date, tax_rate_pct, invoice_items(qty, unit_price, taxable), payments(amount, paid_at)),
@@ -31,8 +31,14 @@ function useFinancialData() {
           sb.from('pay_runs').select('id, pay_date, status, pay_stubs(gross, employer_ss, employer_medicare, futa, suta)').neq('status', 'draft').limit(2000)
             .then(({ data, error }) => (error ? [] : data || [])),
           sb.rpc('is_hr_admin').then(({ data, error }) => !error && !!data),
+          // Equipment and vehicles (Assets tab). If that setup hasn't been run, the lines are left out.
+          Promise.all([
+            sb.from('assets').select('id, purchased_on, purchase_cost, salvage_value, useful_life_years, sold_on, sold_amount').limit(5000),
+            sb.from('asset_service').select('done_on, cost').limit(10000),
+            sb.from('mileage_logs').select('trip_date, amount, status').eq('status', 'approved').limit(20000),
+          ]).then(([a, s, m]) => (a.error ? null : { assets: a.data || [], service: s.data || [], mileage: m.data || [] })),
         ]);
-        if (alive) setD({ requests: requests || [], runs, hr });
+        if (alive) setD({ requests: requests || [], runs, hr, assets });
       } catch (e) { if (alive) setD({ error: e.message }); }
     })();
     return () => { alive = false; };
@@ -48,10 +54,10 @@ export function Financials() {
     const want = `#/financials?view=${view}`;
     if (window.location.hash !== want) window.history.replaceState(null, '', want);
   }, [view]);
-  const table = useMemo(() => (d.requests ? buildTable(view, d.requests, d.runs) : null), [d, view]);
+  const table = useMemo(() => (d.requests ? buildTable(view, d.requests, d.runs, new Date(), d.assets) : null), [d, view]);
 
   const download = () => {
-    const blob = new Blob([toCsv(view, table)], { type: 'text/csv' });
+    const blob = new Blob([toCsv(view, table, !!d.assets)], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `rwt-financials-${view}-${new Date().toLocaleDateString('en-CA')}.csv`;
@@ -62,7 +68,7 @@ export function Financials() {
   const now = table?.cols[0];
   const tileLabel = { weekly: 'this week', monthly: 'this month', quarterly: 'this quarter', ytd: 'this year' }[view];
   const short = (n) => fmtCell({ kind: '$' }, n).replace('.00', '');
-  const rows = table ? ROWS.filter((r) => !r.hideZero || [...table.cols, ...(table.total ? [table.total] : [])].some((c) => c.v[r.k])) : [];
+  const rows = table ? ROWS.filter((r) => !(r.assets && !d.assets)).filter((r) => !r.hideZero || [...table.cols, ...(table.total ? [table.total] : [])].some((c) => c.v[r.k])) : [];
   const ncol = table ? table.cols.length + 2 : 0;
 
   return (
