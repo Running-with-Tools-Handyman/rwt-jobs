@@ -603,3 +603,4 @@ table.hours input, table.payrun input { padding: 4px 6px; font-size: .9rem; }
 .mktally { margin: 0 0 10px; }
 .mkbiz, .mkbody { white-space: pre-wrap; font: inherit; font-size: .9rem; background: #fff; border: 1px solid var(--line); padding: 10px; margin: 8px 0 0; max-height: 220px; overflow: auto; }
 .chips a.chip { text-decoration: none; color: inherit; font-size: .88rem; }
+.timeclock .btn.big { display: block; width: 100%; font-size: 1.3rem; padding: 18px; margin: 12px 0 8px; }
