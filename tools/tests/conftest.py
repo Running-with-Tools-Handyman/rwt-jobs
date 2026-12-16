@@ -65,6 +65,7 @@ class Backend:
         self.hr = False         # answer to rpc is_hr_admin (None = the HR setup has not been run on the database)
         self.rpcs = {}          # answers for other database functions, e.g. {'my_hr': {...}}
         self.calls = []         # names of database functions the page called, in order
+        self.sent = {}          # what the page last sent to each database function
         self.tables = {}        # rows to answer for a table, e.g. {'employees': [...]}; anything else is empty
 
     def answer(self, route):
@@ -106,6 +107,7 @@ class Backend:
         if path.startswith('/rest/v1/rpc/'):
             name = path[len('/rest/v1/rpc/'):]
             self.calls.append(name)
+            self.sent[name] = req.post_data_json
             if name in self.rpcs:
                 return send(self.rpcs[name])
             return send({'code': 'P0001', 'details': None, 'hint': None, 'message': 'Not found'}, 400)

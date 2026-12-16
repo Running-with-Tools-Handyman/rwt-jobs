@@ -94,7 +94,7 @@ MY_TEST = {'title': 'Ladders and stairways', 'pass_pct': 80, 'questions': [
     {'id': 'q2', 'question': 'Stand on the top step?', 'choices': ['Yes', 'No']}]}
 RESULT = {'score': 50, 'correct': 1, 'total': 2, 'passed': False, 'pass_pct': 80, 'hands_on': False,
           'missed': [{'question': 'Stand on the top step?', 'right': 'No', 'explain': 'Never the top step.'}]}
-EMPLOYEE = {'signed_in': True, 'rpcs': {'my_hr': MY_HR, 'sign_handbook': '2026-12-15', 'my_test': MY_TEST, 'submit_test': RESULT}}
+EMPLOYEE = {'signed_in': True, 'rpcs': {'my_hr': MY_HR, 'sign_my_paper': '2026-12-15', 'my_test': MY_TEST, 'submit_test': RESULT}}
 
 
 def test_employee_sign_in_shows_their_trainings_and_handbook(open_app):
@@ -108,19 +108,61 @@ def test_employee_sign_in_shows_their_trainings_and_handbook(open_app):
     expect(app.page.get_by_text('Go to my portal')).to_have_count(0)
 
 
+def draw_signature(page, pad):
+    """Sign the box like a person would: press, drag, let go (mouse here; a finger sends the same pointer events)."""
+    pad.scroll_into_view_if_needed()
+    box = pad.bounding_box()
+    page.mouse.move(box['x'] + 20, box['y'] + 40)
+    page.mouse.down()
+    for i in range(1, 12):
+        page.mouse.move(box['x'] + 20 + i * 18, box['y'] + 40 + (i % 3) * 25)
+    page.mouse.up()
+
+
+def wait_for_call(app, name, tries=30):
+    for _ in range(tries):
+        if name in app.backend.calls:
+            return
+        app.page.wait_for_timeout(100)
+
+
 def test_employee_can_sign_the_handbook(open_app):
+    # Catches: the handbook signature not being drawn, or missing the printed name.
     app = open_app(**EMPLOYEE)
     app.open('/')
     app.page.get_by_role('button', name='Read the handbook').click()
     expect(app.page.get_by_text('Welcome to the crew.')).to_be_visible()
-    app.page.once('dialog', lambda d: d.accept())
-    app.page.get_by_role('button', name='I have read it: sign').click()
-    for _ in range(30):     # the call goes out a moment after the confirm box is accepted
-        if 'sign_handbook' in app.backend.calls and app.backend.calls.count('my_hr') >= 2:
+    sign = app.page.get_by_role('button', name='Sign the handbook')
+    expect(sign).to_be_disabled()                       # nothing drawn yet
+    block = app.page.locator('#my-handbook .signblock')
+    expect(block.locator('input')).to_have_value('Sam Tester')     # printed name starts filled in
+    expect(block.get_by_text('Date')).to_be_visible()
+    draw_signature(app.page, block.locator('canvas.sigpad'))
+    sign.click()
+    wait_for_call(app, 'sign_my_paper')
+    sent = app.backend.sent['sign_my_paper']
+    assert sent['p_kind'] == 'handbook_ack' and sent['p_name'] == 'Sam Tester'
+    assert sent['p_sig'].startswith('data:image/png;base64,')
+    for _ in range(30):
+        if app.backend.calls.count('my_hr') >= 2:
             break
         app.page.wait_for_timeout(100)
-    assert 'sign_handbook' in app.backend.calls
     assert app.backend.calls.count('my_hr') >= 2   # the page reloads to show the new signature
+
+
+def test_signature_pad_works_with_a_finger_on_a_phone(open_app, browser):
+    # Catches: the signature box scrolling the page instead of drawing on a touch screen.
+    app = open_app(**EMPLOYEE, width=390, height=844)
+    app.open('/')
+    app.page.get_by_role('button', name='Read the handbook').click()
+    pad = app.page.locator('#my-handbook canvas.sigpad')
+    pad.scroll_into_view_if_needed()
+    expect(pad).to_have_css('touch-action', 'none')
+    box = pad.bounding_box()
+    pts = [(box['x'] + 30 + i * 20, box['y'] + 50 + (i % 2) * 30) for i in range(10)]
+    for typ, (x, y) in [('pointerdown', pts[0])] + [('pointermove', p) for p in pts[1:]] + [('pointerup', pts[-1])]:
+        pad.dispatch_event(typ, {'pointerType': 'touch', 'pointerId': 7, 'isPrimary': True, 'clientX': x, 'clientY': y, 'bubbles': True})
+    expect(app.page.get_by_role('button', name='Sign the handbook')).to_be_enabled()
 
 
 def test_employee_reads_lesson_and_takes_test(open_app):
@@ -198,7 +240,7 @@ def test_expired_join_link_says_so(open_app):
 def test_signed_in_employee_fills_info_and_uploads_license(open_app):
     # Catches: the info form not saving, or license photos not reaching their file.
     app = open_app(signed_in=True, rpcs={'invite_info': INVITE, 'claim_invite': True, 'my_onboarding': MY_INFO,
-                                         'add_my_document': True, 'save_my_onboarding': True})
+                                         'add_my_document': True, 'save_my_onboarding': True, 'sign_my_paper': '2026-12-15'})
     app.open('/join/some-token')
     expect(app.page.get_by_role('heading', name='Your employee info')).to_be_visible()
     assert 'claim_invite' in app.backend.calls
@@ -215,8 +257,11 @@ def test_signed_in_employee_fills_info_and_uploads_license(open_app):
     form.locator('input[type=date]').first.fill('1990-05-01')
     form.locator('.card').nth(1).locator('input').nth(0).fill('Jo Tester')
     form.locator('.card').nth(1).locator('input[type=tel]').first.fill('555-0102')
-    app.page.get_by_role('button', name='Save my info').click()
+    draw_signature(app.page, form.locator('canvas.sigpad'))
+    app.page.get_by_role('button', name='Sign and save my info').click()
     expect(app.page.get_by_text('Saved. Thank you!')).to_be_visible()
+    assert app.backend.sent['sign_my_paper']['p_kind'] == 'info_cert'
+    assert app.backend.sent['sign_my_paper']['p_name'] == 'Sam Tester'
 
 
 def test_print_all_files(open_app):
@@ -228,3 +273,50 @@ def test_print_all_files(open_app):
     expect(app.page.locator('article.printfile')).to_have_count(1)
     expect(app.page.locator('article.printfile').get_by_text('Sam Tester')).to_be_visible()
     expect(app.page.get_by_role('button', name='Print')).to_be_visible()
+
+
+def test_supervisor_signs_off_hands_on_training(open_app):
+    # Catches: a hands-on training (lifts, forklifts) being marked done without a supervisor's name and signature.
+    lift = {**TRAINING, 'id': '55555555-5555-4555-8555-555555555555', 'title': 'Aerial lifts', 'hands_on': True}
+    rec = {**OVERDUE, 'training_id': lift['id'], 'best_score': 90, 'test_passed_on': '2026-12-10'}
+    app = open_app(**HR_OWNER, tables={**DATA, 'safety_trainings': [lift], 'training_records': [rec]})
+    app.open(f"/hr/employee/{EMP['id']}")
+    app.page.get_by_role('button', name='Sign off').click()
+    form = app.page.locator('form.card.soft')
+    expect(form.get_by_text('Supervisor sign-off')).to_be_visible()
+    form.get_by_role('button', name='Save').click()
+    expect(app.page.get_by_text('The supervisor prints their name and signs')).to_be_visible()
+    form.locator('.signblock input').fill('Brad Owner')
+    draw_signature(app.page, form.locator('canvas.sigpad'))
+    with app.page.expect_request(lambda r: '/rest/v1/training_records' in r.url and r.method == 'PATCH') as req:
+        form.get_by_role('button', name='Save').click()
+    body = req.value.post_data_json
+    assert body['signoff_name'] == 'Brad Owner' and body['signoff_png'].startswith('data:image/png;base64,')
+
+
+def test_owner_assigns_many_trainings_to_chosen_employees(open_app):
+    # Catches: no way to hand out several (or all) trainings to everyone or to picked employees in one go.
+    pat = {**EMP, 'id': '66666666-6666-4666-8666-666666666666', 'first_name': 'Pat', 'last_name': 'Helper'}
+    lift = {**TRAINING, 'id': '55555555-5555-4555-8555-555555555555', 'title': 'Aerial lifts', 'category': 'equipment'}
+    app = open_app(**HR_OWNER, tables={**DATA, 'employees': [EMP, pat], 'safety_trainings': [TRAINING, lift], 'training_records': [OVERDUE]})
+    app.open('/hr/safety')
+    app.page.get_by_role('button', name='Assign trainings').click()
+    box = app.page.locator('#bulk-assign')
+    box.get_by_label('All trainings').check()
+    box.get_by_text('Sam Tester').click()             # untick Sam: only Pat
+    with app.page.expect_request(lambda r: '/rest/v1/training_records' in r.url and r.method == 'POST') as req:
+        box.get_by_role('button', name='Assign 2 trainings to 1 employee').click()
+    rows = req.value.post_data_json
+    assert sorted(r['training_id'] for r in rows) == sorted([TRAINING['id'], lift['id']])
+    assert all(r['employee_id'] == pat['id'] for r in rows)
+    expect(box.get_by_text('Assigned 2 trainings.')).to_be_visible()
+
+
+def test_bulk_assign_skips_trainings_someone_already_has(open_app):
+    app = open_app(**HR_OWNER, tables=DATA)    # Sam already has the ladder training (overdue, not expired)
+    app.open('/hr/safety')
+    app.page.get_by_role('button', name='Assign trainings').click()
+    box = app.page.locator('#bulk-assign')
+    box.get_by_label('All trainings').check()
+    expect(box.get_by_role('button', name='Assign 1 training to 1 employee')).to_be_disabled()
+    expect(box.get_by_text('1 already assigned or up to date')).to_be_visible()

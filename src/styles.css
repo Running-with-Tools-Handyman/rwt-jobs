@@ -476,3 +476,9 @@ table.pf td, table.pf th { padding: 4px 6px; border-bottom: 1px solid var(--line
   .printfile { border: 0; padding: 0; margin: 0; break-after: page; page-break-after: always; }
   .printfile:last-of-type { break-after: auto; page-break-after: auto; }
 }
+.sigdate { margin-top: 6px; }
+.signed { margin: 6px 0; }
+.signed .sigimg { display: block; background: #fff; max-height: 90px; }
+@media print { .signed .sigimg { max-height: 70px; } }
+.pickgroup { margin: 8px 0; }
+.check.sub { margin-left: 22px; font-weight: normal; }

@@ -5,6 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, fmtDate, telHref, smsHref, mailHref, link, appBase } from './lib.js';
 import { NavRow } from './nav.jsx';
+import { SignBlock, SignedLine } from './signature.jsx';
 import { Page, q } from './owner.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -62,7 +63,8 @@ export const DOC_KINDS = [
   { kind: 'state_w4', label: 'State withholding (SC W-4 / NC-4)', need: () => true, tip: 'SC W-4 for South Carolina, NC-4 for North Carolina.' },
   { kind: 'i9', label: 'Form I-9 and ID copies', need: () => true, tip: 'Done by day 3. Keep 3 years after hire or 1 year after they leave, whichever is later.' },
   { kind: 'everify', label: 'E-Verify confirmation', need: (e) => e.work_state !== 'NC', tip: 'South Carolina requires E-Verify for every new hire. North Carolina only at 25+ employees.' },
-  { kind: 'handbook_ack', label: 'Signed handbook acknowledgment', need: () => true, tip: 'Print the last page of the handbook, have them sign, upload it.' },
+  { kind: 'handbook_ack', label: 'Signed handbook acknowledgment', need: () => true, tip: 'They sign it in the app with their finger or mouse (My trainings & handbook), or print the last page, have them sign, and upload it.' },
+  { kind: 'info_cert', label: 'Signed employee info form', need: () => false },
   { kind: 'offer_letter', label: 'Offer letter / job description', need: () => false },
   { kind: 'direct_deposit', label: 'Direct deposit form', need: () => false },
   { kind: 'drivers_license', label: "Driver's license copy", need: (e) => !!e.drives_company_vehicle, alt: ['dl_front'] },
@@ -450,7 +452,7 @@ function Papers({ emp }) {
         <table><thead><tr><th>Paper</th><th className="hide-sm">Signed</th><th>Expires</th><th></th></tr></thead>
           <tbody>{docs.map((d) => (
             <tr key={d.id}>
-              <td><strong>{kindLabel(d.kind)}</strong>{d.title && d.title !== kindLabel(d.kind) && <div className="small muted">{d.title}</div>}{d.notes && <div className="small muted">{d.notes}</div>}</td>
+              <td><strong>{kindLabel(d.kind)}</strong>{d.title && d.title !== kindLabel(d.kind) && <div className="small muted">{d.title}</div>}{d.notes && <div className="small muted">{d.notes}</div>}{d.signature_png && <SignedLine png={d.signature_png} name={d.signer_name} date={d.signed_on} />}</td>
               <td className="hide-sm">{d.signed_on ? fmtDate(d.signed_on) : ''}</td>
               <td>{d.expires_on ? <span className={daysUntil(d.expires_on) < 30 ? 'badge urgent' : ''}>{fmtDate(d.expires_on)}</span> : ''}</td>
               <td className="num">{d.file_path && <button className="btn sm alt" onClick={() => openFile(d.file_path)}>Open</button>}{' '}<button className="link" style={{ color: '#b00020' }} onClick={() => remove(d)}>Delete</button></td>
@@ -505,8 +507,11 @@ function TrainingTable({ recs, trainings, emps, reload }) {
     try {
       const t = tById[done.training_id];
       const file_path = done.file ? await uploadFile(done.employee_id, done.file) : done.file_path || null;
+      const handsOn = t?.hands_on && !done.signoff_png_old;
+      if (handsOn && (!done.signoff_name.trim() || !done.sig)) throw new Error('The supervisor prints their name and signs to sign off.');
       await q(sb.from('training_records').update({
-        completed_on: done.completed_on, trainer: blank(done.trainer), notes: blank(done.notes), file_path,
+        completed_on: done.completed_on, trainer: blank(done.trainer) || blank(done.signoff_name), notes: blank(done.notes), file_path,
+        ...(done.sig ? { signoff_name: done.signoff_name.trim(), signoff_png: done.sig } : {}),
         expires_on: t?.renew_months ? addMonths(done.completed_on, t.renew_months) : null,
       }).eq('id', done.id));
       setDone(null); reload();
@@ -522,14 +527,14 @@ function TrainingTable({ recs, trainings, emps, reload }) {
       <tbody>{recs.map((r) => { const s = trainingState(r); const e = emps && emps.find((x) => x.id === r.employee_id); return (
         <tr key={r.id}>
           {emps && <td>{e ? <a href={`#/hr/employee/${e.id}`}>{fullName(e)}</a> : ''}</td>}
-          <td>{tById[r.training_id]?.title || 'Training'}{r.trainer && <div className="small muted">by {r.trainer}</div>}</td>
+          <td>{tById[r.training_id]?.title || 'Training'}{r.trainer && <div className="small muted">by {r.trainer}</div>}{r.signoff_png && <SignedLine png={r.signoff_png} name={r.signoff_name} date={r.completed_on} />}</td>
           <td><span className={STATE_BADGE[s]}>{s}</span>
             {r.best_score != null && <div className="small muted">test {r.best_score}%{r.test_passed_on && !r.completed_on && tById[r.training_id]?.hands_on ? ', needs hands-on sign-off' : ''}</div>}</td>
           <td className="hide-sm">{r.completed_on ? fmtDate(r.completed_on) : ''}</td>
           <td className="hide-sm">{r.completed_on ? (r.expires_on ? fmtDate(r.expires_on) : 'once') : (r.due_on ? fmtDate(r.due_on) : '')}</td>
           <td className="num">
             {r.file_path && <><button className="btn sm alt" onClick={() => openFile(r.file_path)}>Sign-in sheet</button>{' '}</>}
-            <button className="link" onClick={() => setDone({ ...r, completed_on: r.completed_on || today(), trainer: r.trainer || '', notes: r.notes || '', file: null })}>{r.completed_on ? 'Edit' : (tById[r.training_id]?.hands_on ? 'Sign off' : 'Mark done')}</button>{' · '}
+            <button className="link" onClick={() => setDone({ ...r, completed_on: r.completed_on || today(), trainer: r.trainer || '', notes: r.notes || '', file: null, signoff_name: r.signoff_name || '', sig: '', signoff_png_old: r.signoff_png || '' })}>{r.completed_on ? 'Edit' : (tById[r.training_id]?.hands_on ? 'Sign off' : 'Mark done')}</button>{' · '}
             <button className="link" style={{ color: '#b00020' }} onClick={() => remove(r)}>Remove</button></td>
         </tr>); })}</tbody></table>
     {done && (
@@ -541,6 +546,10 @@ function TrainingTable({ recs, trainings, emps, reload }) {
         </div>
         <label>Sign-in sheet or certificate (optional)</label><input type="file" accept="image/*,application/pdf" onChange={(e) => setDone({ ...done, file: e.target.files[0] || null })} />
         <label>Notes</label><input value={done.notes} onChange={(e) => setDone({ ...done, notes: e.target.value })} />
+        {done.signoff_png_old
+          ? <><label>Signed off by</label><SignedLine png={done.signoff_png_old} name={done.signoff_name} date={done.completed_on} /></>
+          : <><p className="small" style={{ marginBottom: 0 }}><strong>Supervisor sign-off</strong>{tById[done.training_id]?.hands_on ? ': I watched them do it safely.' : ' (optional)'}</p>
+            <SignBlock name={done.signoff_name} setName={(v) => setDone((d) => ({ ...d, signoff_name: v }))} setSig={(v) => setDone((d) => ({ ...d, sig: v }))} nameLabel="Supervisor, print name" /></>}
         <div className="btns"><button className="btn sm">Save</button><button type="button" className="btn sm alt" onClick={() => setDone(null)}>Cancel</button></div>
       </form>)}
   </>);
@@ -630,12 +639,63 @@ const linksToText = (links) => (Array.isArray(links) ? links : []).map((l) => `$
 const textToLinks = (t) => String(t || '').split('\n').map((x) => x.split('|').map((y) => y.trim())).filter((x) => x.length >= 3 && /^https:\/\//.test(x[2]))
   .map(([kind, title, url]) => ({ kind: kind === 'video' ? 'video' : 'read', title, url }));
 
+// Assign many trainings to many employees at once. Skips anyone who already has a current or open record.
+function BulkAssign({ list, emps, newest, onDone, onClose }) {
+  const [pickT, setPickT] = useState(() => new Set());
+  const [pickE, setPickE] = useState(() => new Set(emps.map((e) => e.id)));
+  const [due, setDue] = useState(addMonths(today(), 1));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const flip = (set, setter, id) => { const n = new Set(set); n.has(id) ? n.delete(id) : n.add(id); setter(n); setMsg(''); };
+  const setMany = (set, setter, ids, on) => { const n = new Set(set); ids.forEach((id) => (on ? n.add(id) : n.delete(id))); setter(n); setMsg(''); };
+  const rows = [];
+  for (const t of list) if (pickT.has(t.id)) for (const e of emps) if (pickE.has(e.id)
+    && !newest.some((r) => r.employee_id === e.id && r.training_id === t.id && trainingState(r) !== 'expired')) rows.push({ employee_id: e.id, training_id: t.id, due_on: due || null });
+  const pairs = pickT.size * pickE.size;
+  const go = async () => {
+    if (!rows.length) return;
+    setBusy(true); setErr('');
+    try { await q(sb.from('training_records').insert(rows)); setMsg(`Assigned ${rows.length} training${rows.length === 1 ? '' : 's'}.`); setPickT(new Set()); onDone(); } catch (x) { setErr(x.message); }
+    setBusy(false);
+  };
+  const allT = list.length > 0 && list.every((t) => pickT.has(t.id));
+  const allE = emps.length > 0 && emps.every((e) => pickE.has(e.id));
+  return (
+    <div className="card" id="bulk-assign">
+      <div className="spread"><h2 style={{ margin: 0 }}>Assign trainings</h2><button className="link" onClick={onClose}>Close</button></div>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <div>
+          <div className="spread"><strong>1. Trainings</strong><label className="check"><input type="checkbox" checked={allT} onChange={(e) => setMany(pickT, setPickT, list.map((t) => t.id), e.target.checked)} />All trainings</label></div>
+          {Object.entries(CATEGORY).map(([k, label]) => { const g = list.filter((t) => (t.category || 'core') === k); if (!g.length) return null; const all = g.every((t) => pickT.has(t.id)); return (
+            <div key={k} className="pickgroup">
+              <label className="check"><input type="checkbox" checked={all} onChange={(e) => setMany(pickT, setPickT, g.map((t) => t.id), e.target.checked)} /><strong>{label}</strong></label>
+              {g.map((t) => <label key={t.id} className="check sub"><input type="checkbox" checked={pickT.has(t.id)} onChange={() => flip(pickT, setPickT, t.id)} />{t.title}</label>)}
+            </div>); })}
+        </div>
+        <div>
+          <div className="spread"><strong>2. Employees</strong><label className="check"><input type="checkbox" checked={allE} onChange={(e) => setMany(pickE, setPickE, emps.map((x) => x.id), e.target.checked)} />All employees</label></div>
+          {!emps.length && <p className="small muted">No employees yet.</p>}
+          {emps.map((e) => <label key={e.id} className="check sub"><input type="checkbox" checked={pickE.has(e.id)} onChange={() => flip(pickE, setPickE, e.id)} />{fullName(e)}{e.status === 'candidate' ? ' (prospective)' : ''}</label>)}
+          <label style={{ marginTop: 12 }}>3. Due by</label><input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+        </div>
+      </div>
+      {err && <div className="err">{err}</div>}
+      {msg && <div className="ok">{msg}</div>}
+      <div className="btns">
+        <button className="btn" disabled={busy || !rows.length} onClick={go}>{busy ? 'Assigning…' : `Assign ${pickT.size} training${pickT.size === 1 ? '' : 's'} to ${pickE.size} employee${pickE.size === 1 ? '' : 's'}`}</button>
+      </div>
+      {pairs > rows.length && <p className="small muted" style={{ marginBottom: 0 }}>{pairs - rows.length} already assigned or up to date, so they're skipped.</p>}
+    </div>);
+}
+
 function Safety() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [edit, setEdit] = useState(null);
   const [open, setOpen] = useState(null);
   const [view, setView] = useState('attention');
+  const [bulk, setBulk] = useState(false);
   const load = async () => {
     const [list, recs, emps, qs, attempts] = await Promise.all([
       q(sb.from('safety_trainings').select('*').order('sort')),
@@ -675,8 +735,9 @@ function Safety() {
   const tTitle = (id) => data.list.find((t) => t.id === id)?.title || 'Training';
   const eName = (id) => { const e = data.emps.find((x) => x.id === id); return e ? fullName(e) : 'Former employee'; };
   return (<>
-    <div className="spread"><h1>Safety trainings</h1><button className="btn sm" onClick={() => setEdit({ title: '', description: '', category: 'core', osha_ref: '', lesson: '', linksText: '', pass_pct: 80, hands_on: false, renew_months: 12, required_for_all: false, active: true, sort: (data.list.at(-1)?.sort || 0) + 1 })}>+ Add training</button></div>
+    <div className="spread"><h1>Safety trainings</h1><span className="btns" style={{ margin: 0 }}><button className="btn sm" onClick={() => setBulk((v) => !v)}>Assign trainings</button><button className="btn sm alt" onClick={() => setEdit({ title: '', description: '', category: 'core', osha_ref: '', lesson: '', linksText: '', pass_pct: 80, hands_on: false, renew_months: 12, required_for_all: false, active: true, sort: (data.list.at(-1)?.sort || 0) + 1 })}>+ Add training</button></span></div>
     {err && <div className="err">{err}</div>}
+    {bulk && <BulkAssign list={data.list.filter((t) => t.active)} emps={data.emps} newest={newest} onDone={() => load()} onClose={() => setBulk(false)} />}
     <div className="tabs">
       <button className={'btn sm' + (view === 'attention' ? '' : ' alt')} onClick={() => setView('attention')}>Needs attention ({attention.length})</button>
       <button className={'btn sm' + (view === 'all' ? '' : ' alt')} onClick={() => setView('all')}>All records ({newest.length})</button>
@@ -838,10 +899,12 @@ export function MyHR({ data, reload, office = false }) {
   const me = data.employee;
   const changed = String(data.handbook_updated || '').slice(0, 10);
   const signedCurrent = me.handbook_signed_on && (!changed || me.handbook_signed_on >= changed);
+  const [sigName, setSigName] = useState(`${me.first_name || ''} ${me.last_name || ''}`.trim());
+  const [sig, setSig] = useState('');
   const sign = async () => {
-    if (!window.confirm('Sign the handbook? This records that you received and read it, with today\'s date.')) return;
+    if (!sigName.trim() || !sig) return setErr('Print your name and sign in the box.');
     setBusy(true); setErr('');
-    const { error } = await sb.rpc('sign_handbook');
+    const { error } = await sb.rpc('sign_my_paper', { p_kind: 'handbook_ack', p_name: sigName, p_sig: sig });
     setBusy(false);
     if (error) setErr(error.message); else reload();
   };
@@ -885,7 +948,9 @@ export function MyHR({ data, reload, office = false }) {
       {!signedCurrent && open && (
         <div className="card soft" style={{ marginTop: 16 }}>
           <p style={{ marginTop: 0 }}>I received the Running With Tools Handyman employee handbook. I understand I should read it, ask questions about anything unclear, and follow it. I understand it is not a contract and my employment is at will.</p>
-          <button className="btn" disabled={busy} onClick={sign}>{busy ? 'Signing…' : 'I have read it: sign'}</button>
+          <SignBlock name={sigName} setName={setSigName} setSig={setSig} />
+          {err && <div className="err">{err}</div>}
+          <div className="btns"><button className="btn" disabled={busy || !sig || !sigName.trim()} onClick={sign}>{busy ? 'Signing…' : 'Sign the handbook'}</button></div>
         </div>)}
     </div>
     <p className="small"><a href="#/myinfo">Update my contact info, emergency contact, or license and ID photos</a></p>
@@ -985,6 +1050,9 @@ function MyInfoForm({ email }) {
   const [err, setErr] = useState('');
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState('');
+  const [sigName, setSigName] = useState(null);
+  const [sig, setSig] = useState('');
+  const [padKey, setPadKey] = useState(0);
   const load = async () => {
     const { data, error } = await sb.rpc('my_onboarding');
     if (error) return setErr(error.message);
@@ -1013,8 +1081,13 @@ function MyInfoForm({ email }) {
   const save = async (ev) => {
     ev.preventDefault(); setErr('');
     if (f.ssn_last4 && !/^\d{4}$/.test(f.ssn_last4)) return setErr('Social Security: only the last 4 digits.');
+    const signer = (sigName ?? `${f.first_name} ${f.last_name}`).trim();
+    if (!signer || !sig) return setErr('Print your name and sign at the bottom.');
     const { error } = await sb.rpc('save_my_onboarding', { d: f });
-    if (error) setErr(error.message); else { setSaved(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (error) return setErr(error.message);
+    const r = await sb.rpc('sign_my_paper', { p_kind: 'info_cert', p_name: signer, p_sig: sig });
+    if (r.error) return setErr(r.error.message);
+    setSig(''); setPadKey((k) => k + 1); setSaved(true); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const missing = UPLOADS.filter(([k, , req]) => req && !has(k));
   return (
@@ -1055,8 +1128,13 @@ function MyInfoForm({ email }) {
             </label>
           </div>))}
       </div>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Sign</h2>
+        <p className="small" style={{ marginTop: 0 }}>I certify that the information I entered is true and complete.</p>
+        <SignBlock key={padKey} name={sigName ?? `${f.first_name} ${f.last_name}`.trim()} setName={setSigName} setSig={setSig} />
+      </div>
       {err && <div className="err">{err}</div>}
-      <div className="btns"><button className="btn">Save my info</button><a className="btn alt" href="#/">Done</a></div>
+      <div className="btns"><button className="btn">Sign and save my info</button><a className="btn alt" href="#/">Done</a></div>
     </form>
   );
 }
@@ -1119,10 +1197,10 @@ export function PrintFiles({ id }) {
             <Row k="Dashboard access" v={ACCESS_LABEL[e.dashboard_access]} /><Row k="Notes" v={e.notes} />
           </tbody></table>
           <h3>Papers on file</h3>
-          {docs.length ? <table className="pf"><tbody>{docs.map((x) => <tr key={x.id}><th>{kindLabel(x.kind)}</th><td>{[x.title, x.signed_on && 'signed ' + d(x.signed_on), x.expires_on && 'expires ' + d(x.expires_on), x.notes].filter(Boolean).join(' · ')}</td></tr>)}</tbody></table> : <p className="small">None.</p>}
+          {docs.length ? <table className="pf"><tbody>{docs.map((x) => <tr key={x.id}><th>{kindLabel(x.kind)}</th><td>{[x.title, x.signed_on && 'signed ' + d(x.signed_on), x.expires_on && 'expires ' + d(x.expires_on), x.notes].filter(Boolean).join(' · ')}{x.signature_png && <SignedLine png={x.signature_png} name={x.signer_name} date={x.signed_on} />}</td></tr>)}</tbody></table> : <p className="small">None.</p>}
           {missingPapers(e, data.docs).length > 0 && <p className="small"><strong>Missing:</strong> {missingPapers(e, data.docs).map((m) => m.label).join(', ')}</p>}
           <h3>Safety trainings</h3>
-          {recs.length ? <table className="pf"><tbody>{recs.map((r) => <tr key={r.id}><th>{title(r.training_id)}</th><td>{trainingState(r)}{r.completed_on ? ' · done ' + d(r.completed_on) : ''}{r.expires_on ? ' · next due ' + d(r.expires_on) : ''}{r.best_score != null ? ' · test ' + r.best_score + '%' : ''}{r.trainer ? ' · by ' + r.trainer : ''}</td></tr>)}</tbody></table> : <p className="small">None assigned.</p>}
+          {recs.length ? <table className="pf"><tbody>{recs.map((r) => <tr key={r.id}><th>{title(r.training_id)}</th><td>{trainingState(r)}{r.completed_on ? ' · done ' + d(r.completed_on) : ''}{r.expires_on ? ' · next due ' + d(r.expires_on) : ''}{r.best_score != null ? ' · test ' + r.best_score + '%' : ''}{r.trainer ? ' · by ' + r.trainer : ''}{r.signoff_png && <SignedLine png={r.signoff_png} name={r.signoff_name} date={r.completed_on} />}</td></tr>)}</tbody></table> : <p className="small">None assigned.</p>}
           {docs.filter((x) => data.urls[x.file_path]).map((x) => (
             <figure key={x.id} className="pfimg"><img src={data.urls[x.file_path]} alt={kindLabel(x.kind)} /><figcaption className="small">{kindLabel(x.kind)}{x.signed_on ? ' · ' + d(x.signed_on) : ''}</figcaption></figure>))}
         </article>);
