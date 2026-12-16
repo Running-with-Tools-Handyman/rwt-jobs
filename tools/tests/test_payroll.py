@@ -178,3 +178,18 @@ def test_office_sees_who_is_on_the_clock_and_can_fix_a_punch(open_app):
     wait_for(app, 'update:time_punches')
     sent = app.backend.sent['update:time_punches']
     assert sent['clock_out'] and sent['edited_by_office'] is True
+
+
+def test_pay_stub_shows_where_they_clocked_in_and_out(open_app):
+    # Catches: the office not seeing clock-in/out locations under a stub, or the map links missing.
+    punch = {'id': 'p1', 'employee_id': EMP['id'], 'clock_in': '2026-12-08T13:00:00+00:00', 'clock_out': '2026-12-08T21:30:00+00:00',
+             'in_lat': 35.1, 'in_lng': -81.04, 'out_lat': 35.11, 'out_lng': -81.05, 'request_id': 'r1', 'requests': {'number': 12}}
+    app = open_app(**HR_OWNER, tables=tables(pay_runs=[{**RUN, 'status': 'approved'}], pay_stubs=[STUB], time_punches=[punch]))
+    app.open('/hr/paystubs/' + RUN['id'])
+    card = app.page.locator('.punchmap')
+    expect(card).to_contain_text('Where Sam clocked in and out')
+    expect(card).to_contain_text('#12')
+    links = card.get_by_role('link', name='map')
+    expect(links).to_have_count(2)
+    assert 'query=35.1,-81.04' in links.first.get_attribute('href')
+    expect(card.locator('.mapbox')).to_have_count(1)

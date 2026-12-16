@@ -1,7 +1,9 @@
 // Payroll under HR: hours (typed in or pulled from project daily reports), pay runs with gross pay, overtime
 // and ESTIMATED withholding, printable pay stubs, history, quarter/year totals and CSV exports for a payroll
 // service or accountant. It does not move money or file taxes. Tables: supabase/migrations/20261216_payroll.sql.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { loadGoogle, getKey } from './address.jsx';
+import { PinsMap } from './map.jsx';
 import { sb, fmtDate } from './lib.js';
 import { q } from './owner.jsx';
 import {
@@ -352,11 +354,14 @@ export function TimeClock({ data, reload, jobs } = {}) {
   const d = data || own;
   if (!d) return null;
   const needsOmw = (id) => { const j = (jobs || []).find((x) => x.id === id); return !!(j && j.today && !j.omw); };
+  // Clock-in is only to a project they're assigned to; with just one, it's picked for them.
+  const pick = job || ((d.jobs || []).length === 1 ? d.jobs[0].id : '');
   const punch = async (name) => {
-    if (name === 'clock_in' && job && needsOmw(job)) return setErr('Tap "On my way" on this job in My jobs first. It tells the office and the customer you are coming.');
+    if (name === 'clock_in' && !pick) return setErr('Pick the project you are working on.');
+    if (name === 'clock_in' && needsOmw(pick)) return setErr('Tap "On my way" on this job in My jobs first. It tells the office and the customer you are coming.');
     setBusy(true); setErr('');
     const at = await where();
-    const args = name === 'clock_in' ? { p_request: job || null, p_lat: at.lat ?? null, p_lng: at.lng ?? null } : { p_lat: at.lat ?? null, p_lng: at.lng ?? null, p_note: note || null };
+    const args = name === 'clock_in' ? { p_request: pick, p_lat: at.lat ?? null, p_lng: at.lng ?? null } : { p_lat: at.lat ?? null, p_lng: at.lng ?? null, p_note: note || null };
     const { error } = await sb.rpc(name, args);
     setBusy(false);
     if (error) setErr(error.message); else { setNote(''); load(); }
@@ -372,10 +377,12 @@ export function TimeClock({ data, reload, jobs } = {}) {
         <label>Note (optional)</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything the office should know" />
         <button className="btn big danger" disabled={busy} onClick={() => punch('clock_out')}>{busy ? 'Working…' : 'Clock out'}</button>
       </>) : (<>
-        {(d.jobs || []).length > 0 && (<><label>Which job?</label>
-          <select aria-label="Which job" value={job} onChange={(e) => { setJob(e.target.value); setErr(''); }}><option value="">Shop / no job</option>{d.jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}</select></>)}
-        {job && needsOmw(job) && <p className="small" style={{ margin: '6px 0 0' }}>This job is on today's schedule. Tap <strong>On my way</strong> on it in My jobs before you clock in.</p>}
-        <button className="btn big" disabled={busy || (job && needsOmw(job))} onClick={() => punch('clock_in')}>{busy ? 'Working…' : 'Clock in'}</button>
+        {!(d.jobs || []).length ? <p style={{ marginTop: 0 }}>You're not assigned to a project, so you can't clock in yet. Ask the office to add you to a project.</p> : (<>
+          <label>Which project?</label>
+          <select aria-label="Which job" value={pick} onChange={(e) => { setJob(e.target.value); setErr(''); }}>{d.jobs.length > 1 && <option value="">Pick your project</option>}{d.jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}</select>
+          {pick && needsOmw(pick) && <p className="small" style={{ margin: '6px 0 0' }}>This job is on today's schedule. Tap <strong>On my way</strong> on it in My jobs before you clock in.</p>}
+          <button className="btn big" disabled={busy || !pick || needsOmw(pick)} onClick={() => punch('clock_in')}>{busy ? 'Working…' : 'Clock in'}</button>
+        </>)}
       </>)}
       <p className="small muted" style={{ marginBottom: 0 }}>This week: <strong>{hrs(week)} hours</strong>. Your location is saved only when you tap the button, if your phone allows it.</p>
     </div>);
@@ -528,7 +535,18 @@ export function PayStubs({ runId }) {
   const [err, setErr] = useState('');
   useEffect(() => {
     Promise.all([q(sb.from('pay_runs').select('*')), q(sb.from('pay_stubs').select('*'))])
-      .then(([runs, stubs]) => setD({ runs, stubs })).catch((e) => setErr(e.message));
+      .then(async ([runs, stubs]) => {
+        // Clock punches in this pay period, for the "where they clocked in and out" map under each stub (office only).
+        const run = runs.find((r) => r.id === runId);
+        let punches = [];
+        if (run) {
+          const from = new Date(run.period_start + 'T00:00:00').toISOString(), to = new Date(run.period_end + 'T23:59:59').toISOString();
+          const { data } = await sb.from('time_punches').select('id, employee_id, clock_in, clock_out, in_lat, in_lng, out_lat, out_lng, request_id, requests(number)')
+            .gte('clock_in', from).lte('clock_in', to).order('clock_in');
+          punches = data || [];
+        }
+        setD({ runs, stubs, punches });
+      }).catch((e) => setErr(e.message));
   }, [runId]);
   if (err) return <div className="err">{err}</div>;
   if (!d) return <p>Loading…</p>;
@@ -541,9 +559,65 @@ export function PayStubs({ runId }) {
     <div className="spread noprint"><h1>Pay stubs</h1><span className="btns" style={{ margin: 0 }}><button className="btn sm" onClick={() => window.print()}>Print</button><a className="btn sm alt" href={`#/hr/payroll/${runId}`}>Back</a></span></div>
     {mine.map((s) => {
       const ytdRows = d.stubs.filter((x) => x.employee_id === s.employee_id && inYear.has(x.pay_run_id));
-      return <Stub key={s.id} s={{ ...s, period_start: run.period_start, period_end: run.period_end, pay_date: run.pay_date }} ytd={ytdRows} />;
+      return (<React.Fragment key={s.id}>
+        <Stub s={{ ...s, period_start: run.period_start, period_end: run.period_end, pay_date: run.pay_date }} ytd={ytdRows} />
+        <PunchMap name={s.employee_name} punches={d.punches.filter((p) => p.employee_id === s.employee_id)} />
+      </React.Fragment>);
     })}
   </>);
+}
+
+// Under each stub (office only, not printed): a Google map of where each clock-in (green) and clock-out (red)
+// happened this period, and the list with a Google Maps link for each. Falls back to the free map with no Maps key.
+const gmap = (lat, lng) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+function PunchMap({ name, punches }) {
+  const pins = useMemo(() => punches.flatMap((p) => [
+    p.in_lat != null && { lat: Number(p.in_lat), lng: Number(p.in_lng), color: '#16a34a', label: `In ${fmtDay(p.clock_in)} ${fmtTime(p.clock_in)}` },
+    p.out_lat != null && { lat: Number(p.out_lat), lng: Number(p.out_lng), color: '#dc2626', label: `Out ${fmtDay(p.clock_out)} ${fmtTime(p.clock_out)}` },
+  ].filter(Boolean)), [punches]);
+  return (
+    <div className="card noprint punchmap" aria-label={`Where ${name} clocked in and out`}>
+      <strong>Where {name.split(' ')[0]} clocked in and out</strong>
+      {!punches.length ? <p className="small muted" style={{ margin: '6px 0 0' }}>No time clock punches this pay period.</p> : (<>
+        {pins.length ? <GoogleOrFreeMap pins={pins} /> : <p className="small muted" style={{ margin: '6px 0 0' }}>Their phone didn't share a location for these punches.</p>}
+        <p className="small" style={{ margin: '6px 0 0' }}><span className="dot in" /> clocked in <span className="dot out" /> clocked out</p>
+        <table className="small"><thead><tr><th>Day</th><th>In</th><th>Out</th><th className="hide-sm">Job</th></tr></thead>
+          <tbody>{punches.map((p) => (
+            <tr key={p.id}><td>{fmtDay(p.clock_in)}</td>
+              <td>{fmtTime(p.clock_in)}{p.in_lat != null && <> · <a href={gmap(p.in_lat, p.in_lng)} target="_blank" rel="noreferrer">map</a></>}</td>
+              <td>{p.clock_out ? fmtTime(p.clock_out) : 'still in'}{p.out_lat != null && <> · <a href={gmap(p.out_lat, p.out_lng)} target="_blank" rel="noreferrer">map</a></>}</td>
+              <td className="hide-sm">{p.requests?.number ? `#${p.requests.number}` : ''}</td></tr>))}</tbody></table>
+      </>)}
+    </div>);
+}
+
+function GoogleOrFreeMap({ pins }) {
+  const ref = useRef(null);
+  const [mode, setMode] = useState('loading');
+  useEffect(() => {
+    let alive = true;
+    getKey().then(async (key) => {
+      if (!key) return alive && setMode('free');
+      try {
+        await loadGoogle(key);
+        const { Map } = await window.google.maps.importLibrary('maps');
+        const { Marker } = await window.google.maps.importLibrary('marker');
+        if (!alive || !ref.current) return;
+        const map = new Map(ref.current, { center: pins[0], zoom: 15, mapTypeControl: true, streetViewControl: false });
+        const bounds = new window.google.maps.LatLngBounds();
+        pins.forEach((p) => {
+          new Marker({ map, position: { lat: p.lat, lng: p.lng }, title: p.label,
+            icon: { path: window.google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: p.color, fillOpacity: 0.95, strokeColor: '#000', strokeWeight: 2 } });
+          bounds.extend({ lat: p.lat, lng: p.lng });
+        });
+        if (pins.length > 1) map.fitBounds(bounds, 40);
+        setMode('google');
+      } catch { if (alive) setMode('free'); }
+    });
+    return () => { alive = false; };
+  }, [pins]);
+  if (mode === 'free') return <div style={{ marginTop: 8 }}><PinsMap pins={pins} /></div>;
+  return <div ref={ref} className="mapbox" style={{ height: 260, marginTop: 8 }} />;
 }
 
 function Stub({ s, ytd }) {
