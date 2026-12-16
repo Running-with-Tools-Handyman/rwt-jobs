@@ -354,11 +354,11 @@ function ReviewQueue() {
 export const COMMERCIAL_TYPES = ['Office', 'Retail', 'Mixed-use', 'Restaurant / food service', 'Industrial / warehouse',
   'Multi-family / apartments', 'Medical / dental', 'Hotel / hospitality', 'Church / nonprofit', 'School / daycare', 'Other'];
 export const propertyLabel = (req) => req.property_kind === 'commercial'
-  ? `Commercial${req.commercial_type ? ' · ' + req.commercial_type : ''}`
+  ? ['Commercial', req.commercial_type, req.business_name].filter(Boolean).join(' · ')
   : req.property_kind === 'homeowner' ? 'Homeowner' : null;
 
 export function NewRequest() {
-  const [f, setF] = useState({ property_kind: 'homeowner', commercial_type: '', name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: 'phone' });
+  const [f, setF] = useState({ property_kind: 'homeowner', commercial_type: '', business_name: '', name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: 'phone' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -372,6 +372,7 @@ export function NewRequest() {
       const r = await q(sb.from('requests').insert({
         customer_id: cust.id, property_id: prop.id, description: f.description, urgency: f.urgency, source: f.source,
         property_kind: f.property_kind, commercial_type: f.property_kind === 'commercial' ? f.commercial_type : null,
+        business_name: f.property_kind === 'commercial' ? (f.business_name.trim() || null) : null,
         work_types: f.work_types.split(',').map((s) => s.trim()).filter(Boolean),
       }).select('id').single());
       await logActivity(r.id, 'Request created by office', f.source);
@@ -394,6 +395,8 @@ export function NewRequest() {
             <option value="" disabled>Pick one…</option>
             {COMMERCIAL_TYPES.map((t) => <option key={t}>{t}</option>)}
           </select>
+          <label htmlFor="business-name">Business name</label>
+          <input id="business-name" value={f.business_name} onChange={set('business_name')} placeholder="Main St Dental" />
         </>}
         <NameFields required who={f.property_kind === 'commercial' ? 'Contact ' : 'Homeowner '} value={f.name} onChange={(v) => setF((x) => ({ ...x, name: v }))} />
         <div className="row"><div><label>Phone</label><input required value={f.phone} onChange={set('phone')} /></div>

@@ -60,11 +60,13 @@ def test_commercial_request_saves_type(open_app):
     for t in ['Office', 'Retail', 'Mixed-use', 'Restaurant / food service', 'Industrial / warehouse', 'Other']:
         expect(kind.locator('option', has_text=t)).to_have_count(1)
     kind.select_option('Retail')
+    page.locator('#business-name').fill('Main St Dental')
     fill_basics(page)
     page.get_by_role('button', name='Create request').click()
     app.wait_for_screen(f'/request/{REQ_ID}')
     assert sent['requests']['property_kind'] == 'commercial'
     assert sent['requests']['commercial_type'] == 'Retail'
+    assert sent['requests']['business_name'] == 'Main St Dental'
 
 
 def test_homeowner_request_drops_commercial_type(open_app):
@@ -74,6 +76,7 @@ def test_homeowner_request_drops_commercial_type(open_app):
     page = app.page
     page.get_by_role('button', name='Commercial property').click()
     page.locator('#commercial-type').select_option('Office')
+    page.locator('#business-name').fill('Old Co')
     page.get_by_role('button', name='Homeowner', exact=True).click()
     expect(page.locator('#commercial-type')).to_have_count(0)
     fill_basics(page)
@@ -81,9 +84,10 @@ def test_homeowner_request_drops_commercial_type(open_app):
     app.wait_for_screen(f'/request/{REQ_ID}')
     assert sent['requests']['property_kind'] == 'homeowner'
     assert sent['requests']['commercial_type'] is None
+    assert sent['requests']['business_name'] is None
 
 
-JOB = {'id': REQ_ID, 'number': 101, 'status': 'new', 'source': 'phone', 'property_kind': 'commercial', 'commercial_type': 'Retail',
+JOB = {'id': REQ_ID, 'number': 101, 'status': 'new', 'source': 'phone', 'property_kind': 'commercial', 'commercial_type': 'Retail', 'business_name': 'Main St Dental',
        'description': 'Leaking sink', 'urgency': 'Flexible', 'work_types': [], 'internal_notes': None, 'parts': [], 'scope': [],
        'answers': {}, 'track_token': 't', 'created_at': '2026-12-16T00:00:00Z',
        'customers': {'id': 'c1', 'name': 'Pat Manager', 'phone': '803-555-0123', 'email': None},
@@ -94,4 +98,4 @@ JOB = {'id': REQ_ID, 'number': 101, 'status': 'new', 'source': 'phone', 'propert
 def test_job_shows_commercial_type(open_app):
     app = open_app(**OWNER, tables={'requests': [JOB], 'settings': [{'id': 1, 'business_name': 'RWT'}]})
     app.open(f'/request/{REQ_ID}')
-    expect(app.page.get_by_text('Commercial · Retail')).to_be_visible()
+    expect(app.page.get_by_text('Commercial · Retail · Main St Dental')).to_be_visible()
