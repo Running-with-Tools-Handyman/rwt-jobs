@@ -7,7 +7,8 @@ import { sb, fmtDate, telHref, smsHref, mailHref, link, appBase } from './lib.js
 import { NavRow } from './nav.jsx';
 import { SignBlock, SignedLine } from './signature.jsx';
 import { Page, q } from './owner.jsx';
-import { Payroll, PayStubs, MyPayStubs, TimeClock } from './payroll.jsx';
+import { Payroll, PayStubs, MyPayStubs } from './payroll.jsx';
+import { FieldDay } from './field.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const addMonths = (d, m) => { const x = new Date(d + 'T12:00:00'); x.setMonth(x.getMonth() + Number(m)); return x.toISOString().slice(0, 10); };
@@ -1027,7 +1028,7 @@ export function MyHR({ data, reload, office = false }) {
   return (<>
     <h1>Hi {me.preferred_name || me.first_name}</h1>
     {err && <div className="err">{err}</div>}
-    <TimeClock />
+    <FieldDay />
     <MyPayStubs />
     <div className="card" id="my-trainings">
       <h2 style={{ marginTop: 0 }}>My safety trainings</h2>

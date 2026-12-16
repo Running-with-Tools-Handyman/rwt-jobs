@@ -593,3 +593,41 @@ table.hours input, table.payrun input { padding: 4px 6px; font-size: .9rem; }
 .glassy .getins { background: rgba(255, 251, 230, .95); color: #000; }
 .glassy .getins .muted, .glassy .getins p, .glassy .getins strong { color: #222; }
 .glassy .getins .btn { background: #000; color: #fff; border-color: #000; }
+
+
+/* Field app: My jobs on the employee page (src/field.jsx) */
+.fieldjob .fieldaddr { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+.fieldjob .btn.big { display: block; width: 100%; font-size: 1.3rem; padding: 18px; margin: 8px 0 0; }
+.fieldjob .omw .chips { margin: 10px 0 6px; }
+.fieldjob .omw .chip { min-width: 64px; text-align: center; padding: 12px 10px; }
+/* Financials (#/financials) */
+.fintiles .tnum { font-size: 2rem; }
+.finwrap { padding: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.fintable { width: 100%; border-collapse: collapse; margin: 0; }
+table.fintable th, table.fintable td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.fintable thead th { position: sticky; top: 0; background: #fff; font-size: .85rem; border-bottom: 2px solid #000; }
+table.fintable thead th .small { font-weight: 400; }
+table.fintable .fl { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; min-width: 190px; font-weight: 400; }
+table.fintable thead .fl { z-index: 2; font-weight: 800; }
+table.fintable td.cur, table.fintable th.cur { background: #f2f4fb; }
+table.fintable .tot { border-left: 2px solid #000; font-weight: 700; }
+table.fintable tr.strong th, table.fintable tr.strong td { font-weight: 800; }
+table.fintable tr.darkrow th, table.fintable tr.darkrow td { background: #000; color: #fff; }
+table.fintable tr.darkrow .muted { color: #bbb; }
+table.fintable tr.finsec th { text-align: left; background: #fff; padding-top: 16px; font-size: .75rem; text-transform: uppercase; letter-spacing: .6px; color: #1e3a8a; border-bottom: 2px solid #1e3a8a; position: sticky; left: 0; }
+table.fintable tr.finnote td { background: #fafafa; text-align: left; white-space: normal; }
+table.fintable td.neg { color: #b00020; }
+table.fintable tr.darkrow td.neg { color: #ff9aa8; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.linkish:hover { text-decoration: underline; }
+@media (max-width: 700px) {
+  table.fintable { display: table; font-size: .85rem; }
+  table.fintable .fl { min-width: 140px; max-width: 160px; }
+  table.fintable th, table.fintable td { padding: 6px 8px; }
+}
+@media print { .finwrap { overflow: visible; } table.fintable thead th, table.fintable .fl { position: static; } }
+table.fintable tbody th.fl { text-transform: none; letter-spacing: 0; font-size: .92rem; color: inherit; }
+table.fintable tr.strong th.fl { font-weight: 800; }
+table.fintable td.zero { color: #9a9a9a; font-weight: 400; }
+table.fintable tr.darkrow td.zero { color: #888; }
+table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
