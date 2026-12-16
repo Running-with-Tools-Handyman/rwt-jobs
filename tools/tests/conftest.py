@@ -67,6 +67,7 @@ class Backend:
         self.calls = []         # names of database functions the page called, in order
         self.sent = {}          # what the page last sent to each database function
         self.tables = {}        # rows to answer for a table, e.g. {'employees': [...]}; anything else is empty
+        self.functions = {}     # answers for other edge functions, e.g. {'google': {...}}; what was sent goes in sent['fn:google']
 
     def answer(self, route):
         req = route.request
@@ -90,6 +91,12 @@ class Backend:
             if action == 'public_config':
                 return send({'maps_key': ''})
             return send({'error': 'This link is not valid any more.'}, 404)   # every token in these checks is made up
+        if path.startswith('/functions/v1/') and path[len('/functions/v1/'):] in self.functions:
+            name = path[len('/functions/v1/'):]
+            self.calls.append('fn:' + name)
+            self.sent['fn:' + name] = req.post_data_json
+            answer = self.functions[name]
+            return send(answer(req.post_data_json) if callable(answer) else answer)
         if path == '/rest/v1/rpc/is_admin':
             return send(self.admin)
         if path == '/rest/v1/rpc/portal_overview':

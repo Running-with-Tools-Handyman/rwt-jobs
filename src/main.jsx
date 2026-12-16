@@ -143,7 +143,7 @@ function App() {
   else if (a === 'people') page = <People />;
   else if (a === 'inspections') page = <Inspections />;
   else if (a === 'inspection' && b) page = <InspectionReview id={b} />;
-  else if (a === 'settings') page = <Settings />;
+  else if (a === 'settings') page = <Settings sub={b && b.split('?')[0]} />;
   else if (a === 'hr') page = <HR sub={b} id={c} />;
   else if (a === 'me') page = <MyPage />;
   else if (a === 'financials') page = <Financials />;

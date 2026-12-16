@@ -653,3 +653,12 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
   .access-table td { border: 0; padding: 3px 0; }
   .access-table td.hide-sm { display: none; }
 }
+
+/* Settings > Google */
+.google-opt { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.google-opt:last-child { border-bottom: 0; }
+.google-opt .check { margin: 0 0 2px; font-weight: 600; }
+.google-opt > .small { margin-left: 24px; }
+.google-opt.sub { margin-left: 24px; }
+.google-connect .spread { flex-wrap: wrap; gap: 10px; }
+details.card > summary { cursor: pointer; }
