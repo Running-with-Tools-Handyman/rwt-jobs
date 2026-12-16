@@ -44,6 +44,8 @@ SCREENS = [
     ('office HR safety', '/hr/safety', {'signed_in': True, 'admin': True, 'hr': True}),
     ('office HR, no HR access', '/hr', {'signed_in': True, 'admin': True}),
     ('employee home', '/', {'signed_in': True, 'rpcs': {'my_hr': {'employee': {'first_name': 'Sam', 'last_name': 'T'}, 'handbook': [], 'trainings': []}}}),
+    ('office marketing', '/marketing', {'signed_in': True, 'admin': True}),
+    ('office marketing links', '/marketing/links', {'signed_in': True, 'admin': True}),
     ('office my trainings', '/me', {'signed_in': True, 'admin': True}),
     ('office HR print', '/hr/print', {'signed_in': True, 'admin': True, 'hr': True}),
     ('employee onboarding link', '/join/made-up-token', {'rpcs': {'invite_info': {'ok': True, 'first_name': 'Sam'}}}),

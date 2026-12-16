@@ -492,3 +492,15 @@ table.hours input, table.payrun input { padding: 4px 6px; font-size: .9rem; }
 .paystub table { width: 100%; margin-top: 8px; }
 .paystub .num, .paystub th.num { text-align: right; }
 @media print { .paystub { border: 1px solid #000 !important; padding: 12px !important; page-break-inside: avoid; } }
+
+/* Marketing tab */
+.mkh2 { font-size: 1.05rem; margin: 22px 0 10px; }
+.mkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.mkgrid > .card { margin: 0; }
+.mkitem { display: flex; flex-direction: column; }
+.mkitem > .btns { margin-top: auto; padding-top: 10px; }
+.mkurl { margin: 6px 0 0; overflow-wrap: anywhere; }
+.mkquick { width: auto; padding: 5px 6px; font-size: .85rem; }
+.mktally { margin: 0 0 10px; }
+.mkbiz, .mkbody { white-space: pre-wrap; font: inherit; font-size: .9rem; background: #fff; border: 1px solid var(--line); padding: 10px; margin: 8px 0 0; max-height: 220px; overflow: auto; }
+.chips a.chip { text-decoration: none; color: inherit; font-size: .88rem; }
