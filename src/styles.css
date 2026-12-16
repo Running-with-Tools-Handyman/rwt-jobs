@@ -213,6 +213,31 @@ details.adddetails .card { border: 0; padding: 10px 0 0; margin: 0; }
   table.items.stack td[data-l="Amount"] { font-weight: 800; align-self: end; }
 }
 
+/* ---------- project dashboard (#/project/<id>, src/project.jsx) ---------- */
+.pdhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.pdhead .btns { align-items: center; }
+button.tile { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.tile.dark { color: #fff; }
+.pdtiles .tnum { font-size: 2rem; }
+.pbar { display: block; height: 8px; background: #e6e6e6; margin-top: 8px; overflow: hidden; }
+.pbar > span { display: block; height: 100%; background: #1e3a8a; transition: width .3s; }
+.pbar.big { height: 18px; border: 2px solid #000; background: #fff; }
+.pdtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0; }
+.pdgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .pdgrid { grid-template-columns: 1fr; } }
+.crewrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.crewrow:first-child { border-top: 0; }
+.crewtag { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; padding: 3px 7px; background: #000; color: #fff; flex: 0 0 auto; }
+.crewtag.sub { background: #fff; color: #000; border: 1px solid #000; }
+.corow { border-top: 1px solid var(--line); padding: 10px 0; }
+table.fin td.num { white-space: nowrap; }
+table.fin tr.gap td { border: 0; padding: 4px; }
+table.mats tr.done td { color: #0a5a22; }
+.pdphoto { margin: 0; flex-direction: column; aspect-ratio: auto; }
+.pdphoto a { display: block; width: 100%; aspect-ratio: 1; }
+.pdphoto figcaption { padding: 4px 6px; width: 100%; }
+.pdlink { border-color: #1e3a8a !important; border-width: 2px !important; }
+
 /* owner preview banner on public pages */
 .previewbar { position: sticky; top: 0; z-index: 50; background: #fff3c4; color: #000; border-bottom: 2px solid #000; padding: 10px 14px; display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; font-size: 14px; }
 
