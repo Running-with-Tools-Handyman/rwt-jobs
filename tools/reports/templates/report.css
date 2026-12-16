@@ -1,0 +1,326 @@
+/* Site report: phone-width pages (5.5 x 8.5 in), one column, sizes in points.
+   Blueprint blue carries identity; status colours appear only with an icon and a label. */
+
+@page { size: 5.5in 8.5in; margin: 0; }
+
+:root {
+  --blueprint: #0D3155;
+  --blueprint-deep: #082440;
+  --rule-on-blue: rgba(255, 255, 255, 0.36);
+  --label-on-blue: rgba(255, 255, 255, 0.76);
+  --ink: #15202B;
+  --ink-2: #55616E;
+  --hair: #D5DBE3;
+  --vellum: #F1F4F7;
+  --track: #D3E0EE;
+  --good: #0AAC23;
+  --warning: #FBB315;
+  --serious: #F18A59;
+  --critical: #DC3C3D;
+  --pad: 24pt;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body {
+  font-family: "Barlow", "Liberation Sans", sans-serif;
+  font-size: 14pt;
+  line-height: 20pt;
+  color: var(--ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+h1, h2, h3, h4, p, ul, ol, figure, address { margin: 0; padding: 0; font-style: normal; font-weight: inherit; }
+a { color: inherit; text-decoration: none; }
+img, svg { display: block; }
+
+/* ---------- page frame ---------- */
+.page {
+  width: 5.5in;
+  height: 8.5in;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  break-after: page;
+  break-inside: avoid;
+  background: #fff;
+}
+.page:last-of-type { break-after: auto; }
+.run, .foot {
+  flex: 0 0 30pt;
+  margin: 0 var(--pad);
+  display: flex;
+  justify-content: space-between;
+  font: 500 10pt/12pt "Barlow", sans-serif;
+  color: var(--ink-2);
+}
+.run { align-items: flex-end; padding-bottom: 6pt; border-bottom: 0.75pt solid var(--hair); }
+.foot { align-items: center; border-top: 0.75pt solid var(--hair); }
+.foot > * { flex: 1 1 0; }
+.foot > :nth-child(2) { text-align: center; }
+.foot > :last-child { text-align: right; }
+.page-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12pt var(--pad) 8pt;
+  display: flex;
+  flex-direction: column;
+}
+.page-body > * { flex: 0 0 auto; }
+.fit { overflow: hidden; }
+
+.stamp {
+  display: inline-block;
+  border: 1pt solid var(--critical);
+  color: #B4282A;
+  font: 700 8.5pt/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 3pt 5pt 2.5pt;
+  border-radius: 1.5pt;
+  white-space: nowrap;
+}
+.cover .stamp { border-color: #fff; color: #fff; }
+
+/* ---------- cover ---------- */
+.cv-top {
+  flex: 0 0 40pt;
+  background: var(--blueprint-deep);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--pad);
+}
+.wordmark { font: 700 13pt/1 "Barlow Semi Condensed", sans-serif; letter-spacing: 0.16em; text-transform: uppercase; }
+.cv-kind { display: flex; align-items: center; gap: 10pt; font: 500 11pt/1 "Barlow", sans-serif; color: var(--label-on-blue); }
+.cv-photo { flex: 0 0 204pt; background: var(--blueprint-deep); }
+.cv-photo img { width: 100%; height: 100%; object-fit: cover; }
+.cv-band { flex: 0 0 auto; background: var(--blueprint); color: #fff; padding: 17pt var(--pad) 20pt; }
+.cv-band h1 { font: 700 33pt/34pt "Barlow Semi Condensed", sans-serif; }
+.cv-sub { font: 400 15pt/20pt "Barlow", sans-serif; color: var(--label-on-blue); margin-top: 2pt; }
+.tb {
+  margin-top: 15pt;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1.15fr;
+  gap: 0.75pt;
+  background: var(--rule-on-blue);
+  border: 0.75pt solid var(--rule-on-blue);
+}
+.tb-cell { background: var(--blueprint); padding: 7pt 9pt 8pt; min-height: 47pt; }
+.tb-cell.wide { grid-column: span 2; }
+.tb-cell.full { grid-column: 1 / -1; }
+.tb.two { grid-template-columns: 1fr 1.6fr; }
+.tb-l {
+  display: block;
+  font: 600 8.5pt/10pt "Barlow Condensed", sans-serif;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--label-on-blue);
+}
+.tb-v { display: block; font: 600 15pt/18pt "Barlow Semi Condensed", sans-serif; margin-top: 6pt; }
+.tb-v.unset { font-weight: 400; color: var(--label-on-blue); }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5pt;
+  background: #fff;
+  color: var(--ink);
+  font: 600 12pt/14pt "Barlow", sans-serif;
+  padding: 2pt 9pt 2pt 6pt;
+  border-radius: 20pt;
+}
+.pill svg { width: 11pt; height: 11pt; }
+
+.cv-loc { flex: 1 1 0; min-height: 0; padding: 18pt var(--pad) 0; display: flex; justify-content: space-between; gap: 14pt; }
+.loc-text { min-width: 0; }
+.loc-h { font: 600 11pt/14pt "Barlow", sans-serif; color: var(--ink-2); }
+.loc-addr { font: 600 16pt/20pt "Barlow Semi Condensed", sans-serif; margin-top: 4pt; }
+.loc-coord { font: 400 12pt/16pt "Barlow", sans-serif; color: var(--ink-2); margin-top: 3pt; font-variant-numeric: tabular-nums; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6pt;
+  margin-top: 12pt;
+  background: var(--blueprint);
+  color: #fff;
+  font: 600 12.5pt/1 "Barlow", sans-serif;
+  padding: 9pt 13pt 9pt 10pt;
+  border-radius: 3pt;
+}
+.btn svg { width: 12pt; height: 12pt; }
+.qr { flex: 0 0 86pt; text-align: center; font: 500 9.5pt/12pt "Barlow", sans-serif; color: var(--ink-2); }
+.qr svg { width: 86pt; height: 86pt; margin-bottom: 4pt; }
+
+/* ---------- section headings ---------- */
+.sec-head {
+  margin-top: 22pt;
+  margin-bottom: 10pt;
+  padding-bottom: 6pt;
+  border-bottom: 0.9pt solid var(--ink);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12pt;
+}
+.page-body > .sec-head:first-child { margin-top: 0; }
+.sec-head h2 { font: 600 21pt/24pt "Barlow Semi Condensed", sans-serif; }
+.sec-note { font: 400 11pt/14pt "Barlow", sans-serif; color: var(--ink-2); text-align: right; }
+
+/* ---------- at a glance ---------- */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 0.75pt solid var(--hair); }
+.kpi { display: block; padding: 9pt 6pt 9pt 10pt; border-left: 0.75pt solid var(--hair); }
+.kpi:first-child { border-left: 0; }
+.kpi-v { display: block; font: 600 27pt/28pt "Barlow Semi Condensed", sans-serif; }
+.kpi-l { display: block; font: 500 11pt/13pt "Barlow", sans-serif; color: var(--ink-2); margin-top: 3pt; }
+.kpi-s { display: block; font: 400 10pt/12pt "Barlow", sans-serif; color: var(--ink-2); margin-top: 1pt; }
+.meter { margin-top: 13pt; }
+.meter-row { display: flex; justify-content: space-between; align-items: baseline; font: 500 12pt/16pt "Barlow", sans-serif; }
+.meter-row b { font: 600 15pt/16pt "Barlow Semi Condensed", sans-serif; }
+.meter-row .unset { font: 400 12pt/16pt "Barlow", sans-serif; color: var(--ink-2); }
+.meter-track { margin-top: 5pt; height: 8pt; border-radius: 4pt; background: var(--track); overflow: hidden; }
+.meter-fill { height: 100%; background: var(--blueprint); border-radius: 4pt; }
+
+/* ---------- lists by area ---------- */
+.area { margin-top: 13pt; }
+.sec-head + .area { margin-top: 2pt; }
+.rtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6pt;
+  font: 600 11.5pt/15pt "Barlow Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.rnum { border: 0.9pt solid var(--ink); padding: 0 4pt; letter-spacing: 0.04em; }
+.dots { list-style: none; margin-top: 5pt; }
+.dots li { position: relative; padding-left: 13pt; }
+.dots li::before { content: ""; position: absolute; left: 1pt; top: 8pt; width: 4.5pt; height: 4.5pt; background: var(--blueprint); }
+/* Open items: words keep at least 62% of the line; photo tags that do not fit beside them drop below. */
+.open-item {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3pt 8pt;
+  padding-left: 13pt;
+  margin-top: 8pt;
+}
+.sec-head + .open-item { margin-top: 4pt; }
+.open-item::before { content: ""; position: absolute; left: 1pt; top: 8pt; width: 4.5pt; height: 4.5pt; background: var(--blueprint); }
+.open-item > span:first-child { flex: 1 1 0; min-width: 62%; }
+.open-item .refs { flex: 0 1 auto; max-width: 100%; margin-left: auto; }
+
+/* ---------- callouts ---------- */
+.callout { border-left: 3pt solid var(--sev); padding: 1pt 0 2pt 11pt; margin-top: 17pt; }
+.sec-head + .callout { margin-top: 4pt; }
+.sev-critical { --sev: var(--critical); }
+.sev-serious { --sev: var(--serious); }
+.sev-warning { --sev: var(--warning); }
+.sev-info { --sev: var(--blueprint); }
+.co-top { display: flex; align-items: center; justify-content: space-between; gap: 8pt; }
+.sev { display: inline-flex; align-items: center; gap: 5pt; font: 600 11.5pt/14pt "Barlow", sans-serif; }
+.sev svg { width: 12pt; height: 12pt; }
+.refs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5pt; }
+.ref {
+  font: 600 10pt/12pt "Barlow Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border: 0.75pt solid var(--blueprint);
+  color: var(--blueprint);
+  padding: 1.5pt 5pt 1pt;
+  white-space: nowrap;
+}
+.callout h3 { font: 600 17pt/21pt "Barlow Semi Condensed", sans-serif; margin-top: 5pt; }
+.callout p { margin-top: 4pt; }
+.co-action { display: flex; gap: 8pt; margin-top: 6pt; }
+.co-action b { flex: 0 0 auto; font: 600 11pt/20pt "Barlow", sans-serif; color: var(--ink-2); }
+.empty { background: var(--vellum); padding: 10pt 12pt; color: var(--ink-2); font-size: 13pt; line-height: 18pt; }
+
+/* ---------- photo index ---------- */
+.idx-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11pt 8pt; margin-top: 2pt; }
+.idx-thumb { position: relative; aspect-ratio: 1; background: var(--vellum); overflow: hidden; }
+.idx-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.idx-n { position: absolute; left: 0; top: 0; background: var(--blueprint); color: #fff; font: 700 11pt/16pt "Barlow Condensed", sans-serif; padding: 0 5pt; }
+.idx-cap { font: 500 10pt/12pt "Barlow", sans-serif; color: var(--ink-2); margin-top: 3pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* More than 16 photos: five across, and a long room name may take a second line. */
+.idx-grid.five { grid-template-columns: repeat(5, 1fr); }
+.idx-grid.five .idx-cap { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* ---------- photo pages ---------- */
+.ph-head { display: flex; align-items: center; gap: 10pt; margin-bottom: 10pt; }
+.ph-num { flex: 0 0 36pt; height: 36pt; background: var(--blueprint); color: #fff; font: 700 20pt/36pt "Barlow Condensed", sans-serif; text-align: center; }
+.ph-head h3 { font: 600 17pt/20pt "Barlow Semi Condensed", sans-serif; }
+.ph-tags { display: flex; align-items: center; gap: 10pt; margin-top: 2pt; font: 500 11pt/15pt "Barlow", sans-serif; color: var(--ink-2); }
+.ph-frame { background: var(--vellum); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ph-frame img { max-width: 100%; max-height: 100%; width: auto; height: auto; outline: 0.5pt solid rgba(21, 32, 43, 0.16); outline-offset: -0.5pt; }
+.landscape .ph-frame { width: 100%; height: calc(var(--frame-h) * 1pt); }
+.ph-split { display: flex; align-items: flex-start; gap: 14pt; }
+.portrait .ph-frame { flex: 0 0 auto; height: calc(var(--frame-h) * 1pt); width: calc(var(--frame-h) * 1pt * var(--ar)); }
+.stacked .ph-split { justify-content: center; background: var(--vellum); }
+.photo-cont .ph-head { margin-bottom: 2pt; }
+.ph-side { flex: 1 1 0; min-width: 0; }
+.ph-side > .fld:first-child { margin-top: 0; }
+.fld { margin-top: 12pt; }
+.fld-l { font: 600 11pt/14pt "Barlow", sans-serif; color: var(--ink-2); margin-bottom: 2pt; }
+.fld .dots { margin-top: 0; }
+.none { color: var(--ink-2); }
+.ph-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16pt; }
+.rfi-id { font: 600 14pt/20pt "Barlow Semi Condensed", sans-serif; color: var(--blueprint); border-bottom: 0.75pt solid currentColor; }
+.chip {
+  display: inline-block;
+  font: 600 9.5pt/12pt "Barlow Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 1.5pt 5pt 1pt;
+  border: 0.75pt solid var(--ink-2);
+  color: var(--ink-2);
+  vertical-align: 1.5pt;
+  margin-left: 3pt;
+  white-space: nowrap;
+}
+.st-open { background: var(--blueprint); border-color: var(--blueprint); color: #fff; }
+.st-answered { border-color: var(--ink); color: var(--ink); }
+.ph-file { margin-top: 12pt; padding-top: 7pt; border-top: 0.75pt solid var(--hair); font: 500 10pt/13pt "Barlow", sans-serif; color: var(--ink-2); overflow-wrap: anywhere; }
+
+/* ---------- RFI log, materials, sign-off ---------- */
+.rfi { border: 0.75pt solid var(--hair); padding: 11pt 12pt 12pt; margin-top: 10pt; }
+.sec-head + .rfi { margin-top: 2pt; }
+.rfi-top { display: flex; align-items: center; justify-content: space-between; gap: 8pt; }
+.rfi-top .id { font: 600 17pt/20pt "Barlow Semi Condensed", sans-serif; }
+.rfi h3 { font: 600 15pt/19pt "Barlow", sans-serif; margin-top: 6pt; }
+.rfi p { margin-top: 3pt; }
+.kv { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14pt; margin-top: 9pt; padding-top: 8pt; border-top: 0.75pt solid var(--hair); }
+.kv span { display: block; font: 600 10.5pt/13pt "Barlow", sans-serif; color: var(--ink-2); }
+.kv b { display: block; font: 600 13.5pt/18pt "Barlow", sans-serif; }
+.kv b.unset { font-weight: 400; color: var(--ink-2); }
+.mat { display: grid; grid-template-columns: 1fr auto; gap: 1pt 10pt; padding: 9pt 0; border-bottom: 0.75pt solid var(--hair); }
+.mat .item { font: 600 14pt/19pt "Barlow", sans-serif; }
+.mat .qty { font: 600 14pt/19pt "Barlow Semi Condensed", sans-serif; text-align: right; font-variant-numeric: tabular-nums; }
+.mat .meta { grid-column: 1 / -1; font: 400 11.5pt/15pt "Barlow", sans-serif; color: var(--ink-2); }
+.sign { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt 14pt; }
+.sign .wide { grid-column: 1 / -1; }
+.sign span { display: block; font: 600 10.5pt/13pt "Barlow", sans-serif; color: var(--ink-2); }
+.sign b { display: block; font: 600 14pt/19pt "Barlow", sans-serif; }
+.sign b.unset { font-weight: 400; color: var(--ink-2); }
+.sign-note { margin-top: 14pt; font-size: 12.5pt; line-height: 18pt; color: var(--ink-2); }
+
+/* ---------- parts that can be left out ---------- */
+/* The location keeps its full height, and the cover photo gives way when a long job name needs the room. */
+.cover .cv-loc { flex: 1 0 auto; }
+.cover .cv-photo { flex: 0 1 204pt; min-height: 60pt; }
+.cv-band h1.long { font-size: 25pt; line-height: 27pt; }
+/* No address on the report: the photo takes the space the location block would have had. */
+.cover.no-loc .cv-photo { flex: 1 1 204pt; }
+/* Each overview paragraph and each work item is its own block, so a long list can run on to the next page. */
+.prose.more { margin-top: 7pt; }
+.area.more { margin-top: 0; }
+.area.more .dots { margin-top: 0; }
+/* A long web address or part number wraps instead of running off the page. */
+.page-body, .cv-band, .cv-loc { overflow-wrap: anywhere; }
+/* A long title under a thumbnail is cut with an ellipsis instead of stretching the grid. */
+.idx-grid > .idx { min-width: 0; }

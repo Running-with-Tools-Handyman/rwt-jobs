@@ -7,6 +7,7 @@ import { QuoteForm, SubPage, EstimatePage, InvoicePage, WorkOrderPage, TenantPag
 import { Login, Dashboard, RequestDetail, Subs, Settings, NewRequest } from './owner.jsx';
 import { Portal } from './portal.jsx';
 import { People, Inspections, InspectionReview } from './owner_portal.jsx';
+import { Reports, ReportEdit } from './reports.jsx';
 import { startNav, NavRow } from './nav.jsx';
 import { HR, MyHR, useMyHr, JoinPage } from './hr.jsx';
 import { Page } from './owner.jsx';
@@ -55,7 +56,7 @@ function OwnerGate({ children }) {
       if (!session) {
         // remember the job link that was opened (e.g. from an email) so sign-in lands there
         const h = window.location.hash.replace(/^#/, '');
-        try { if (/^\/(request|project|subs|people|inspections?|settings|new|hr|me|marketing|bugs|financials)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
+        try { if (/^\/(request|project|subs|people|inspections?|reports?|settings|new|hr|me|marketing|bugs|financials)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
         return alive && setState({ loading: false, session: null, admin: false });
       }
       // clean the sign-in tokens out of the address bar and go back to the page that was opened
@@ -134,6 +135,8 @@ function App() {
   else if (a === 'people') page = <People />;
   else if (a === 'inspections') page = <Inspections />;
   else if (a === 'inspection' && b) page = <InspectionReview id={b} />;
+  else if (a === 'reports') page = <Reports />;
+  else if (a === 'report' && b) page = <ReportEdit key={b} id={b} />;
   else if (a === 'settings') page = <Settings />;
   else if (a === 'hr') page = <HR sub={b} id={c} />;
   else if (a === 'me') page = <MyPage />;

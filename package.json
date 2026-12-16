@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "python3 -m pytest tools/tests -q -p no:cacheprovider"
+    "test": "python3 -m pytest tools/tests -q -p no:cacheprovider && python3 -m pytest tools/reports/tests -q -p no:cacheprovider && node --test supabase/functions/reports/core.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

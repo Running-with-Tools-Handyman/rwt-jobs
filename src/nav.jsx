@@ -37,8 +37,9 @@ export function startNav() {
 function parentOf(path) {
   const [a, b] = path.split('/').filter(Boolean);
   if (a === 'inspection') return '/inspections';
+  if (a === 'report') return '/reports';
   if (a === 'hr' && b) return '/hr';
-  if (['request', 'new', 'new-project', 'subs', 'people', 'inspections', 'settings', 'hr', 'me', 'marketing'].includes(a)) return '/';
+  if (['request', 'new', 'new-project', 'subs', 'people', 'inspections', 'reports', 'settings', 'hr', 'me', 'marketing'].includes(a)) return '/';
   if (a === 'portal' && b) return '/portal';
   return null;
 }

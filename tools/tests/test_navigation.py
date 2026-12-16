@@ -37,6 +37,8 @@ SCREENS = [
     ('office inspections', '/inspections', {'signed_in': True, 'admin': True}),
     ('office inspection review', '/inspection/made-up-id', {'signed_in': True, 'admin': True}),
     ('office settings', '/settings', {'signed_in': True, 'admin': True}),
+    ('office reports', '/reports', {'signed_in': True, 'admin': True}),
+    ('office one report', '/report/made-up-id', {'signed_in': True, 'admin': True}),
     ('office HR employees', '/hr', {'signed_in': True, 'admin': True, 'hr': True}),
     ('office HR employee file', '/hr/employee/new', {'signed_in': True, 'admin': True, 'hr': True}),
     ('office HR handbook', '/hr/handbook', {'signed_in': True, 'admin': True, 'hr': True}),
@@ -105,6 +107,7 @@ def test_back_on_a_top_screen_opened_directly_goes_to_the_website_home_page(open
 @pytest.mark.parametrize('route,parent,who', [
     ('/subs', '/', OWNER), ('/people', '/', OWNER), ('/settings', '/', OWNER), ('/new', '/', OWNER),
     ('/inspections', '/', OWNER), ('/request/made-up-id', '/', OWNER), ('/inspection/made-up-id', '/inspections', OWNER),
+    ('/reports', '/', OWNER), ('/report/made-up-id', '/reports', OWNER),
     ('/portal/profile', '/portal', PORTAL_USER), ('/portal/add', '/portal', PORTAL_USER), (f'/portal/home/{HOME_ID}', '/portal', PORTAL_USER),
 ])
 def test_back_on_an_inner_screen_opened_directly_goes_up_one_level(open_app, route, parent, who):
