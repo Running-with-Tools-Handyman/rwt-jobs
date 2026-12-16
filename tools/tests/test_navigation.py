@@ -39,6 +39,18 @@ SCREENS = [
     ('office settings', '/settings', {'signed_in': True, 'admin': True}),
     ('office reports', '/reports', {'signed_in': True, 'admin': True}),
     ('office one report', '/report/made-up-id', {'signed_in': True, 'admin': True}),
+    ('office HR employees', '/hr', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('office HR employee file', '/hr/employee/new', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('office HR handbook', '/hr/handbook', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('office HR safety', '/hr/safety', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('office HR, no HR access', '/hr', {'signed_in': True, 'admin': True}),
+    ('employee home', '/', {'signed_in': True, 'rpcs': {'my_hr': {'employee': {'first_name': 'Sam', 'last_name': 'T'}, 'handbook': [], 'trainings': []}}}),
+    ('office my trainings', '/me', {'signed_in': True, 'admin': True}),
+    ('office HR print', '/hr/print', {'signed_in': True, 'admin': True, 'hr': True}),
+    ('employee onboarding link', '/join/made-up-token', {'rpcs': {'invite_info': {'ok': True, 'first_name': 'Sam'}}}),
+    ('employee onboarding, bad link', '/join/made-up-token', {}),
+    ('employee my info sign in', '/myinfo', {}),
+    ('employee my info', '/myinfo', {'signed_in': True, 'rpcs': {'my_onboarding': {'id': 'x', 'first_name': 'Sam', 'last_name': 'T', 'uploads': []}}}),
 ]
 OWNER = {'signed_in': True, 'admin': True}
 PORTAL_USER = {'signed_in': True, 'overview': HOMEOWNER}

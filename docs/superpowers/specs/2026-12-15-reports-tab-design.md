@@ -128,7 +128,7 @@ phone polls the row ──▶ ready: shows downloads
 
 ## Going live needs these, each with the owner's say-so
 
-1. Apply `supabase/migrations/20261215120000_site_reports.sql` to the project.
+1. Apply `supabase/migrations/20261216_site_reports.sql` to the project.
 2. Deploy the `reports` edge function and set its secrets: `REPORTS_BUILDER_KEY`,
    `GITHUB_DISPATCH_TOKEN` (a fine-grained GitHub token for this repository with Actions read and
    write), and `GITHUB_REPO`.

@@ -80,11 +80,16 @@ class Backend:
     def __init__(self):
         self.admin = False      # answer to rpc is_admin
         self.overview = None    # answer to rpc portal_overview (None = signed in but no profile yet)
+        self.hr = False         # answer to rpc is_hr_admin (None = the HR setup has not been run on the database)
+        self.rpcs = {}          # answers for other database functions, e.g. {'my_hr': {...}}
+        self.calls = []         # names of database functions the page called, in order
+        self.sent = {}          # what the page last sent to each database function
+        self.tables = {}        # rows to answer for a table, e.g. {'employees': [...]}; anything else is empty
         # ---- site reports (test_reports.py) ----
         self.reports = []       # rows of the site_reports table
         self.files = {}         # the private "reports" bucket: {path: bytes}
         self.fn = {}            # answers of the "reports" function per action: a dict, (status, dict), or callable(body)
-        self.calls = []         # every request the app made to that table, bucket and function, in order
+        self.report_calls = []  # every request the app made to that table, bucket and function, in order
         self.fail_uploads = 0   # how many of the next photo uploads are refused
         self.fail_saves = 0     # how many of the next saves of a report are refused (no signal)
         self.upload_delay = 0   # seconds each photo upload takes
@@ -119,7 +124,7 @@ class Backend:
         req = route.request
         query = {k: v[0] for k, v in parse_qs(urlparse(req.url).query).items()}
         body = req.post_data_json if req.method in ('POST', 'PATCH') else None
-        self.calls.append({'to': 'table', 'method': req.method, 'query': query, 'body': body})
+        self.report_calls.append({'to': 'table', 'method': req.method, 'query': query, 'body': body})
         wanted = query.get('id', '')
         rows = [r for r in self.reports if not wanted or wanted == 'eq.' + r['id']]
         if req.method == 'PATCH' and self.fail_saves:
@@ -151,7 +156,7 @@ class Backend:
         req = route.request
         if req.method == 'POST' and rest == 'sign/reports':             # links for a list of files
             paths = req.post_data_json['paths']
-            self.calls.append({'to': 'bucket', 'method': 'sign', 'paths': paths})
+            self.report_calls.append({'to': 'bucket', 'method': 'sign', 'paths': paths})
             return send([{'error': None, 'path': p, 'signedURL': f'/object/sign/reports/{p}?token=pretend'} if p in self.files
                          else {'error': 'Object not found', 'path': p, 'signedURL': None} for p in paths])
         if req.method == 'GET' and rest.startswith('sign/reports/'):     # one of those links being opened
@@ -168,11 +173,11 @@ class Backend:
                 self.fail_uploads -= 1
                 return send({'statusCode': '500', 'error': 'Internal', 'message': 'The upload did not go through'}, 500)
             self.files[name] = req.post_data_buffer or b''
-            self.calls.append({'to': 'bucket', 'method': 'upload', 'path': name, 'type': req.headers.get('content-type')})
+            self.report_calls.append({'to': 'bucket', 'method': 'upload', 'path': name, 'type': req.headers.get('content-type')})
             return send({'Key': 'reports/' + name, 'Id': 'pretend'})
         if req.method == 'DELETE' and rest == 'reports':                 # removing files
             gone = req.post_data_json['prefixes']
-            self.calls.append({'to': 'bucket', 'method': 'remove', 'paths': gone})
+            self.report_calls.append({'to': 'bucket', 'method': 'remove', 'paths': gone})
             for name in gone:
                 self.files.pop(name, None)
             return send([{'name': name} for name in gone])
@@ -182,7 +187,7 @@ class Backend:
         req = route.request
         body = req.post_data_json or {}
         action = body.get('action')
-        self.calls.append({'to': 'fn', 'action': action, 'body': body})
+        self.report_calls.append({'to': 'fn', 'action': action, 'body': body})
         if not (req.headers.get('authorization') or '').startswith('Bearer ey'):    # the owner's session, not the public key
             return send({'error': 'Please sign in as the owner.'}, 401)
         answer = self.fn.get(action)
@@ -223,17 +228,41 @@ class Backend:
             return send({'error': 'This link is not valid any more.'}, 404)   # every token in these checks is made up
         if path == '/rest/v1/site_reports':
             return self._reports_table(route, send)
-        if path.startswith('/storage/v1/object/'):
-            return self._reports_bucket(route, path[len('/storage/v1/object/'):], send)
+        stored = path[len('/storage/v1/object/'):] if path.startswith('/storage/v1/object/') else None
+        if stored is not None and (stored in ('reports', 'sign/reports') or stored.startswith(('reports/', 'sign/reports/'))):
+            return self._reports_bucket(route, stored, send)        # the reports bucket only; other buckets are answered below
         if path == '/functions/v1/reports':
             return self._reports_fn(route, send)
         if path == '/rest/v1/rpc/is_admin':
             return send(self.admin)
         if path == '/rest/v1/rpc/portal_overview':
             return send(self.overview if self.overview is not None else {'profile': None, 'homes': []})
+        if path == '/rest/v1/rpc/is_hr_admin':
+            if self.hr is None:
+                return send({'code': 'PGRST202', 'details': None, 'hint': None,
+                             'message': 'Could not find the function public.is_hr_admin without parameters in the schema cache'}, 404)
+            return send(self.hr)
+        if path.startswith('/storage/v1/object/sign/'):
+            return send({'signedURL': '/object/sign/pretend.png?token=x'})
+        if path.startswith('/storage/v1/object/'):    # an upload
+            self.calls.append('upload:' + path[len('/storage/v1/object/'):])
+            return send({'Key': path[len('/storage/v1/object/'):]})
         if path.startswith('/rest/v1/rpc/'):
+            name = path[len('/rest/v1/rpc/'):]
+            self.calls.append(name)
+            self.sent[name] = req.post_data_json
+            if name in self.rpcs:
+                return send(self.rpcs[name])
             return send({'code': 'P0001', 'details': None, 'hint': None, 'message': 'Not found'}, 400)
+        if path.startswith('/rest/v1/') and req.method == 'POST':     # an insert: answer with the new row
+            body = req.post_data_json
+            row = {'id': 'new-row-id', 'token': 'new-link-token', **(body[0] if isinstance(body, list) else body or {})}
+            self.calls.append('insert:' + path[len('/rest/v1/'):])
+            return send(row if 'vnd.pgrst.object' in (req.headers.get('accept') or '') else [row], 201)
         if path.startswith('/rest/v1/'):
+            rows = self.tables.get(path[len('/rest/v1/'):], [])
+            if rows and req.method == 'GET':
+                return send(rows[0] if 'vnd.pgrst.object' in (req.headers.get('accept') or '') else rows)
             if 'vnd.pgrst.object' in (req.headers.get('accept') or ''):     # .single() with no matching row
                 return send({'code': 'PGRST116', 'details': 'The result contains 0 rows', 'hint': None,
                              'message': 'Cannot coerce the result to a single JSON object'}, 406)
@@ -316,13 +345,13 @@ def browser():
 
 @pytest.fixture
 def open_app(base, browser):
-    """open_app(signed_in=False, admin=False, overview=None, width=1280, height=800) -> App"""
+    """open_app(signed_in=False, admin=False, overview=None, hr=False, tables=None, rpcs=None, width=1280, height=800) -> App"""
     contexts = []
 
-    def start(signed_in=False, admin=False, overview=None, width=1280, height=800):
+    def start(signed_in=False, admin=False, overview=None, hr=False, tables=None, rpcs=None, width=1280, height=800, user_agent=None):
         backend = Backend()
-        backend.admin, backend.overview = admin, overview
-        context = browser.new_context(viewport={'width': width, 'height': height})
+        backend.admin, backend.overview, backend.hr, backend.tables, backend.rpcs = admin, overview, hr, tables or {}, rpcs or {}
+        context = browser.new_context(viewport={'width': width, 'height': height}, **({'user_agent': user_agent} if user_agent else {}))
         context.set_default_timeout(WAIT_MS)
         contexts.append(context)
         if signed_in:

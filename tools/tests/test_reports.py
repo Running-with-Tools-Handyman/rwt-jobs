@@ -88,7 +88,7 @@ class Office:
         return self.page.locator('.rpt-entry')
 
     def calls(self, to, **match):
-        return [c for c in self.backend.calls if c['to'] == to and all(c.get(k) == v for k, v in match.items())]
+        return [c for c in self.backend.report_calls if c['to'] == to and all(c.get(k) == v for k, v in match.items())]
 
 
 @pytest.fixture
@@ -163,7 +163,7 @@ def test_list_shows_job_number_date_and_state_newest_first(open_app):
     expect(rows.nth(1)).to_contain_text('Draft')
     expect(rows.nth(2)).to_contain_text('Corner Cafe')
     expect(rows.nth(2)).to_contain_text('PDF ready')
-    asked = [c for c in app.backend.calls if c['to'] == 'table' and c['method'] == 'GET'][0]['query']['select']
+    asked = [c for c in app.backend.report_calls if c['to'] == 'table' and c['method'] == 'GET'][0]['query']['select']
     assert 'content->job->>name' in asked and ',content,' not in f',{asked},', 'the list should not download every note'
 
 
@@ -562,7 +562,7 @@ def test_make_report_saves_first(office):
     o = office(content())
     o.cards().nth(0).get_by_label('Note', exact=True).fill('typed right before making the report')
     make(o)
-    order = [(c['to'], c.get('method') or c.get('action')) for c in o.backend.calls if (c['to'], c.get('method')) == ('table', 'PATCH') or c['to'] == 'fn']
+    order = [(c['to'], c.get('method') or c.get('action')) for c in o.backend.report_calls if (c['to'], c.get('method')) == ('table', 'PATCH') or c['to'] == 'fn']
     assert order == [('table', 'PATCH'), ('fn', 'build')]
     assert o.row['content']['entries'][0]['note'] == 'typed right before making the report'
     assert o.calls('fn', action='build')[0]['body'] == {'action': 'build', 'id': o.row['id']}

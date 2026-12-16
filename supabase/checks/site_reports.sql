@@ -1,4 +1,4 @@
--- Run once after applying 20261215120000_site_reports.sql, as the database owner.
+-- Run once after applying supabase/migrations/20261216_site_reports.sql, as the database owner.
 -- It adds two probe rows, looks at them as three kinds of visitor, and rolls everything back, so
 -- nothing is left behind. Any line that starts with FAIL stops it; the last line is the all-clear.
 
@@ -43,7 +43,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    insert into storage.objects (bucket_id, name) values ('reports', 'someone-else/probe.jpg');
+    insert into storage.objects (bucket_id, name) values ('reports', '00000000-0000-4000-8000-00000000beef/probe.jpg');
     raise exception 'FAIL: a signed-in visitor who is not the owner can add a report file';
   exception when insufficient_privilege then null;
   end;

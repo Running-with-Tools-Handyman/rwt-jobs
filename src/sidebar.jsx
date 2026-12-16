@@ -17,6 +17,7 @@ const PATHS = {
   report: 'M7.5 3.5h6.5l4 4V20a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5zM14 3.5V8h4M9.5 12.5h5M9.5 16h5',
   subs: 'M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2L15 12l-3-3z',
   clients: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.7 3.2 2.5 3.5 5.2',
+  hr: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM9 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.8 16c.5-1.7 1.7-2.6 3.2-2.6s2.7.9 3.2 2.6M14.5 9.5H18M14.5 12.5H18',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   left: 'M14.5 6 8.5 12l6 6',
@@ -39,6 +40,7 @@ const NAV = [
   { href: '#/reports', label: 'Reports', icon: 'report', match: (h) => h.startsWith('/report') },
   { href: '#/subs', label: 'Subs', icon: 'subs', match: (h) => h.startsWith('/subs') },
   { href: '#/people', label: 'Clients', icon: 'clients', match: (h) => h.startsWith('/people') },
+  { href: '#/hr', label: 'HR', icon: 'hr', match: (h) => h.startsWith('/hr'), hrOnly: true },
   { href: '#/settings', label: 'Settings', icon: 'settings', match: (h) => h.startsWith('/settings') },
 ];
 
@@ -77,6 +79,13 @@ function useStageCounts(h) {
   return counts;
 }
 
+// Whether this person may see the HR tab (employee files are private to HR admins).
+function useIsHr() {
+  const [hr, setHr] = useState(false);
+  useEffect(() => { sb.rpc('is_hr_admin').then(({ data, error }) => setHr(!error && !!data)); }, []);
+  return hr;
+}
+
 function useEmail() {
   const [email, setEmail] = useState('');
   useEffect(() => { sb.auth.getSession().then(({ data }) => setEmail(data.session?.user?.email || '')); }, []);
@@ -92,6 +101,7 @@ export function Sidebar({ open = false, onClose = () => {} }) {
   const h = useHashPath();
   const counts = useStageCounts(h);
   const email = useEmail();
+  const isHr = useIsHr();
   const [folded, setFolded] = useState(() => { try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; } });
   const [jobsOpen, setJobsOpen] = useState(true);
   const [menu, setMenu] = useState(false);
@@ -160,7 +170,7 @@ export function Sidebar({ open = false, onClose = () => {} }) {
 
         <div className="sbscroll">
           <nav className="sbnav">
-            {NAV.map((n) => {
+            {NAV.filter((n) => !n.hrOnly || isHr || h.startsWith('/hr')).map((n) => {
               const on = n.match(h) && !(n.href === '#/' && params.get('f') && params.get('f') !== 'open');
               const badge = n.href === '#/' && counts && counts.new ? counts.new : 0;
               return (
@@ -204,6 +214,7 @@ export function Sidebar({ open = false, onClose = () => {} }) {
           <button type="button" className="sbmore" onClick={() => setMenu(!menu)} tabIndex={-1} aria-hidden="true"><Icon name="dots" /></button>
           {menu && (
             <div className="sbmenu" role="menu">
+              <a href="#/me" role="menuitem"><Icon name="hr" />My trainings & handbook</a>
               <a href={SITE_URL} role="menuitem"><Icon name="globe" />Go to the website</a>
               <button type="button" role="menuitem" onClick={() => sb.auth.signOut()}><Icon name="out" />Sign out</button>
             </div>

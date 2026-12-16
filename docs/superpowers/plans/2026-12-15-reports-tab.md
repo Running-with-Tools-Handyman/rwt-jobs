@@ -45,7 +45,7 @@ tools/reports/fonts/              12 Barlow faces + OFL.txt; install_fonts.sh
 tools/reports/requirements.txt
 tools/reports/tests/              samples.py, test_from_app.py, test_package.py, test_run_queue.py, test_repo_files.py
 supabase/functions/reports/       core.js, core.test.js, index.ts
-supabase/migrations/20261215120000_site_reports.sql  (+ .check.sql to run after applying)
+supabase/migrations/20261216_site_reports.sql  (+ supabase/checks/site_reports.sql to run after applying)
 .github/workflows/reports.yml
 src/report_content.js             pure helpers for the form's content
 src/reports.jsx                   Reports (list), ReportEdit (form, tidy, build, downloads)
@@ -162,7 +162,7 @@ Actions and answers (`{"error": message}` with the status shown on failure):
 
 ### Task 4: Database change and workflow
 
-**Files:** Create `supabase/migrations/20261215120000_site_reports.sql`, `supabase/migrations/20261215120000_site_reports.check.sql`, `.github/workflows/reports.yml`, `tools/reports/tests/test_repo_files.py`.
+**Files:** Create `supabase/migrations/20261216_site_reports.sql`, `supabase/checks/site_reports.sql`, `.github/workflows/reports.yml`, `tools/reports/tests/test_repo_files.py`.
 
 - [ ] **Step 1:** Write `test_repo_files.py`: the workflow parses as YAML; `workflow_dispatch` has no inputs; top-level permissions are `contents: read` only; the build job runs only on `workflow_dispatch` and the test job only on `pull_request`; no step uploads an artifact; the only secret used is `REPORTS_BUILDER_KEY`; the SQL enables row-level security on `site_reports`, every policy in it mentions `is_admin()`, and the bucket is created private. Run. Expected: fails, files missing.
 - [ ] **Step 2:** Write the three files. The check file is a read-only script that switches role (`anon`, `authenticated` with a non-owner email, `authenticated` with an owner email) and counts visible rows and objects. Run the test. Expected: pass.

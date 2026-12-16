@@ -17,8 +17,8 @@ sys.path.insert(0, os.path.dirname(HERE))
 import from_app  # noqa: E402
 
 WORKFLOW = ".github/workflows/reports.yml"
-MIGRATION = "supabase/migrations/20261215120000_site_reports.sql"
-CHECK = "supabase/migrations/20261215120000_site_reports.check.sql"
+MIGRATION = "supabase/migrations/20261216_site_reports.sql"
+CHECK = "supabase/checks/site_reports.sql"
 
 
 def read(path):

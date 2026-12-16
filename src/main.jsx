@@ -8,6 +8,8 @@ import { Portal } from './portal.jsx';
 import { People, Inspections, InspectionReview } from './owner_portal.jsx';
 import { Reports, ReportEdit } from './reports.jsx';
 import { startNav, NavRow } from './nav.jsx';
+import { HR, MyHR, useMyHr, JoinPage } from './hr.jsx';
+import { Page } from './owner.jsx';
 
 // The screen someone was heading for when a Google or emailed-link sign-in brought them back.
 // A moment after they arrive, the sign-in library wipes its tokens out of the address. An empty
@@ -50,7 +52,7 @@ function OwnerGate({ children }) {
       if (!session) {
         // remember the job link that was opened (e.g. from an email) so sign-in lands there
         const h = window.location.hash.replace(/^#/, '');
-        try { if (/^\/(request|subs|people|inspections?|reports?|settings|new)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
+        try { if (/^\/(request|subs|people|inspections?|reports?|settings|new|hr|me)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
         return alive && setState({ loading: false, session: null, admin: false });
       }
       // clean the sign-in tokens out of the address bar and go back to the page that was opened
@@ -69,12 +71,37 @@ function OwnerGate({ children }) {
   }, []);
   if (state.loading) return <div className="wrap">Loading…</div>;
   if (!state.session) return <Login />;
-  if (!state.admin) return (<>
+  if (!state.admin) return <NotOffice />;
+  return children;
+}
+
+// Signed in but not an office user: an employee sees their trainings and the handbook, anyone else a pointer to the portal.
+function NotOffice() {
+  const [hr, reload] = useMyHr();
+  if (hr.loading) return <div className="wrap">Loading…</div>;
+  if (hr.data) return (<>
+    <NavRow top />
+    <div className="wrap narrow">
+      <MyHR data={hr.data} reload={reload} />
+      <div className="btns"><button className="btn alt" onClick={() => sb.auth.signOut()}>Sign out</button></div>
+    </div>
+  </>);
+  return (<>
     <NavRow top />
     <div className="wrap narrow"><div className="card soft">This is the office area. Looking for your home or realtor portal?</div>
       <div className="btns"><a className="btn" href="#/portal">Go to my portal</a><button className="btn alt" onClick={() => sb.auth.signOut()}>Sign out</button></div></div>
   </>);
-  return children;
+}
+
+// #/me for office users who are also on the employee list.
+function MyPage() {
+  const [hr, reload] = useMyHr();
+  return (
+    <Page>
+      {hr.loading ? <p>Loading…</p> : hr.data ? <MyHR data={hr.data} reload={reload} office />
+        : <div className="card soft">There's no employee file with your email yet, so there are no trainings or handbook to show.</div>}
+    </Page>
+  );
 }
 
 function App() {
@@ -93,6 +120,8 @@ function App() {
   if (a === 'track' && b) return <TrackPage token={b} />;
   if (a === 'sub' && b) return <SubHome token={b} />;
   if (a === 'portal') return <Portal sub={b} id={c} />;
+  if (a === 'join' && b) return <JoinPage token={b} />;
+  if (a === 'myinfo') return <JoinPage />;
 
   // Owner pages
   let page;
@@ -104,6 +133,8 @@ function App() {
   else if (a === 'reports') page = <Reports />;
   else if (a === 'report' && b) page = <ReportEdit key={b} id={b} />;
   else if (a === 'settings') page = <Settings />;
+  else if (a === 'hr') page = <HR sub={b} id={c} />;
+  else if (a === 'me') page = <MyPage />;
   else if (a === 'new') page = <NewRequest />;
   else page = <Dashboard />;
   return <OwnerGate>{page}</OwnerGate>;
