@@ -9,6 +9,7 @@ import { SignBlock, SignedLine } from './signature.jsx';
 import { Page, q } from './owner.jsx';
 import { Payroll, PayStubs, MyPayStubs } from './payroll.jsx';
 import { FieldDay } from './field.jsx';
+import { RequiredVideos, requiredVideos, videoSummary } from './training_videos.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const addMonths = (d, m) => { const x = new Date(d + 'T12:00:00'); x.setMonth(x.getMonth() + Number(m)); return x.toISOString().slice(0, 10); };
@@ -583,6 +584,15 @@ function EmployeeTrainings({ emp }) {
 function TrainingTable({ recs, trainings, emps, reload }) {
   const [done, setDone] = useState(null);
   const [err, setErr] = useState('');
+  const [views, setViews] = useState([]);
+  const ids = recs.map((r) => r.id).join(',');
+  const loadViews = () => { if (recs.length) sb.from('training_video_views').select('*').in('record_id', recs.map((r) => r.id)).then(({ data }) => setViews(data || [])); };
+  useEffect(loadViews, [ids]);
+  const excuse = async (w) => {
+    if (!window.confirm('Excuse this video? Use this only when it will not play in the app. Show it to them another way.')) return;
+    const { error } = await sb.from('training_video_views').update({ excused_by: 'HR admin ' + today() }).eq('id', w.id);
+    if (error) setErr(error.message); else loadViews();
+  };
   const tById = useMemo(() => Object.fromEntries(trainings.map((t) => [t.id, t])), [trainings]);
   const save = async (ev) => {
     ev.preventDefault(); setErr('');
@@ -611,6 +621,8 @@ function TrainingTable({ recs, trainings, emps, reload }) {
           {emps && <td>{e ? <a href={`#/hr/employee/${e.id}`}>{fullName(e)}</a> : ''}</td>}
           <td>{tById[r.training_id]?.title || 'Training'}{r.trainer && <div className="small muted">by {r.trainer}</div>}{r.signoff_png && <SignedLine png={r.signoff_png} name={r.signoff_name} date={r.completed_on} />}</td>
           <td><span className={STATE_BADGE[s]}>{s}</span>
+            {(() => { const v = videoSummary(tById[r.training_id]?.links, views.filter((w) => w.record_id === r.id)); return v && !r.completed_on && (<div className="small muted">videos {v.done} of {v.total}
+              {v.stuck.map((w) => <div key={w.id}>A video won't play for them. <button className="link" onClick={() => excuse(w)}>Excuse it</button></div>)}</div>); })()}
             {r.best_score != null && <div className="small muted">test {r.best_score}%{r.test_passed_on && !r.completed_on && tById[r.training_id]?.hands_on ? ', needs hands-on sign-off' : ''}</div>}</td>
           <td className="hide-sm">{r.completed_on ? fmtDate(r.completed_on) : ''}</td>
           <td className="hide-sm">{r.completed_on ? (r.expires_on ? fmtDate(r.expires_on) : 'once') : (r.due_on ? fmtDate(r.due_on) : '')}</td>
@@ -706,13 +718,14 @@ export function Lesson({ text }) {
   if (!text) return null;
   const blocks = []; let list = null;
   for (const line of String(text).split('\n')) {
-    if (/^\s*-\s+/.test(line)) { if (!list) { list = []; blocks.push(list); } list.push(line.replace(/^\s*-\s+/, '')); }
+    if (/^\s*##\s+/.test(line)) { list = null; blocks.push({ h: line.replace(/^\s*##\s+/, '') }); }
+    else if (/^\s*-\s+/.test(line)) { if (!list) { list = []; blocks.push(list); } list.push(line.replace(/^\s*-\s+/, '')); }
     else { list = null; if (line.trim()) blocks.push(line); }
   }
-  return <div className="lesson">{blocks.map((b, i) => (Array.isArray(b) ? <ul key={i}>{b.map((li, j) => <li key={j}>{li}</li>)}</ul> : <p key={i}>{b}</p>))}</div>;
+  return <div className="lesson">{blocks.map((b, i) => (Array.isArray(b) ? <ul key={i}>{b.map((li, j) => <li key={j}>{li}</li>)}</ul> : b.h ? <h4 key={i}>{b.h}</h4> : <p key={i}>{b}</p>))}</div>;
 }
-export function Links({ links }) {
-  const list = Array.isArray(links) ? links : [];
+export function Links({ links, readingOnly = false }) {
+  const list = (Array.isArray(links) ? links : []).filter((l) => !readingOnly || l.kind !== 'video' || !requiredVideos([l]).length);
   if (!list.length) return null;
   const vids = list.filter((l) => l.kind === 'video'); const rd = list.filter((l) => l.kind !== 'video');
   const Item = ({ l }) => <li><a href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a></li>;
@@ -861,9 +874,10 @@ function Safety() {
           <div><label>OSHA rule</label><input value={edit.osha_ref || ''} onChange={(e) => setEdit({ ...edit, osha_ref: e.target.value })} placeholder="29 CFR 1926…" /></div>
         </div>
         <label>What it's for</label><input value={edit.description || ''} onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
-        <label>Lesson (start a line with "- " for a bullet)</label><textarea style={{ minHeight: 220 }} value={edit.lesson || ''} onChange={(e) => setEdit({ ...edit, lesson: e.target.value })} />
+        <label>Lesson (start a line with "## " for a heading, "- " for a bullet)</label><textarea style={{ minHeight: 220 }} value={edit.lesson || ''} onChange={(e) => setEdit({ ...edit, lesson: e.target.value })} />
         <label>Videos and reading, one per line: video | Title | https://…  or  read | Title | https://…</label>
         <textarea style={{ minHeight: 100, fontSize: '.85rem' }} value={edit.linksText ?? linksToText(edit.links)} onChange={(e) => setEdit({ ...edit, linksText: e.target.value })} />
+        <p className="small muted" style={{ marginTop: 4 }}>Every YouTube "video" line is required: employees watch it in the app and the test stays locked until they do. Other video links are shown but not required.</p>
         <div className="row">
           <div><label>Repeat every (months)</label><input type="number" min="0" value={edit.renew_months ?? ''} onChange={(e) => setEdit({ ...edit, renew_months: e.target.value })} placeholder="blank = once" /></div>
           <div><label>Passing score %</label><input type="number" min="1" max="100" value={edit.pass_pct ?? 80} onChange={(e) => setEdit({ ...edit, pass_pct: e.target.value })} /></div>
@@ -874,7 +888,7 @@ function Safety() {
         <div className="btns"><button className="btn sm">Save training</button><button type="button" className="btn sm alt" onClick={() => setEdit(null)}>Cancel</button></div>
       </form>)}
     {view === 'list' ? (<>
-      <div className="card soft"><strong>Starter content: needs your review.</strong> Lessons and tests are written from OSHA's construction rules (29 CFR 1926) and link only to official OSHA and EPA pages and Department of Labor videos. They don't replace hands-on training by a competent person: trainings marked "hands-on" stay open until you sign them off.</div>
+      <div className="card soft"><strong>Starter content: needs your review.</strong> Lessons and tests are written from OSHA's construction rules (29 CFR 1926) and link only to official OSHA, EPA and NIOSH pages and to official Department of Labor (OSHA) and CDC (NIOSH) videos. Every YouTube video is required: the test stays locked until it's watched in the app. They don't replace hands-on training by a competent person: trainings marked "hands-on" stay open until you sign them off.</div>
       {(() => {
         const tabs = [...new Set(['core', 'equipment', ...data.list.map(tabOf)])].filter((k) => data.list.some((t) => tabOf(t) === k));
         const cur = tabs.includes(tab) ? tab : tabs[0];
@@ -1012,6 +1026,8 @@ export function MyHR({ data, reload, office = false }) {
   const [open, setOpen] = useState(false);
   const [openT, setOpenT] = useState(null);
   const [testing, setTesting] = useState(null);
+  const [left, setLeft] = useState({});
+  const videosLeft = (t) => left[t.record_id] ?? requiredVideos(t.links, t.videos).filter((v) => !v.done).length;
   const me = data.employee;
   const changed = String(data.handbook_updated || '').slice(0, 10);
   const signedCurrent = me.handbook_signed_on && (!changed || me.handbook_signed_on >= changed);
@@ -1033,7 +1049,7 @@ export function MyHR({ data, reload, office = false }) {
     <div className="card" id="my-trainings">
       <h2 style={{ marginTop: 0 }}>My safety trainings</h2>
       {!data.trainings.length ? <p className="small muted" style={{ margin: 0 }}>Nothing assigned to you yet.</p> : (<>
-        {due.length > 0 && <p className="small" style={{ marginTop: 0 }}><strong>{due.length} to do.</strong> Open each one, read the lesson, watch the videos, then take the test.</p>}
+        {due.length > 0 && <p className="small" style={{ marginTop: 0 }}><strong>{due.length} to do.</strong> Open each one, read the lesson, watch every video, then take the test. The test unlocks after the videos.</p>}
         {data.trainings.map((t) => { const s = trainingState(t); const isOpen = openT === t.record_id; return (
           <div key={t.record_id} className="trow">
             <div className="spread">
@@ -1046,11 +1062,14 @@ export function MyHR({ data, reload, office = false }) {
             {isOpen && (<div style={{ marginTop: 10 }}>
               {t.osha_ref && <div className="small muted">{t.osha_ref}</div>}
               <Lesson text={t.lesson} />
-              <Links links={t.links} />
+              <RequiredVideos recordId={t.record_id} links={t.links} progress={t.videos} onChange={(v) => setLeft((m) => ({ ...m, [t.record_id]: v.filter((x) => !x.done).length }))} />
+              <Links links={t.links} readingOnly />
               {testing === t.record_id
                 ? <TakeTest recordId={t.record_id} onCancel={() => setTesting(null)} onDone={() => { setTesting(null); reload(); }} />
                 : Number(t.questions) > 0
-                  ? <div className="btns"><button className="btn sm" onClick={() => setTesting(t.record_id)}>{t.test_passed_on ? 'Retake the test' : 'Take the test'}</button></div>
+                  ? (videosLeft(t) > 0
+                    ? <div className="btns"><button className="btn sm" disabled title="Watch every video first">Take the test</button><span className="small muted" style={{ alignSelf: 'center' }}>Locked until you watch {videosLeft(t) === 1 ? 'the last video' : `all ${videosLeft(t)} videos`}.</span></div>
+                    : <div className="btns"><button className="btn sm" onClick={() => setTesting(t.record_id)}>{t.test_passed_on ? 'Retake the test' : 'Take the test'}</button></div>)
                   : <p className="small muted">No online test for this one. Your supervisor signs it off.</p>}
             </div>)}
           </div>); })}
