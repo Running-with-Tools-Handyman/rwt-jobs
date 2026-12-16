@@ -65,6 +65,7 @@ class Backend:
         self.hr = False         # answer to rpc is_hr_admin (None = the HR setup has not been run on the database)
         self.rpcs = {}          # answers for other database functions, e.g. {'my_hr': {...}}
         self.calls = []         # names of database functions the page called, in order
+        self.sent = {}          # what the page last sent to each database function
         self.tables = {}        # rows to answer for a table, e.g. {'employees': [...]}; anything else is empty
 
     def answer(self, route):
@@ -98,12 +99,23 @@ class Backend:
                 return send({'code': 'PGRST202', 'details': None, 'hint': None,
                              'message': 'Could not find the function public.is_hr_admin without parameters in the schema cache'}, 404)
             return send(self.hr)
+        if path.startswith('/storage/v1/object/sign/'):
+            return send({'signedURL': '/object/sign/pretend.png?token=x'})
+        if path.startswith('/storage/v1/object/'):    # an upload
+            self.calls.append('upload:' + path[len('/storage/v1/object/'):])
+            return send({'Key': path[len('/storage/v1/object/'):]})
         if path.startswith('/rest/v1/rpc/'):
             name = path[len('/rest/v1/rpc/'):]
             self.calls.append(name)
+            self.sent[name] = req.post_data_json
             if name in self.rpcs:
                 return send(self.rpcs[name])
             return send({'code': 'P0001', 'details': None, 'hint': None, 'message': 'Not found'}, 400)
+        if path.startswith('/rest/v1/') and req.method == 'POST':     # an insert: answer with the new row
+            body = req.post_data_json
+            row = {'id': 'new-row-id', 'token': 'new-link-token', **(body[0] if isinstance(body, list) else body or {})}
+            self.calls.append('insert:' + path[len('/rest/v1/'):])
+            return send(row if 'vnd.pgrst.object' in (req.headers.get('accept') or '') else [row], 201)
         if path.startswith('/rest/v1/'):
             rows = self.tables.get(path[len('/rest/v1/'):], [])
             if rows and req.method == 'GET':

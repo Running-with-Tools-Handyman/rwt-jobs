@@ -3,7 +3,9 @@
 // employee office access does not let them see this tab. Files live in the private "hr" bucket
 // and open with links that stop working after 5 minutes.
 import React, { useEffect, useMemo, useState } from 'react';
-import { sb, fmtDate, telHref } from './lib.js';
+import { sb, fmtDate, telHref, smsHref, mailHref, link, appBase } from './lib.js';
+import { NavRow } from './nav.jsx';
+import { SignBlock, SignedLine } from './signature.jsx';
 import { Page, q } from './owner.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -50,6 +52,7 @@ export function HR({ sub, id }) {
   if (sub === 'handbook') return <Page><HrTabs on="/hr/handbook" /><Handbook /></Page>;
   if (sub === 'safety') return <Page><HrTabs on="/hr/safety" /><Safety /></Page>;
   if (sub === 'employee' && id) return <Page><HrTabs on="/hr" /><EmployeeFile id={id} /></Page>;
+  if (sub === 'print') return <Page><PrintFiles id={id} /></Page>;
   return <Page><HrTabs on="/hr" /><Employees /></Page>;
 }
 
@@ -60,10 +63,15 @@ export const DOC_KINDS = [
   { kind: 'state_w4', label: 'State withholding (SC W-4 / NC-4)', need: () => true, tip: 'SC W-4 for South Carolina, NC-4 for North Carolina.' },
   { kind: 'i9', label: 'Form I-9 and ID copies', need: () => true, tip: 'Done by day 3. Keep 3 years after hire or 1 year after they leave, whichever is later.' },
   { kind: 'everify', label: 'E-Verify confirmation', need: (e) => e.work_state !== 'NC', tip: 'South Carolina requires E-Verify for every new hire. North Carolina only at 25+ employees.' },
-  { kind: 'handbook_ack', label: 'Signed handbook acknowledgment', need: () => true, tip: 'Print the last page of the handbook, have them sign, upload it.' },
+  { kind: 'handbook_ack', label: 'Signed handbook acknowledgment', need: () => true, tip: 'They sign it in the app with their finger or mouse (My trainings & handbook), or print the last page, have them sign, and upload it.' },
+  { kind: 'info_cert', label: 'Signed employee info form', need: () => false },
   { kind: 'offer_letter', label: 'Offer letter / job description', need: () => false },
   { kind: 'direct_deposit', label: 'Direct deposit form', need: () => false },
-  { kind: 'drivers_license', label: "Driver's license copy", need: (e) => !!e.drives_company_vehicle },
+  { kind: 'drivers_license', label: "Driver's license copy", need: (e) => !!e.drives_company_vehicle, alt: ['dl_front'] },
+  { kind: 'dl_front', label: "Driver's license (front)", need: () => false },
+  { kind: 'dl_back', label: "Driver's license (back)", need: () => false },
+  { kind: 'id_front', label: 'Photo ID (front)', need: () => false },
+  { kind: 'id_back', label: 'Photo ID (back)', need: () => false },
   { kind: 'mvr', label: 'Driving record (MVR)', need: () => false, tip: 'Your vehicle insurer may ask for it.' },
   { kind: 'certification', label: 'License / certification', need: () => false, tip: 'EPA RRP, OSHA 10, CPR, trade licenses. Add the expiry date.' },
   { kind: 'background', label: 'Background check + signed consent', need: () => false, tip: 'A background check needs a separate signed disclosure (federal FCRA).' },
@@ -71,7 +79,7 @@ export const DOC_KINDS = [
   { kind: 'other', label: 'Other', need: () => false },
 ];
 const kindLabel = (k) => DOC_KINDS.find((d) => d.kind === k)?.label || k;
-export const missingPapers = (e, docs) => DOC_KINDS.filter((d) => d.need(e) && !docs.some((x) => x.employee_id === e.id && x.kind === d.kind));
+export const missingPapers = (e, docs) => DOC_KINDS.filter((d) => d.need(e) && !docs.some((x) => x.employee_id === e.id && [d.kind, ...(d.alt || [])].includes(x.kind)));
 
 // Training status for one record.
 export function trainingState(r) {
@@ -96,12 +104,13 @@ async function uploadFile(employeeId, file) {
 
 // ---------------- Employees list ----------------
 const ACCESS_LABEL = { none: 'No sign-in', office: 'Office', office_hr: 'Office + HR' };
-const STATUS_LABEL = { active: 'Active', on_leave: 'On leave', terminated: 'Former' };
+const STATUS_LABEL = { candidate: 'Prospective', active: 'Active', on_leave: 'On leave', terminated: 'Former' };
 
 function Employees() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [former, setFormer] = useState(false);
+  const [invite, setInvite] = useState(null);
   useEffect(() => {
     Promise.all([
       q(sb.from('employees').select('*').order('last_name')),
@@ -113,7 +122,8 @@ function Employees() {
   if (!data) return <p>Loading…</p>;
   const shown = data.emps.filter((e) => former || e.status !== 'terminated');
   return (<>
-    <div className="spread"><h1>Employees</h1><a className="btn sm" href="#/hr/employee/new">+ Add employee</a></div>
+    <div className="spread"><h1>Employees</h1><span className="btns" style={{ margin: 0 }}><a className="btn sm alt" href="#/hr/print">Print all files</a><button className="btn sm" onClick={() => setInvite({ first_name: '', last_name: '', phone: '', email: '', status: 'candidate' })}>Send an onboarding link</button><a className="btn sm alt" href="#/hr/employee/new">+ Add employee myself</a></span></div>
+    {invite && <InviteNew f={invite} setF={setInvite} />}
     {!shown.length ? <p className="muted">No employee files yet. Add your first one.</p> : (
       <table><thead><tr><th>Name</th><th className="hide-sm">Job</th><th className="hide-sm">Hired</th><th>Paperwork</th><th>Safety</th><th className="hide-sm">Dashboard</th></tr></thead>
         <tbody>{shown.map((e) => {
@@ -234,7 +244,7 @@ function EmployeeFile({ id }) {
         <div><label>Works in</label><select value={f.work_state} onChange={set('work_state')}><option value="SC">South Carolina</option><option value="NC">North Carolina</option><option value="both">Both</option></select></div>
       </div>
       <div className="row">
-        <div><label>Status</label><select value={f.status} onChange={set('status')}><option value="active">Active</option><option value="on_leave">On leave</option><option value="terminated">Former employee</option></select></div>
+        <div><label>Status</label><select value={f.status} onChange={set('status')}><option value="candidate">Prospective (not hired yet)</option><option value="active">Active</option><option value="on_leave">On leave</option><option value="terminated">Former employee</option></select></div>
         <div><label>Hire date</label><input type="date" value={f.hire_date} onChange={set('hire_date')} /></div>
         {f.status === 'terminated' && <div><label>Last day</label><input type="date" value={f.end_date} onChange={set('end_date')} /></div>}
       </div>
@@ -271,14 +281,96 @@ function EmployeeFile({ id }) {
       {msg && <div className="ok">{msg}</div>}
       <div className="btns"><button className="btn sm">{isNew ? 'Create employee file' : 'Save'}</button>
         <a className="btn sm alt" href="#/hr">Cancel</a>
+        {!isNew && <a className="btn sm alt" href={`#/hr/print/${id}`}>Print file</a>}
         {!isNew && <button type="button" className="link" style={{ marginLeft: 'auto', color: '#b00020' }} onClick={remove}>Delete file</button>}</div>
     </form>
     {!isNew && <>
+      <InviteCard emp={f} id={id} />
       <AccessCard emp={f} id={id} reload={load} />
       <Papers emp={{ ...f, id }} />
       <EmployeeTrainings emp={{ ...f, id }} />
     </>}
   </>);
+}
+
+// ---------------- Onboarding links (owner side) ----------------
+const joinLink = (token) => link('/join/' + token);
+const inviteText = (first, url) => `Hi ${first || 'there'}, it's Running With Tools Handyman. Please fill out your employee info here and upload a photo of the front and back of your driver's license and ID. You'll make a login with your personal email: ${url}`;
+
+function ShareInvite({ emp, token }) {
+  const [copied, setCopied] = useState(false);
+  const url = joinLink(token);
+  const msg = inviteText(emp.preferred_name || emp.first_name, url);
+  return (<>
+    <div className="linkbox small" style={{ wordBreak: 'break-all' }}>{url}</div>
+    <div className="btns">
+      {emp.phone && <a className="btn sm" href={smsHref(emp.phone, msg)}>Text it</a>}
+      <a className="btn sm alt" href={mailHref(emp.email || '', 'Your Running With Tools employee info', msg)}>Email it</a>
+      <button type="button" className="btn sm alt" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ } }}>{copied ? 'Copied' : 'Copy link'}</button>
+    </div>
+  </>);
+}
+
+function InviteNew({ f, setF }) {
+  const [err, setErr] = useState('');
+  const [made, setMade] = useState(null);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const create = async (ev) => {
+    ev.preventDefault(); setErr('');
+    try {
+      const emp = await q(sb.from('employees').insert({ first_name: f.first_name.trim(), last_name: f.last_name.trim(), phone: blank(f.phone.trim()), email: blank(f.email.trim().toLowerCase()), status: f.status }).select('*').single());
+      const inv = await q(sb.from('employee_invites').insert({ employee_id: emp.id }).select('token').single());
+      setMade({ emp, token: inv.token });
+    } catch (x) { setErr(/employees_email_key/.test(x.message) ? 'Another employee file already uses that email.' : x.message); }
+  };
+  if (made) return (
+    <div className="card">
+      <h2 style={{ marginTop: 0 }}>Link ready for {made.emp.first_name}</h2>
+      <p className="small" style={{ marginTop: 0 }}>They open it, make a login with their personal email, fill in their info, and upload their license and ID. It works once and expires in 14 days.</p>
+      <ShareInvite emp={made.emp} token={made.token} />
+      <div className="btns"><a className="btn sm alt" href={`#/hr/employee/${made.emp.id}`}>Open their file</a><button className="btn sm alt" onClick={() => setF(null)}>Close</button></div>
+    </div>);
+  return (
+    <form className="card" onSubmit={create}>
+      <h2 style={{ marginTop: 0 }}>Send an onboarding link</h2>
+      <div className="row">
+        <div><label>First name</label><input required value={f.first_name} onChange={set('first_name')} /></div>
+        <div><label>Last name</label><input required value={f.last_name} onChange={set('last_name')} /></div>
+      </div>
+      <div className="row">
+        <div><label>Mobile (to text the link)</label><input type="tel" value={f.phone} onChange={set('phone')} /></div>
+        <div><label>Email (optional)</label><input type="email" value={f.email} onChange={set('email')} placeholder="leave blank: they pick their own" /></div>
+      </div>
+      <label>This person is</label>
+      <div className="tabs" role="radiogroup">
+        {[['candidate', 'Prospective (not hired yet)'], ['active', 'A current employee']].map(([k, l]) => (
+          <button key={k} type="button" role="radio" aria-checked={f.status === k} className={'btn sm' + (f.status === k ? '' : ' alt')} onClick={() => setF({ ...f, status: k })}>{l}</button>))}
+      </div>
+      {err && <div className="err">{err}</div>}
+      <div className="btns"><button className="btn sm">Make the link</button><button type="button" className="btn sm alt" onClick={() => setF(null)}>Cancel</button></div>
+      <p className="small muted" style={{ marginBottom: 0 }}>If you fill in an email, they must sign in with that one. ID photos are for your file. For the I-9 you still have to look at their original documents (in person, or with E-Verify's remote option), and copy IDs for every new hire the same way, not just some.</p>
+    </form>);
+}
+
+function InviteCard({ emp, id }) {
+  const [list, setList] = useState(null);
+  const [err, setErr] = useState('');
+  const load = async () => setList(await q(sb.from('employee_invites').select('*').eq('employee_id', id).order('created_at', { ascending: false })));
+  useEffect(() => { load().catch((x) => setErr(x.message)); }, [id]);
+  const make = async () => { try { await q(sb.from('employee_invites').insert({ employee_id: id })); load(); } catch (x) { setErr(x.message); } };
+  if (!list) return null;
+  const cur = list.find((i) => !i.used_at && new Date(i.expires_at) > new Date());
+  const used = list.find((i) => i.used_at);
+  return (
+    <div className="card" id="onboarding">
+      <div className="spread"><h2 style={{ margin: 0 }}>Onboarding link</h2>{!cur && <button className="btn sm" onClick={make}>{list.length ? 'Make a new link' : 'Make a link'}</button>}</div>
+      {err && <div className="err">{err}</div>}
+      {emp.onboarded_at && <p className="small" style={{ marginBottom: 0 }}><span className="badge solid">Filled out</span> They last updated their info on {fmtDate(emp.onboarded_at)}.</p>}
+      {used && <p className="small muted">Login tied to {used.used_by_email} on {fmtDate(used.used_at)}.</p>}
+      {cur ? (<><p className="small" style={{ marginBottom: 4 }}>Works until {fmtDate(cur.expires_at)}, once.</p><ShareInvite emp={emp} token={cur.token} /></>)
+        : !used && <p className="small muted">Send them a link to fill in their own info, make a login, and upload their license and ID.</p>}
+    </div>
+  );
 }
 
 function AccessCard({ emp, id, reload }) {
@@ -339,7 +431,7 @@ function Papers({ emp }) {
       <div className="spread"><h2 style={{ margin: 0 }}>Papers on file</h2>{!add && <button className="btn sm" onClick={() => setAdd({ kind: 'w4', title: '', signed_on: today(), expires_on: '', notes: '', file: null })}>+ Add a paper</button>}</div>
       {err && <div className="err">{err}</div>}
       <ul className="small" style={{ listStyle: 'none', padding: 0 }}>
-        {needed.map((d) => { const has = docs.some((x) => x.kind === d.kind); return (
+        {needed.map((d) => { const has = docs.some((x) => [d.kind, ...(d.alt || [])].includes(x.kind)); return (
           <li key={d.kind} style={{ padding: '4px 0' }}><span aria-hidden="true">{has ? '✓' : '○'}</span> <strong>{d.label}</strong>{has ? '' : <span className="badge urgent" style={{ marginLeft: 6 }}>missing</span>}{d.tip && <div className="muted" style={{ marginLeft: 18 }}>{d.tip}</div>}</li>); })}
       </ul>
       {add && (
@@ -360,7 +452,7 @@ function Papers({ emp }) {
         <table><thead><tr><th>Paper</th><th className="hide-sm">Signed</th><th>Expires</th><th></th></tr></thead>
           <tbody>{docs.map((d) => (
             <tr key={d.id}>
-              <td><strong>{kindLabel(d.kind)}</strong>{d.title && d.title !== kindLabel(d.kind) && <div className="small muted">{d.title}</div>}{d.notes && <div className="small muted">{d.notes}</div>}</td>
+              <td><strong>{kindLabel(d.kind)}</strong>{d.title && d.title !== kindLabel(d.kind) && <div className="small muted">{d.title}</div>}{d.notes && <div className="small muted">{d.notes}</div>}{d.signature_png && <SignedLine png={d.signature_png} name={d.signer_name} date={d.signed_on} />}</td>
               <td className="hide-sm">{d.signed_on ? fmtDate(d.signed_on) : ''}</td>
               <td>{d.expires_on ? <span className={daysUntil(d.expires_on) < 30 ? 'badge urgent' : ''}>{fmtDate(d.expires_on)}</span> : ''}</td>
               <td className="num">{d.file_path && <button className="btn sm alt" onClick={() => openFile(d.file_path)}>Open</button>}{' '}<button className="link" style={{ color: '#b00020' }} onClick={() => remove(d)}>Delete</button></td>
@@ -415,8 +507,11 @@ function TrainingTable({ recs, trainings, emps, reload }) {
     try {
       const t = tById[done.training_id];
       const file_path = done.file ? await uploadFile(done.employee_id, done.file) : done.file_path || null;
+      const handsOn = t?.hands_on && !done.signoff_png_old;
+      if (handsOn && (!done.signoff_name.trim() || !done.sig)) throw new Error('The supervisor prints their name and signs to sign off.');
       await q(sb.from('training_records').update({
-        completed_on: done.completed_on, trainer: blank(done.trainer), notes: blank(done.notes), file_path,
+        completed_on: done.completed_on, trainer: blank(done.trainer) || blank(done.signoff_name), notes: blank(done.notes), file_path,
+        ...(done.sig ? { signoff_name: done.signoff_name.trim(), signoff_png: done.sig } : {}),
         expires_on: t?.renew_months ? addMonths(done.completed_on, t.renew_months) : null,
       }).eq('id', done.id));
       setDone(null); reload();
@@ -432,13 +527,14 @@ function TrainingTable({ recs, trainings, emps, reload }) {
       <tbody>{recs.map((r) => { const s = trainingState(r); const e = emps && emps.find((x) => x.id === r.employee_id); return (
         <tr key={r.id}>
           {emps && <td>{e ? <a href={`#/hr/employee/${e.id}`}>{fullName(e)}</a> : ''}</td>}
-          <td>{tById[r.training_id]?.title || 'Training'}{r.trainer && <div className="small muted">by {r.trainer}</div>}</td>
-          <td><span className={STATE_BADGE[s]}>{s}</span></td>
+          <td>{tById[r.training_id]?.title || 'Training'}{r.trainer && <div className="small muted">by {r.trainer}</div>}{r.signoff_png && <SignedLine png={r.signoff_png} name={r.signoff_name} date={r.completed_on} />}</td>
+          <td><span className={STATE_BADGE[s]}>{s}</span>
+            {r.best_score != null && <div className="small muted">test {r.best_score}%{r.test_passed_on && !r.completed_on && tById[r.training_id]?.hands_on ? ', needs hands-on sign-off' : ''}</div>}</td>
           <td className="hide-sm">{r.completed_on ? fmtDate(r.completed_on) : ''}</td>
           <td className="hide-sm">{r.completed_on ? (r.expires_on ? fmtDate(r.expires_on) : 'once') : (r.due_on ? fmtDate(r.due_on) : '')}</td>
           <td className="num">
             {r.file_path && <><button className="btn sm alt" onClick={() => openFile(r.file_path)}>Sign-in sheet</button>{' '}</>}
-            <button className="link" onClick={() => setDone({ ...r, completed_on: r.completed_on || today(), trainer: r.trainer || '', notes: r.notes || '', file: null })}>{r.completed_on ? 'Edit' : 'Mark done'}</button>{' · '}
+            <button className="link" onClick={() => setDone({ ...r, completed_on: r.completed_on || today(), trainer: r.trainer || '', notes: r.notes || '', file: null, signoff_name: r.signoff_name || '', sig: '', signoff_png_old: r.signoff_png || '' })}>{r.completed_on ? 'Edit' : (tById[r.training_id]?.hands_on ? 'Sign off' : 'Mark done')}</button>{' · '}
             <button className="link" style={{ color: '#b00020' }} onClick={() => remove(r)}>Remove</button></td>
         </tr>); })}</tbody></table>
     {done && (
@@ -450,6 +546,10 @@ function TrainingTable({ recs, trainings, emps, reload }) {
         </div>
         <label>Sign-in sheet or certificate (optional)</label><input type="file" accept="image/*,application/pdf" onChange={(e) => setDone({ ...done, file: e.target.files[0] || null })} />
         <label>Notes</label><input value={done.notes} onChange={(e) => setDone({ ...done, notes: e.target.value })} />
+        {done.signoff_png_old
+          ? <><label>Signed off by</label><SignedLine png={done.signoff_png_old} name={done.signoff_name} date={done.completed_on} /></>
+          : <><p className="small" style={{ marginBottom: 0 }}><strong>Supervisor sign-off</strong>{tById[done.training_id]?.hands_on ? ': I watched them do it safely.' : ' (optional)'}</p>
+            <SignBlock name={done.signoff_name} setName={(v) => setDone((d) => ({ ...d, signoff_name: v }))} setSig={(v) => setDone((d) => ({ ...d, sig: v }))} nameLabel="Supervisor, print name" /></>}
         <div className="btns"><button className="btn sm">Save</button><button type="button" className="btn sm alt" onClick={() => setDone(null)}>Cancel</button></div>
       </form>)}
   </>);
@@ -513,18 +613,98 @@ function Handbook() {
 }
 
 // ---------------- Safety trainings ----------------
+export const CATEGORY = { core: 'Construction safety (everyone)', equipment: 'Lifts and equipment', trade: 'Trade trainings' };
+
+// Lesson text: lines starting with "- " become bullet points.
+export function Lesson({ text }) {
+  if (!text) return null;
+  const blocks = []; let list = null;
+  for (const line of String(text).split('\n')) {
+    if (/^\s*-\s+/.test(line)) { if (!list) { list = []; blocks.push(list); } list.push(line.replace(/^\s*-\s+/, '')); }
+    else { list = null; if (line.trim()) blocks.push(line); }
+  }
+  return <div className="lesson">{blocks.map((b, i) => (Array.isArray(b) ? <ul key={i}>{b.map((li, j) => <li key={j}>{li}</li>)}</ul> : <p key={i}>{b}</p>))}</div>;
+}
+export function Links({ links }) {
+  const list = Array.isArray(links) ? links : [];
+  if (!list.length) return null;
+  const vids = list.filter((l) => l.kind === 'video'); const rd = list.filter((l) => l.kind !== 'video');
+  const Item = ({ l }) => <li><a href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a></li>;
+  return (<div className="small">
+    {vids.length > 0 && <><strong>OSHA videos</strong><ul className="linklist">{vids.map((l, i) => <Item key={i} l={l} />)}</ul></>}
+    {rd.length > 0 && <><strong>Official reading</strong><ul className="linklist">{rd.map((l, i) => <Item key={i} l={l} />)}</ul></>}
+  </div>);
+}
+const linksToText = (links) => (Array.isArray(links) ? links : []).map((l) => `${l.kind === 'video' ? 'video' : 'read'} | ${l.title} | ${l.url}`).join('\n');
+const textToLinks = (t) => String(t || '').split('\n').map((x) => x.split('|').map((y) => y.trim())).filter((x) => x.length >= 3 && /^https:\/\//.test(x[2]))
+  .map(([kind, title, url]) => ({ kind: kind === 'video' ? 'video' : 'read', title, url }));
+
+// Assign many trainings to many employees at once. Skips anyone who already has a current or open record.
+function BulkAssign({ list, emps, newest, onDone, onClose }) {
+  const [pickT, setPickT] = useState(() => new Set());
+  const [pickE, setPickE] = useState(() => new Set(emps.map((e) => e.id)));
+  const [due, setDue] = useState(addMonths(today(), 1));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const flip = (set, setter, id) => { const n = new Set(set); n.has(id) ? n.delete(id) : n.add(id); setter(n); setMsg(''); };
+  const setMany = (set, setter, ids, on) => { const n = new Set(set); ids.forEach((id) => (on ? n.add(id) : n.delete(id))); setter(n); setMsg(''); };
+  const rows = [];
+  for (const t of list) if (pickT.has(t.id)) for (const e of emps) if (pickE.has(e.id)
+    && !newest.some((r) => r.employee_id === e.id && r.training_id === t.id && trainingState(r) !== 'expired')) rows.push({ employee_id: e.id, training_id: t.id, due_on: due || null });
+  const pairs = pickT.size * pickE.size;
+  const go = async () => {
+    if (!rows.length) return;
+    setBusy(true); setErr('');
+    try { await q(sb.from('training_records').insert(rows)); setMsg(`Assigned ${rows.length} training${rows.length === 1 ? '' : 's'}.`); setPickT(new Set()); onDone(); } catch (x) { setErr(x.message); }
+    setBusy(false);
+  };
+  const allT = list.length > 0 && list.every((t) => pickT.has(t.id));
+  const allE = emps.length > 0 && emps.every((e) => pickE.has(e.id));
+  return (
+    <div className="card" id="bulk-assign">
+      <div className="spread"><h2 style={{ margin: 0 }}>Assign trainings</h2><button className="link" onClick={onClose}>Close</button></div>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <div>
+          <div className="spread"><strong>1. Trainings</strong><label className="check"><input type="checkbox" checked={allT} onChange={(e) => setMany(pickT, setPickT, list.map((t) => t.id), e.target.checked)} />All trainings</label></div>
+          {Object.entries(CATEGORY).map(([k, label]) => { const g = list.filter((t) => (t.category || 'core') === k); if (!g.length) return null; const all = g.every((t) => pickT.has(t.id)); return (
+            <div key={k} className="pickgroup">
+              <label className="check"><input type="checkbox" checked={all} onChange={(e) => setMany(pickT, setPickT, g.map((t) => t.id), e.target.checked)} /><strong>{label}</strong></label>
+              {g.map((t) => <label key={t.id} className="check sub"><input type="checkbox" checked={pickT.has(t.id)} onChange={() => flip(pickT, setPickT, t.id)} />{t.title}</label>)}
+            </div>); })}
+        </div>
+        <div>
+          <div className="spread"><strong>2. Employees</strong><label className="check"><input type="checkbox" checked={allE} onChange={(e) => setMany(pickE, setPickE, emps.map((x) => x.id), e.target.checked)} />All employees</label></div>
+          {!emps.length && <p className="small muted">No employees yet.</p>}
+          {emps.map((e) => <label key={e.id} className="check sub"><input type="checkbox" checked={pickE.has(e.id)} onChange={() => flip(pickE, setPickE, e.id)} />{fullName(e)}{e.status === 'candidate' ? ' (prospective)' : ''}</label>)}
+          <label style={{ marginTop: 12 }}>3. Due by</label><input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+        </div>
+      </div>
+      {err && <div className="err">{err}</div>}
+      {msg && <div className="ok">{msg}</div>}
+      <div className="btns">
+        <button className="btn" disabled={busy || !rows.length} onClick={go}>{busy ? 'Assigning…' : `Assign ${pickT.size} training${pickT.size === 1 ? '' : 's'} to ${pickE.size} employee${pickE.size === 1 ? '' : 's'}`}</button>
+      </div>
+      {pairs > rows.length && <p className="small muted" style={{ marginBottom: 0 }}>{pairs - rows.length} already assigned or up to date, so they're skipped.</p>}
+    </div>);
+}
+
 function Safety() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [edit, setEdit] = useState(null);
+  const [open, setOpen] = useState(null);
   const [view, setView] = useState('attention');
+  const [bulk, setBulk] = useState(false);
   const load = async () => {
-    const [list, recs, emps] = await Promise.all([
+    const [list, recs, emps, qs, attempts] = await Promise.all([
       q(sb.from('safety_trainings').select('*').order('sort')),
       q(sb.from('training_records').select('*').order('assigned_on', { ascending: false })),
       q(sb.from('employees').select('id, first_name, last_name, preferred_name, status').neq('status', 'terminated').order('last_name')),
+      q(sb.from('training_questions').select('id, training_id')),
+      q(sb.from('training_attempts').select('*').order('taken_at', { ascending: false }).limit(300)),
     ]);
-    setData({ list, recs, emps });
+    setData({ list, recs, emps, qs, attempts });
   };
   useEffect(() => { load().catch((x) => setErr(x.message)); }, []);
   if (!data) return <p>{err || 'Loading…'}</p>;
@@ -533,9 +713,15 @@ function Safety() {
   // only the newest record per employee + training counts toward status
   const newest = recs.filter((r, i) => recs.findIndex((x) => x.employee_id === r.employee_id && x.training_id === r.training_id) === i);
   const attention = newest.filter((r) => trainingState(r) !== 'current');
+  const nQ = (t) => data.qs.filter((x) => x.training_id === t.id).length;
   const save = async (ev) => {
     ev.preventDefault(); setErr('');
-    const row = { title: edit.title, description: blank(edit.description), topics: blank(edit.topics), renew_months: edit.renew_months === '' || edit.renew_months == null ? null : Number(edit.renew_months), required_for_all: !!edit.required_for_all, active: edit.active !== false, sort: Number(edit.sort) || 0 };
+    const row = {
+      title: edit.title, description: blank(edit.description), category: edit.category || 'core', osha_ref: blank(edit.osha_ref), lesson: blank(edit.lesson),
+      links: textToLinks(edit.linksText ?? linksToText(edit.links)), pass_pct: Number(edit.pass_pct) || 80, hands_on: !!edit.hands_on,
+      renew_months: edit.renew_months === '' || edit.renew_months == null ? null : Number(edit.renew_months),
+      required_for_all: !!edit.required_for_all, active: edit.active !== false, sort: Number(edit.sort) || 0, updated_at: new Date().toISOString(),
+    };
     try { if (edit.id) await q(sb.from('safety_trainings').update(row).eq('id', edit.id)); else await q(sb.from('safety_trainings').insert(row)); setEdit(null); load(); } catch (x) { setErr(x.message); }
   };
   const assignAll = async (t) => {
@@ -546,39 +732,149 @@ function Safety() {
     try { await q(sb.from('training_records').insert(rows)); load(); } catch (x) { setErr(x.message); }
   };
   const count = (t) => newest.filter((r) => r.training_id === t.id && trainingState(r) === 'current').length;
+  const tTitle = (id) => data.list.find((t) => t.id === id)?.title || 'Training';
+  const eName = (id) => { const e = data.emps.find((x) => x.id === id); return e ? fullName(e) : 'Former employee'; };
   return (<>
-    <div className="spread"><h1>Safety trainings</h1><button className="btn sm" onClick={() => setEdit({ title: '', description: '', topics: '', renew_months: 12, required_for_all: true, active: true, sort: (data.list.at(-1)?.sort || 0) + 1 })}>+ Add training</button></div>
+    <div className="spread"><h1>Safety trainings</h1><span className="btns" style={{ margin: 0 }}><button className="btn sm" onClick={() => setBulk((v) => !v)}>Assign trainings</button><button className="btn sm alt" onClick={() => setEdit({ title: '', description: '', category: 'core', osha_ref: '', lesson: '', linksText: '', pass_pct: 80, hands_on: false, renew_months: 12, required_for_all: false, active: true, sort: (data.list.at(-1)?.sort || 0) + 1 })}>+ Add training</button></span></div>
     {err && <div className="err">{err}</div>}
+    {bulk && <BulkAssign list={data.list.filter((t) => t.active)} emps={data.emps} newest={newest} onDone={() => load()} onClose={() => setBulk(false)} />}
     <div className="tabs">
       <button className={'btn sm' + (view === 'attention' ? '' : ' alt')} onClick={() => setView('attention')}>Needs attention ({attention.length})</button>
       <button className={'btn sm' + (view === 'all' ? '' : ' alt')} onClick={() => setView('all')}>All records ({newest.length})</button>
-      <button className={'btn sm' + (view === 'list' ? '' : ' alt')} onClick={() => setView('list')}>Training list ({data.list.length})</button>
+      <button className={'btn sm' + (view === 'scores' ? '' : ' alt')} onClick={() => setView('scores')}>Test scores ({data.attempts.length})</button>
+      <button className={'btn sm' + (view === 'list' ? '' : ' alt')} onClick={() => setView('list')}>Training list ({data.list.filter((t) => t.active).length})</button>
     </div>
     {edit && (
       <form className="card" onSubmit={save}>
         <label>Training</label><input required value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
+        <div className="row">
+          <div><label>Group</label><select value={edit.category || 'core'} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>{Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          <div><label>OSHA rule</label><input value={edit.osha_ref || ''} onChange={(e) => setEdit({ ...edit, osha_ref: e.target.value })} placeholder="29 CFR 1926…" /></div>
+        </div>
         <label>What it's for</label><input value={edit.description || ''} onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
-        <label>What to cover</label><textarea value={edit.topics || ''} onChange={(e) => setEdit({ ...edit, topics: e.target.value })} />
+        <label>Lesson (start a line with "- " for a bullet)</label><textarea style={{ minHeight: 220 }} value={edit.lesson || ''} onChange={(e) => setEdit({ ...edit, lesson: e.target.value })} />
+        <label>Videos and reading, one per line: video | Title | https://…  or  read | Title | https://…</label>
+        <textarea style={{ minHeight: 100, fontSize: '.85rem' }} value={edit.linksText ?? linksToText(edit.links)} onChange={(e) => setEdit({ ...edit, linksText: e.target.value })} />
         <div className="row">
           <div><label>Repeat every (months)</label><input type="number" min="0" value={edit.renew_months ?? ''} onChange={(e) => setEdit({ ...edit, renew_months: e.target.value })} placeholder="blank = once" /></div>
+          <div><label>Passing score %</label><input type="number" min="1" max="100" value={edit.pass_pct ?? 80} onChange={(e) => setEdit({ ...edit, pass_pct: e.target.value })} /></div>
         </div>
+        <label className="check"><input type="checkbox" checked={!!edit.hands_on} onChange={(e) => setEdit({ ...edit, hands_on: e.target.checked })} />Needs a hands-on sign-off from a supervisor after the test</label>
         <label className="check"><input type="checkbox" checked={!!edit.required_for_all} onChange={(e) => setEdit({ ...edit, required_for_all: e.target.checked })} />Required for every employee</label>
         <label className="check"><input type="checkbox" checked={edit.active !== false} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} />In use</label>
         <div className="btns"><button className="btn sm">Save training</button><button type="button" className="btn sm alt" onClick={() => setEdit(null)}>Cancel</button></div>
       </form>)}
-    {view === 'list' ? (
-      <>{data.list.map((t) => (
-        <div key={t.id} className="card" style={{ opacity: t.active ? 1 : 0.5 }}>
-          <div className="spread"><strong>{t.title}</strong><span className="small"><button className="link" onClick={() => assignAll(t)}>Assign to everyone</button> · <button className="link" onClick={() => setEdit(t)}>Edit</button></span></div>
-          {t.description && <div className="small">{t.description}</div>}
-          {t.topics && <div className="small muted" style={{ marginTop: 4 }}>{t.topics}</div>}
-          <div className="small" style={{ marginTop: 6 }}>{t.renew_months ? `Every ${t.renew_months} months` : 'Once'} · {t.required_for_all ? 'Everyone' : 'Only those who need it'} · {count(t)} of {data.emps.length} current</div>
-        </div>))}
-        <p className="small muted">Starter list for a Carolinas handyman crew, based on the OSHA construction rules (SC OSHA and NC OSH enforce the same standards). Edit it to fit your work. Lead-safe (EPA RRP) is required for anyone disturbing paint in homes built before 1978.</p></>
+    {view === 'list' ? (<>
+      <div className="card soft"><strong>Starter content: needs your review.</strong> Lessons and tests are written from OSHA's construction rules (29 CFR 1926) and link only to official OSHA and EPA pages and Department of Labor videos. They don't replace hands-on training by a competent person: trainings marked "hands-on" stay open until you sign them off.</div>
+      {Object.entries(CATEGORY).map(([cat, label]) => {
+        const list = data.list.filter((t) => (t.category || 'core') === cat);
+        if (!list.length) return null;
+        return (<section key={cat}><h2>{label}</h2>{list.map((t) => (
+          <div key={t.id} className="card" style={{ opacity: t.active ? 1 : 0.5 }}>
+            <div className="spread"><button type="button" className="link" style={{ fontWeight: 700, textAlign: 'left' }} onClick={() => setOpen(open === t.id ? null : t.id)} aria-expanded={open === t.id}>{t.title}</button>
+              <span className="small"><button className="link" onClick={() => assignAll(t)}>Assign to everyone</button> · <button className="link" onClick={() => setEdit({ ...t, linksText: undefined })}>Edit</button></span></div>
+            {t.description && <div className="small">{t.description}</div>}
+            <div className="small muted" style={{ marginTop: 4 }}>{t.osha_ref}</div>
+            <div className="small" style={{ marginTop: 6 }}>{t.renew_months ? `Every ${t.renew_months} months` : 'Once'} · {t.required_for_all ? 'Everyone' : 'Only those who need it'} · {nQ(t)} test questions{t.hands_on ? ' · hands-on sign-off' : ''} · {count(t)} of {data.emps.length} current</div>
+            {open === t.id && <div style={{ marginTop: 12 }}><Lesson text={t.lesson} /><Links links={t.links} /><Questions training={t} onChange={load} /></div>}
+          </div>))}</section>);
+      })}
+    </>) : view === 'scores' ? (
+      data.attempts.length ? (
+        <table><thead><tr><th>Employee</th><th>Training</th><th>Score</th><th className="hide-sm">Taken</th></tr></thead>
+          <tbody>{data.attempts.map((a) => (
+            <tr key={a.id}><td>{eName(a.employee_id)}</td><td>{tTitle(a.training_id)}</td>
+              <td><span className={a.passed ? 'badge solid' : 'badge urgent'}>{a.score}% {a.passed ? 'pass' : 'fail'}</span> <span className="small muted">{a.correct}/{a.total}</span></td>
+              <td className="hide-sm">{fmtDate(a.taken_at)}</td></tr>))}</tbody></table>
+      ) : <p className="muted">No tests taken yet. Employees take them from their own sign-in.</p>
     ) : (view === 'attention' ? attention : newest).length ? (
       <TrainingTable recs={view === 'attention' ? attention : newest} trainings={data.list} emps={data.emps} reload={load} />
     ) : <p className="muted">{view === 'attention' ? 'Everyone is up to date.' : 'No trainings assigned yet. Open an employee file and press "Assign the required", or use "Assign to everyone" on the training list.'}</p>}
   </>);
+}
+
+// The owner's editor for one training's test questions.
+function Questions({ training, onChange }) {
+  const [list, setList] = useState(null);
+  const [edit, setEdit] = useState(null);
+  const [err, setErr] = useState('');
+  const load = async () => setList(await q(sb.from('training_questions').select('*').eq('training_id', training.id).order('sort')));
+  useEffect(() => { load().catch((x) => setErr(x.message)); }, [training.id]);
+  const save = async (ev) => {
+    ev.preventDefault(); setErr('');
+    const choices = edit.choicesText.split('\n').map((x) => x.trim()).filter(Boolean);
+    const answer = Number(edit.answer) - 1;
+    if (choices.length < 2) return setErr('Give at least 2 answers, one per line.');
+    if (!(answer >= 0 && answer < choices.length)) return setErr(`The right answer number must be 1 to ${choices.length}.`);
+    const row = { training_id: training.id, question: edit.question, choices, answer, explain: blank(edit.explain), sort: Number(edit.sort) || 0 };
+    try { if (edit.id) await q(sb.from('training_questions').update(row).eq('id', edit.id)); else await q(sb.from('training_questions').insert(row)); setEdit(null); await load(); onChange?.(); } catch (x) { setErr(x.message); }
+  };
+  const remove = async (x) => { if (!window.confirm('Delete this question?')) return; try { await q(sb.from('training_questions').delete().eq('id', x.id)); await load(); onChange?.(); } catch (e) { setErr(e.message); } };
+  if (!list) return <p className="small">{err || 'Loading test…'}</p>;
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div className="spread"><strong>Test ({list.length} questions, pass at {training.pass_pct || 80}%)</strong>
+        <button className="link small" onClick={() => setEdit({ question: '', choicesText: '', answer: 1, explain: '', sort: (list.at(-1)?.sort || 0) + 1 })}>+ Add question</button></div>
+      {err && <div className="err">{err}</div>}
+      <ol className="small">{list.map((x) => (
+        <li key={x.id} style={{ marginBottom: 8 }}>{x.question}
+          <ul>{x.choices.map((c, i) => <li key={i} style={i === x.answer ? { fontWeight: 700 } : undefined}>{c}{i === x.answer ? ' ✓' : ''}</li>)}</ul>
+          {x.explain && <div className="muted">{x.explain}</div>}
+          <button className="link" onClick={() => setEdit({ ...x, choicesText: x.choices.join('\n'), answer: x.answer + 1 })}>Edit</button> · <button className="link" style={{ color: '#b00020' }} onClick={() => remove(x)}>Delete</button>
+        </li>))}</ol>
+      {edit && (
+        <form className="card soft" onSubmit={save}>
+          <label>Question</label><input required value={edit.question} onChange={(e) => setEdit({ ...edit, question: e.target.value })} />
+          <label>Answers, one per line</label><textarea value={edit.choicesText} onChange={(e) => setEdit({ ...edit, choicesText: e.target.value })} />
+          <div className="row"><div><label>Right answer is line number</label><input type="number" min="1" value={edit.answer} onChange={(e) => setEdit({ ...edit, answer: e.target.value })} /></div></div>
+          <label>Why (shown after they answer)</label><input value={edit.explain || ''} onChange={(e) => setEdit({ ...edit, explain: e.target.value })} />
+          <div className="btns"><button className="btn sm">Save question</button><button type="button" className="btn sm alt" onClick={() => setEdit(null)}>Cancel</button></div>
+        </form>)}
+    </div>
+  );
+}
+
+// An employee taking a test. The questions come without answers; the database grades it.
+function TakeTest({ recordId, onDone, onCancel }) {
+  const [test, setTest] = useState(null);
+  const [ans, setAns] = useState({});
+  const [result, setResult] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { sb.rpc('my_test', { p_record: recordId }).then(({ data, error }) => (error ? setErr(error.message) : setTest(data))); }, [recordId]);
+  if (err && !test) return <div className="err">{err}</div>;
+  if (!test) return <p>Loading test…</p>;
+  const submit = async (ev) => {
+    ev.preventDefault();
+    if (Object.keys(ans).length < test.questions.length) return setErr('Answer every question first.');
+    setBusy(true); setErr('');
+    const { data, error } = await sb.rpc('submit_test', { p_record: recordId, p_answers: ans });
+    setBusy(false);
+    if (error) setErr(error.message); else setResult(data);
+  };
+  if (result) return (
+    <div className="card soft" role="status">
+      <h3 style={{ marginTop: 0 }}>{result.passed ? 'Passed' : 'Not passed yet'}: {result.score}% ({result.correct} of {result.total})</h3>
+      {result.passed && result.hands_on && <p>Your supervisor still needs to check you hands-on before this training counts as done.</p>}
+      {!result.passed && <p>You need {result.pass_pct}% to pass. Review the lesson and try again.</p>}
+      {result.missed?.length > 0 && <><strong>Review</strong><ol className="small">{result.missed.map((m, i) => <li key={i}>{m.question}<div><strong>Answer:</strong> {m.right}</div>{m.explain && <div className="muted">{m.explain}</div>}</li>)}</ol></>}
+      <div className="btns"><button className="btn sm" onClick={onDone}>Done</button></div>
+    </div>);
+  return (
+    <form className="card soft" onSubmit={submit}>
+      <h3 style={{ marginTop: 0 }}>Test: {test.title}</h3>
+      <p className="small muted" style={{ marginTop: 0 }}>{test.questions.length} questions. Pass at {test.pass_pct}%. You can retake it.</p>
+      {test.questions.map((x, n) => (
+        <fieldset key={x.id} style={{ border: 0, padding: 0, margin: '0 0 14px' }}>
+          <legend style={{ fontWeight: 700, marginBottom: 6 }}>{n + 1}. {x.question}</legend>
+          {x.choices.map((c, i) => (
+            <label key={i} className="check" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '6px 0' }}>
+              <input type="radio" name={'q' + x.id} checked={ans[x.id] === i} onChange={() => setAns({ ...ans, [x.id]: i })} />{c}</label>))}
+        </fieldset>))}
+      {err && <div className="err">{err}</div>}
+      <div className="btns"><button className="btn" disabled={busy}>{busy ? 'Grading…' : 'Submit answers'}</button><button type="button" className="btn alt" onClick={onCancel}>Cancel</button></div>
+    </form>
+  );
 }
 
 // ---------------- What an employee sees when they sign in ----------------
@@ -598,13 +894,17 @@ export function MyHR({ data, reload, office = false }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [openT, setOpenT] = useState(null);
+  const [testing, setTesting] = useState(null);
   const me = data.employee;
   const changed = String(data.handbook_updated || '').slice(0, 10);
   const signedCurrent = me.handbook_signed_on && (!changed || me.handbook_signed_on >= changed);
+  const [sigName, setSigName] = useState(`${me.first_name || ''} ${me.last_name || ''}`.trim());
+  const [sig, setSig] = useState('');
   const sign = async () => {
-    if (!window.confirm('Sign the handbook? This records that you received and read it, with today\'s date.')) return;
+    if (!sigName.trim() || !sig) return setErr('Print your name and sign in the box.');
     setBusy(true); setErr('');
-    const { error } = await sb.rpc('sign_handbook');
+    const { error } = await sb.rpc('sign_my_paper', { p_kind: 'handbook_ack', p_name: sigName, p_sig: sig });
     setBusy(false);
     if (error) setErr(error.message); else reload();
   };
@@ -615,15 +915,28 @@ export function MyHR({ data, reload, office = false }) {
     <div className="card" id="my-trainings">
       <h2 style={{ marginTop: 0 }}>My safety trainings</h2>
       {!data.trainings.length ? <p className="small muted" style={{ margin: 0 }}>Nothing assigned to you yet.</p> : (<>
-        {due.length > 0 && <p className="small" style={{ marginTop: 0 }}><strong>{due.length} to do.</strong> Ask the office when the next class is.</p>}
-        <table><thead><tr><th>Training</th><th>Status</th><th className="hide-sm">Done</th><th>Next due</th></tr></thead>
-          <tbody>{data.trainings.map((t, i) => { const s = trainingState(t); return (
-            <tr key={i}>
-              <td><strong>{t.title}</strong>{t.description && <div className="small muted">{t.description}</div>}</td>
-              <td><span className={STATE_BADGE[s]}>{s}</span></td>
-              <td className="hide-sm">{t.completed_on ? fmtDate(t.completed_on) : ''}</td>
-              <td>{t.completed_on ? (t.expires_on ? fmtDate(t.expires_on) : 'once') : (t.due_on ? fmtDate(t.due_on) : '')}</td>
-            </tr>); })}</tbody></table></>)}
+        {due.length > 0 && <p className="small" style={{ marginTop: 0 }}><strong>{due.length} to do.</strong> Open each one, read the lesson, watch the videos, then take the test.</p>}
+        {data.trainings.map((t) => { const s = trainingState(t); const isOpen = openT === t.record_id; return (
+          <div key={t.record_id} className="trow">
+            <div className="spread">
+              <button type="button" className="link" style={{ fontWeight: 700, textAlign: 'left' }} aria-expanded={isOpen} onClick={() => { setOpenT(isOpen ? null : t.record_id); setTesting(null); }}>{t.title}</button>
+              <span className={STATE_BADGE[s]}>{s}</span></div>
+            <div className="small muted">
+              {t.completed_on ? `Done ${fmtDate(t.completed_on)}${t.expires_on ? ` · next due ${fmtDate(t.expires_on)}` : ''}` : (t.due_on ? `Due ${fmtDate(t.due_on)}` : '')}
+              {t.best_score != null ? ` · best test score ${t.best_score}%` : ''}
+              {t.test_passed_on && t.hands_on && !t.completed_on ? ' · test passed, waiting for hands-on sign-off' : ''}</div>
+            {isOpen && (<div style={{ marginTop: 10 }}>
+              {t.osha_ref && <div className="small muted">{t.osha_ref}</div>}
+              <Lesson text={t.lesson} />
+              <Links links={t.links} />
+              {testing === t.record_id
+                ? <TakeTest recordId={t.record_id} onCancel={() => setTesting(null)} onDone={() => { setTesting(null); reload(); }} />
+                : Number(t.questions) > 0
+                  ? <div className="btns"><button className="btn sm" onClick={() => setTesting(t.record_id)}>{t.test_passed_on ? 'Retake the test' : 'Take the test'}</button></div>
+                  : <p className="small muted">No online test for this one. Your supervisor signs it off.</p>}
+            </div>)}
+          </div>); })}
+      </>)}
     </div>
     <div className="card" id="my-handbook">
       <div className="spread"><h2 style={{ margin: 0 }}>Employee handbook</h2>
@@ -635,9 +948,263 @@ export function MyHR({ data, reload, office = false }) {
       {!signedCurrent && open && (
         <div className="card soft" style={{ marginTop: 16 }}>
           <p style={{ marginTop: 0 }}>I received the Running With Tools Handyman employee handbook. I understand I should read it, ask questions about anything unclear, and follow it. I understand it is not a contract and my employment is at will.</p>
-          <button className="btn" disabled={busy} onClick={sign}>{busy ? 'Signing…' : 'I have read it: sign'}</button>
+          <SignBlock name={sigName} setName={setSigName} setSig={setSig} />
+          {err && <div className="err">{err}</div>}
+          <div className="btns"><button className="btn" disabled={busy || !sig || !sigName.trim()} onClick={sign}>{busy ? 'Signing…' : 'Sign the handbook'}</button></div>
         </div>)}
     </div>
+    <p className="small"><a href="#/myinfo">Update my contact info, emergency contact, or license and ID photos</a></p>
     {!office && <p className="small muted">Need the jobs dashboard? Ask the owner to turn on office access for you.</p>}
+  </>);
+}
+
+// ---------------- Onboarding (employee side) ----------------
+// #/join/<token>: a private link from the office. #/myinfo: an employee updating their own info later.
+const UPLOADS = [
+  ['dl_front', "Driver's license: front", true], ['dl_back', "Driver's license: back", true],
+  ['id_front', 'Other photo ID: front (optional)', false], ['id_back', 'Other photo ID: back (optional)', false],
+  ['w4', 'Signed W-4 (if the office gave you one)', false], ['state_w4', 'Signed SC W-4 or NC-4 (if given)', false],
+  ['direct_deposit', 'Direct deposit form or voided check (optional)', false],
+];
+
+function JoinSignIn({ token, first }) {
+  const [mode, setMode] = useState('new');
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const back = token ? '/join/' + token : '/myinfo';
+  const remember = () => { try { localStorage.removeItem('rwt_return'); localStorage.setItem('rwt_owner_return', back); } catch { /* ignore */ } };
+  const go = async (ev) => {
+    ev.preventDefault(); setErr(''); setMsg(''); setBusy(true); remember();
+    let error;
+    if (mode === 'link') {
+      ({ error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: appBase() } }));
+      if (!error) setMsg('Check your email and tap the sign-in link. Open it on this same phone or computer.');
+    } else if (mode === 'new') {
+      if (pw.length < 10) { setBusy(false); return setErr('Use at least 10 characters for your password.'); }
+      const r = await sb.auth.signUp({ email: email.trim(), password: pw, options: { emailRedirectTo: appBase() } });
+      error = r.error;
+      if (!error && !r.data.session) setMsg('Almost done: check your email and tap the link to confirm, then come back to this page.');
+    } else {
+      ({ error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw }));
+    }
+    setBusy(false);
+    if (error) setErr(/rate limit/i.test(error.message) ? 'Too many emails for now. Try again in a little while, or use Google.' : error.message === 'Invalid login credentials' ? 'Wrong email or password.' : error.message);
+  };
+  return (
+    <div className="narrow glasscard">
+      <h1>{first ? `Welcome, ${first}` : 'Employee sign in'}</h1>
+      <p>Make a login with your <strong>personal email</strong>. You'll use it to fill in your info now, and later to see your safety trainings and the employee handbook.</p>
+      <button className="btn" style={{ width: '100%', margin: '8px 0 14px' }} onClick={async () => {
+        setErr(''); remember();
+        const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appBase() } });
+        if (error) setErr(error.message);
+      }}>Continue with Google</button>
+      <p className="small muted" style={{ textAlign: 'center' }}>or use any email</p>
+      <div className="tabs">
+        {[['new', 'Create a password'], ['password', 'I have a password'], ['link', 'Email me a link']].map(([k, l]) => (
+          <button key={k} type="button" className={'btn sm' + (mode === k ? '' : ' alt')} onClick={() => { setMode(k); setErr(''); }}>{l}</button>))}
+      </div>
+      {msg ? <div className="ok">{msg}</div> : (
+        <form onSubmit={go}>
+          <label>Your email</label><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
+          {mode !== 'link' && (<><label>{mode === 'password' ? 'Password' : 'Choose a password (10+ characters)'}</label>
+            <input type="password" required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === 'password' ? 'current-password' : 'new-password'} /></>)}
+          {err && <div className="err">{err}</div>}
+          <div className="btns"><button className="btn" disabled={busy}>{mode === 'link' ? 'Email me a link' : mode === 'password' ? 'Sign in' : 'Create my login'}</button></div>
+        </form>)}
+    </div>
+  );
+}
+
+export function JoinPage({ token }) {
+  const [info, setInfo] = useState(token ? null : { ok: true });
+  const [session, setSession] = useState(undefined);
+  const [claim, setClaim] = useState(token ? 'pending' : 'done');
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    if (token) sb.rpc('invite_info', { p_token: token }).then(({ data, error }) => setInfo(error ? { ok: false, reason: error.message } : data));
+    sb.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, [token]);
+  useEffect(() => {
+    if (!session || !token || claim !== 'pending') return;
+    try { localStorage.removeItem('rwt_owner_return'); } catch { /* ignore */ }
+    sb.rpc('claim_invite', { p_token: token }).then(({ error }) => { if (error) { setErr(error.message); setClaim('failed'); } else setClaim('done'); });
+  }, [session, token, claim]);
+  let body;
+  if (session === undefined || (token && !info)) body = <p>Loading…</p>;
+  else if (!session && token && !info.ok && !info.used) body = <div className="narrow"><h1>Employee info</h1><div className="err">{info.reason}</div></div>;
+  else if (!session) body = <JoinSignIn token={token && info.ok ? token : null} first={info?.first_name} />;
+  else if (claim === 'pending') body = <p>Linking your login…</p>;
+  else if (claim === 'failed') body = (<div className="narrow"><h1>Employee info</h1><div className="err">{err}</div><p className="small">Signed in as {session.user.email}.</p><div className="btns"><button className="btn alt" onClick={() => sb.auth.signOut()}>Sign out and try another email</button></div></div>);
+  else body = <MyInfoForm email={session.user.email} />;
+  return (<div className="glassy glassy-login"><NavRow top /><div className="wrap">{body}</div></div>);
+}
+
+function MyInfoForm({ email }) {
+  const [f, setF] = useState(null);
+  const [err, setErr] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [sigName, setSigName] = useState(null);
+  const [sig, setSig] = useState('');
+  const [padKey, setPadKey] = useState(0);
+  const load = async () => {
+    const { data, error } = await sb.rpc('my_onboarding');
+    if (error) return setErr(error.message);
+    if (!data) return setErr(`No employee file is tied to ${email}. Ask the office for your onboarding link.`);
+    setF(Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v ?? ''])));
+  };
+  useEffect(() => { load(); }, []);
+  if (err && !f) return <div className="narrow"><div className="err">{err}</div><div className="btns"><button className="btn alt" onClick={() => sb.auth.signOut()}>Sign out</button></div></div>;
+  if (!f) return <p>Loading…</p>;
+  const set = (k) => (e) => { setSaved(false); setF({ ...f, [k]: e.target.value }); };
+  const has = (kind) => (f.uploads || []).some((u) => u.kind === kind);
+  const upload = async (kind, file) => {
+    if (!file) return;
+    setBusy(kind); setErr('');
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').replace(/[^\w]/g, '').slice(0, 5);
+      const path = `${f.id}/${Date.now()}-${kind}.${ext}`;
+      const { error } = await sb.storage.from('hr').upload(path, file, { contentType: file.type || 'application/octet-stream' });
+      if (error) throw new Error(error.message);
+      const r = await sb.rpc('add_my_document', { p_kind: kind, p_path: path });
+      if (r.error) throw new Error(r.error.message);
+      await load();
+    } catch (x) { setErr(x.message); }
+    setBusy('');
+  };
+  const save = async (ev) => {
+    ev.preventDefault(); setErr('');
+    if (f.ssn_last4 && !/^\d{4}$/.test(f.ssn_last4)) return setErr('Social Security: only the last 4 digits.');
+    const signer = (sigName ?? `${f.first_name} ${f.last_name}`).trim();
+    if (!signer || !sig) return setErr('Print your name and sign at the bottom.');
+    const { error } = await sb.rpc('save_my_onboarding', { d: f });
+    if (error) return setErr(error.message);
+    const r = await sb.rpc('sign_my_paper', { p_kind: 'info_cert', p_name: signer, p_sig: sig });
+    if (r.error) return setErr(r.error.message);
+    setSig(''); setPadKey((k) => k + 1); setSaved(true); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const missing = UPLOADS.filter(([k, , req]) => req && !has(k));
+  return (
+    <form className="narrow" onSubmit={save}>
+      <h1>Your employee info</h1>
+      {saved && <div className="ok">Saved. Thank you! {missing.length ? 'Please also upload the photos below.' : ''} <a href="#/">See your trainings and the handbook</a>.</div>}
+      <p className="small muted">Signed in as {email}. Only the owner can see what you enter here.</p>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>About you</h2>
+        <div className="row"><div><label>Legal first name</label><input required value={f.first_name} onChange={set('first_name')} /></div><div><label>Last name</label><input required value={f.last_name} onChange={set('last_name')} /></div></div>
+        <label>Goes by (optional)</label><input value={f.preferred_name} onChange={set('preferred_name')} />
+        <label>Mobile phone</label><input required type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" />
+        <label>Home address</label><input required value={f.address} onChange={set('address')} autoComplete="street-address" placeholder="Street, city, state, ZIP" />
+        <div className="row"><div><label>Date of birth</label><input required type="date" value={f.birth_date} onChange={set('birth_date')} /></div>
+          <div><label>Social Security, last 4 only</label><input inputMode="numeric" maxLength={4} pattern="\d{4}" value={f.ssn_last4} onChange={set('ssn_last4')} autoComplete="off" /></div></div>
+        <p className="small muted" style={{ margin: '4px 0 0' }}>Don't type your full Social Security number here. It goes on your W-4 and I-9 paperwork.</p>
+      </div>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Emergency contact</h2>
+        <div className="row"><div><label>Name</label><input required value={f.emergency_name} onChange={set('emergency_name')} /></div><div><label>Relationship</label><input value={f.emergency_relation} onChange={set('emergency_relation')} /></div></div>
+        <div className="row"><div><label>Phone</label><input required type="tel" value={f.emergency_phone} onChange={set('emergency_phone')} /></div><div><label>Second phone</label><input type="tel" value={f.emergency_phone2} onChange={set('emergency_phone2')} /></div></div>
+      </div>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Driver's license</h2>
+        <div className="row"><div><label>License number</label><input value={f.drivers_license_no} onChange={set('drivers_license_no')} autoComplete="off" /></div>
+          <div style={{ flex: '0 1 90px' }}><label>State</label><input maxLength={2} value={f.drivers_license_state} onChange={set('drivers_license_state')} /></div>
+          <div><label>Expires</label><input type="date" value={f.drivers_license_expires} onChange={set('drivers_license_expires')} /></div></div>
+      </div>
+      <div className="card" id="uploads">
+        <h2 style={{ marginTop: 0 }}>Photos and papers</h2>
+        <p className="small muted" style={{ marginTop: 0 }}>Take a clear photo with your phone, flat on a table with all four corners showing. Once uploaded, files are private: you can't open them again here, only the owner can.</p>
+        {UPLOADS.map(([k, label]) => (
+          <div key={k} className="uprow">
+            <span>{has(k) ? '✓ ' : ''}{label}</span>
+            <label className={'btn sm' + (has(k) ? ' alt' : '')} style={{ cursor: 'pointer' }}>
+              {busy === k ? 'Uploading…' : has(k) ? 'Replace' : 'Upload'}
+              <input type="file" accept="image/*,application/pdf" style={{ display: 'none' }} aria-label={'Upload ' + label} disabled={!!busy} onChange={(e) => upload(k, e.target.files[0])} />
+            </label>
+          </div>))}
+      </div>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Sign</h2>
+        <p className="small" style={{ marginTop: 0 }}>I certify that the information I entered is true and complete.</p>
+        <SignBlock key={padKey} name={sigName ?? `${f.first_name} ${f.last_name}`.trim()} setName={setSigName} setSig={setSig} />
+      </div>
+      {err && <div className="err">{err}</div>}
+      <div className="btns"><button className="btn">Sign and save my info</button><a className="btn alt" href="#/">Done</a></div>
+    </form>
+  );
+}
+
+// ---------------- Print employee files ----------------
+// #/hr/print (everyone current) or #/hr/print/<id>. One file per page, with photo IDs and papers that are images.
+export function PrintFiles({ id }) {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  const [former, setFormer] = useState(false);
+  useEffect(() => {
+    (async () => {
+      let eq = sb.from('employees').select('*').order('last_name');
+      if (id) eq = eq.eq('id', id);
+      const [emps, docs, recs, list, handbook] = await Promise.all([
+        q(eq), q(sb.from('employee_documents').select('*').order('created_at')),
+        q(sb.from('training_records').select('*').order('assigned_on')), q(sb.from('safety_trainings').select('id, title')),
+        q(sb.from('handbook_sections').select('updated_at')),
+      ]);
+      const imgs = docs.filter((d) => d.file_path && /\.(jpe?g|png|gif|webp|heic)$/i.test(d.file_path)).map((d) => d.file_path);
+      let urls = {};
+      if (imgs.length) {
+        const { data: signed } = await sb.storage.from('hr').createSignedUrls(imgs, 600);
+        urls = Object.fromEntries((signed || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+      }
+      setData({ emps, docs, recs, list, urls, hbChanged: handbook.reduce((m, h) => (h.updated_at > m ? h.updated_at : m), '') });
+    })().catch((e) => setErr(e.message));
+  }, [id]);
+  if (err) return <div className="err">{err}</div>;
+  if (!data) return <p>Getting files ready to print…</p>;
+  const emps = data.emps.filter((e) => id || former || e.status !== 'terminated');
+  const title = (tid) => data.list.find((t) => t.id === tid)?.title || 'Training';
+  const Row = ({ k, v }) => (v === null || v === undefined || v === '' ? null : <tr><th>{k}</th><td>{v}</td></tr>);
+  const d = (x) => (x ? fmtDate(x) : '');
+  return (<>
+    <div className="noprint">
+      <div className="spread"><h1>Print {id ? 'employee file' : 'all employee files'}</h1><button className="btn" onClick={() => window.print()}>Print</button></div>
+      {!id && <label className="check"><input type="checkbox" checked={former} onChange={(e) => setFormer(e.target.checked)} />Include former employees</label>}
+      <p className="small muted">Each person prints on their own pages, with photos of their IDs and papers. PDFs are listed by name: open and print those from their file. Keep the paper copies locked up: they hold private information.</p>
+    </div>
+    {emps.map((e) => {
+      const docs = data.docs.filter((x) => x.employee_id === e.id);
+      const recs = data.recs.filter((x) => x.employee_id === e.id);
+      return (
+        <article key={e.id} className="printfile">
+          <h2>{e.first_name} {e.last_name}{e.preferred_name ? ` ("${e.preferred_name}")` : ''}</h2>
+          <p className="small">Running With Tools Handyman · Employee file · printed {fmtDate(new Date().toISOString())} · CONFIDENTIAL</p>
+          <table className="pf"><tbody>
+            <Row k="Status" v={STATUS_LABEL[e.status]} /><Row k="Job title" v={e.job_title} /><Row k="Type" v={e.employment_type?.replace('_', ' ')} />
+            <Row k="Works in" v={e.work_state} /><Row k="Hire date" v={d(e.hire_date)} /><Row k="Last day" v={d(e.end_date)} /><Row k="Reason left" v={e.end_reason} />
+            <Row k="Mobile" v={e.phone} /><Row k="Email" v={e.email} /><Row k="Address" v={e.address} /><Row k="Date of birth" v={d(e.birth_date)} />
+            <Row k="SSN (last 4)" v={e.ssn_last4 ? 'xxx-xx-' + e.ssn_last4 : ''} />
+            <Row k="Pay" v={e.pay_rate ? `${e.pay_type === 'hourly' ? '$' + e.pay_rate + ' / hour' : '$' + e.pay_rate + ' / year'}, paid ${e.pay_schedule}${e.overtime_exempt ? ', overtime-exempt' : ''}` : ''} />
+            <Row k="Emergency contact" v={[e.emergency_name, e.emergency_relation && `(${e.emergency_relation})`, e.emergency_phone, e.emergency_phone2].filter(Boolean).join(' ')} />
+            <Row k="Driver's license" v={[e.drivers_license_no, e.drivers_license_state, e.drivers_license_expires && 'exp. ' + d(e.drivers_license_expires)].filter(Boolean).join(' · ')} />
+            <Row k="Drives for work" v={e.drives_company_vehicle ? 'Yes' : ''} />
+            <Row k="E-Verify" v={[d(e.everify_done_on), e.everify_case_no && 'case ' + e.everify_case_no].filter(Boolean).join(' · ')} />
+            <Row k="New hire reported" v={d(e.new_hire_reported_on)} />
+            <Row k="Handbook signed" v={e.handbook_signed_on ? d(e.handbook_signed_on) + (data.hbChanged && e.handbook_signed_on < data.hbChanged.slice(0, 10) ? ' (older version)' : '') : 'Not signed'} />
+            <Row k="Dashboard access" v={ACCESS_LABEL[e.dashboard_access]} /><Row k="Notes" v={e.notes} />
+          </tbody></table>
+          <h3>Papers on file</h3>
+          {docs.length ? <table className="pf"><tbody>{docs.map((x) => <tr key={x.id}><th>{kindLabel(x.kind)}</th><td>{[x.title, x.signed_on && 'signed ' + d(x.signed_on), x.expires_on && 'expires ' + d(x.expires_on), x.notes].filter(Boolean).join(' · ')}{x.signature_png && <SignedLine png={x.signature_png} name={x.signer_name} date={x.signed_on} />}</td></tr>)}</tbody></table> : <p className="small">None.</p>}
+          {missingPapers(e, data.docs).length > 0 && <p className="small"><strong>Missing:</strong> {missingPapers(e, data.docs).map((m) => m.label).join(', ')}</p>}
+          <h3>Safety trainings</h3>
+          {recs.length ? <table className="pf"><tbody>{recs.map((r) => <tr key={r.id}><th>{title(r.training_id)}</th><td>{trainingState(r)}{r.completed_on ? ' · done ' + d(r.completed_on) : ''}{r.expires_on ? ' · next due ' + d(r.expires_on) : ''}{r.best_score != null ? ' · test ' + r.best_score + '%' : ''}{r.trainer ? ' · by ' + r.trainer : ''}{r.signoff_png && <SignedLine png={r.signoff_png} name={r.signoff_name} date={r.completed_on} />}</td></tr>)}</tbody></table> : <p className="small">None assigned.</p>}
+          {docs.filter((x) => data.urls[x.file_path]).map((x) => (
+            <figure key={x.id} className="pfimg"><img src={data.urls[x.file_path]} alt={kindLabel(x.kind)} /><figcaption className="small">{kindLabel(x.kind)}{x.signed_on ? ' · ' + d(x.signed_on) : ''}</figcaption></figure>))}
+        </article>);
+    })}
+    {!emps.length && <p className="muted">No employee files yet.</p>}
   </>);
 }
