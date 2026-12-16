@@ -639,3 +639,17 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
 .punchmap .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #000; vertical-align: -2px; margin-left: 6px; }
 .punchmap .dot.in { background: #16a34a; }
 .punchmap .dot.out { background: #dc2626; }
+
+/* Settings > Logins & access */
+.show-sm { display: none; }
+.access-table td { vertical-align: top; }
+.access-table .tabs { flex-wrap: wrap; gap: 4px; margin: 0; }
+.access-table tr.blocked td { opacity: .75; }
+@media (max-width: 640px) {
+  .show-sm { display: block; }
+  .access-table thead { display: none; }
+  .access-table, .access-table tbody, .access-table tr, .access-table td { display: block; width: 100%; }
+  .access-table tr { border-bottom: 1px solid #ddd; padding: 10px 0; }
+  .access-table td { border: 0; padding: 3px 0; }
+  .access-table td.hide-sm { display: none; }
+}
