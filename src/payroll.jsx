@@ -171,7 +171,8 @@ function Hours({ data }) {
   useEffect(() => { setRows(null); load(); }, [per.start, per.end]);
   const shift = (dir) => setPer(periodFor(addDays(dir < 0 ? per.start : per.end, dir), schedule, weekStarts));
   const manual = (eid, d) => (rows || []).filter((t) => t.employee_id === eid && t.work_date === d && t.source === 'manual');
-  const fromJobs = (eid, d) => sum((rows || []).filter((t) => t.employee_id === eid && t.work_date === d && t.source !== 'manual'), 'hours');
+  const fromSrc = (eid, d, src) => sum((rows || []).filter((t) => t.employee_id === eid && t.work_date === d && t.source === src), 'hours');
+  const fromJobs = (eid, d) => fromSrc(eid, d, 'daily_report') + fromSrc(eid, d, 'clock');
   const cellVal = (eid, d) => (edit[eid + d] !== undefined ? edit[eid + d] : (sum(manual(eid, d), 'hours') || ''));
   const save = async () => {
     setBusy(true); setErr(''); setMsg('');
@@ -195,12 +196,13 @@ function Hours({ data }) {
       if (error) throw new Error(missingTable(error.message) ? "Daily reports aren't set up yet. They come with the project dashboard." : error.message);
       const crew = await q(sb.from('project_crew').select('id, employee_id'));
       const who = Object.fromEntries(crew.filter((c) => c.employee_id).map((c) => [c.id, c.employee_id]));
+      const clocked = new Set((rows || []).filter((t) => t.source === 'clock').map((t) => t.employee_id + t.work_date));
       const add = [];
       for (const r of reports) for (const h of (r.hours || [])) {
-        if (who[h.crew_id] && Number(h.hours) > 0) add.push({ employee_id: who[h.crew_id], work_date: r.report_date, hours: Math.min(24, Number(h.hours)), request_id: r.request_id, source: 'daily_report', source_ref: `${r.id}:${h.crew_id}` });
+        if (who[h.crew_id] && Number(h.hours) > 0 && !clocked.has(who[h.crew_id] + r.report_date)) add.push({ employee_id: who[h.crew_id], work_date: r.report_date, hours: Math.min(24, Number(h.hours)), request_id: r.request_id, source: 'daily_report', source_ref: `${r.id}:${h.crew_id}` });
       }
       if (add.length) await q(sb.from('time_entries').upsert(add, { onConflict: 'source_ref', ignoreDuplicates: true }));
-      setMsg(add.length ? `Pulled ${add.length} entries from ${reports.length} daily reports. Hours already pulled are skipped.` : 'No employee hours in the daily reports for these dates.');
+      setMsg(add.length ? `Pulled ${add.length} entries from ${reports.length} daily reports. Hours already pulled, and days someone used the time clock, are skipped.` : 'No employee hours in the daily reports for these dates.');
       await load();
     } catch (e) { setErr(e.message); }
     setBusy(false);
@@ -226,10 +228,11 @@ function Hours({ data }) {
             return (
               <tr key={e.id}>
                 <td><strong>{nameOf(e)}</strong></td>
-                {days.map((d) => { const j = fromJobs(e.id, d); return (
+                {days.map((d) => { const j = fromSrc(e.id, d, 'daily_report'); const c = fromSrc(e.id, d, 'clock'); return (
                   <td key={d}>
                     <input type="number" min="0" max="24" step="0.25" style={{ width: 58 }} aria-label={`${nameOf(e)} hours ${d}`}
                       value={cellVal(e.id, d)} onChange={(ev) => setEdit({ ...edit, [e.id + d]: ev.target.value })} />
+                    {c > 0 && <div className="small muted" title="From the time clock">+{hrs(c)} clock</div>}
                     {j > 0 && <div className="small muted" title="From project daily reports">+{hrs(j)} job</div>}
                   </td>); })}
                 <td>{hrs(split.regular)}</td>
@@ -238,7 +241,115 @@ function Hours({ data }) {
           })}</tbody></table>
       </div>)}
     {people.length > 0 && <div className="btns"><button className="btn" onClick={save} disabled={busy || !Object.keys(edit).length}>Save hours</button></div>}
+    <Punches emps={emps} per={per} onChanged={load} />
   </>);
+}
+
+// ---------------- time clock (office side) ----------------
+const toLocalInput = (iso) => { if (!iso) return ''; const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '');
+const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const hoursBetween = (a, b) => Math.max(0, (new Date(b || Date.now()) - new Date(a)) / 3600000);
+const mapLink = (lat, lng) => (lat != null && lng != null ? `https://maps.google.com/?q=${lat},${lng}` : null);
+
+function Punches({ emps, per, onChanged }) {
+  const [list, setList] = useState(null);
+  const [missing, setMissing] = useState(false);
+  const [fix, setFix] = useState(null);
+  const [err, setErr] = useState('');
+  const from = new Date(per.start + 'T00:00:00').toISOString(), to = new Date(per.end + 'T23:59:59').toISOString();
+  const load = () => sb.from('time_punches').select('*').or(`clock_out.is.null,and(clock_in.gte.${from},clock_in.lte.${to})`).order('clock_in', { ascending: false })
+    .then(({ data, error }) => { if (error) { if (missingTable(error.message)) setMissing(true); else setErr(error.message); } else setList(data || []); });
+  useEffect(() => { load(); }, [per.start, per.end]);
+  if (missing) return null;
+  const who = (id) => { const e = emps.find((x) => x.id === id); return e ? nameOf(e) : 'Former employee'; };
+  const run = async (p) => { setErr(''); const { error } = await p; if (error) setErr(error.message); else { setFix(null); await load(); onChanged(); } };
+  const open = (list || []).filter((p) => !p.clock_out);
+  const done = (list || []).filter((p) => p.clock_out);
+  return (
+    <div style={{ marginTop: 24 }}>
+      <h2>Time clock</h2>
+      <p className="small muted">Employees clock in and out on their phone from their HR page. Finished punches show up in the grid above as "clock" hours. Fix a punch here if someone forgot to clock out.</p>
+      {err && <div className="err">{err}</div>}
+      {!list ? <p>Loading…</p> : (<>
+        <div className="card">
+          <strong>On the clock now</strong>
+          {!open.length ? <p className="small muted" style={{ margin: '6px 0 0' }}>Nobody is clocked in.</p> : open.map((p) => (
+            <div key={p.id} className="spread trow">
+              <span><strong>{who(p.employee_id)}</strong> since {fmtDay(p.clock_in)} {fmtTime(p.clock_in)} ({hrs(hoursBetween(p.clock_in))} hrs){mapLink(p.in_lat, p.in_lng) && <> · <a href={mapLink(p.in_lat, p.in_lng)} target="_blank" rel="noreferrer">where</a></>}</span>
+              <button className="btn sm alt" onClick={() => setFix({ ...p, clock_out: new Date().toISOString() })}>Clock them out</button>
+            </div>))}
+        </div>
+        {fix && (
+          <div className="card">
+            <strong>Fix {who(fix.employee_id)}'s punch</strong>
+            <div className="grid2">
+              <div><label>Clocked in</label><input type="datetime-local" aria-label="Clocked in" value={toLocalInput(fix.clock_in)} onChange={(e) => setFix({ ...fix, clock_in: new Date(e.target.value).toISOString() })} /></div>
+              <div><label>Clocked out</label><input type="datetime-local" aria-label="Clocked out" value={toLocalInput(fix.clock_out)} onChange={(e) => setFix({ ...fix, clock_out: e.target.value ? new Date(e.target.value).toISOString() : null })} /></div>
+            </div>
+            <div className="btns">
+              <button className="btn sm" onClick={() => run(sb.from('time_punches').update({ clock_in: fix.clock_in, clock_out: fix.clock_out, edited_by_office: true }).eq('id', fix.id))}>Save punch</button>
+              <button className="btn sm alt" onClick={() => setFix(null)}>Cancel</button>
+            </div>
+          </div>)}
+        {done.length > 0 && (
+          <table><thead><tr><th>Name</th><th>Day</th><th>In</th><th>Out</th><th>Hours</th><th className="hide-sm">Where</th><th /></tr></thead>
+            <tbody>{done.map((p) => (
+              <tr key={p.id}>
+                <td>{who(p.employee_id)}{p.edited_by_office && <div className="small muted">fixed by office</div>}{p.note && <div className="small muted">{p.note}</div>}</td>
+                <td className="small">{fmtDay(p.clock_in)}</td><td>{fmtTime(p.clock_in)}</td><td>{fmtTime(p.clock_out)}</td>
+                <td>{hrs(hoursBetween(p.clock_in, p.clock_out))}</td>
+                <td className="hide-sm small">{mapLink(p.in_lat, p.in_lng) && <a href={mapLink(p.in_lat, p.in_lng)} target="_blank" rel="noreferrer">in</a>} {mapLink(p.out_lat, p.out_lng) && <a href={mapLink(p.out_lat, p.out_lng)} target="_blank" rel="noreferrer">out</a>}</td>
+                <td><button className="link" onClick={() => setFix(p)}>Fix</button> · <button className="link" onClick={() => window.confirm('Delete this punch and its hours?') && run(sb.from('time_punches').delete().eq('id', p.id))}>Delete</button></td>
+              </tr>))}</tbody></table>)}
+      </>)}
+    </div>);
+}
+
+// ---------------- time clock (employee side) ----------------
+function where() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve({});
+    navigator.geolocation.getCurrentPosition((p) => resolve({ lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6 }),
+      () => resolve({}), { timeout: 6000, maximumAge: 60000 });
+  });
+}
+
+export function TimeClock() {
+  const [d, setD] = useState(null);
+  const [job, setJob] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [, tick] = useState(0);
+  const load = () => sb.rpc('my_clock').then(({ data, error }) => setD(error ? null : data));
+  useEffect(() => { load(); const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
+  if (!d) return null;
+  const punch = async (name) => {
+    setBusy(true); setErr('');
+    const at = await where();
+    const args = name === 'clock_in' ? { p_request: job || null, p_lat: at.lat ?? null, p_lng: at.lng ?? null } : { p_lat: at.lat ?? null, p_lng: at.lng ?? null, p_note: note || null };
+    const { error } = await sb.rpc(name, args);
+    setBusy(false);
+    if (error) setErr(error.message); else { setNote(''); load(); }
+  };
+  const week = (d.week || []).reduce((t, p) => t + hoursBetween(p.clock_in, p.clock_out), 0);
+  const jobLabel = (id) => (d.jobs || []).find((j) => j.id === id)?.label;
+  return (
+    <div className="card timeclock" id="my-clock">
+      <h2 style={{ marginTop: 0 }}>Time clock</h2>
+      {err && <div className="err">{err}</div>}
+      {d.open ? (<>
+        <p style={{ marginTop: 0 }}><strong>You're clocked in</strong> since {fmtTime(d.open.clock_in)} ({hrs(hoursBetween(d.open.clock_in))} hrs){jobLabel(d.open.request_id) ? ` on job ${jobLabel(d.open.request_id)}` : ''}.</p>
+        <label>Note (optional)</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything the office should know" />
+        <button className="btn big danger" disabled={busy} onClick={() => punch('clock_out')}>{busy ? 'Working…' : 'Clock out'}</button>
+      </>) : (<>
+        {(d.jobs || []).length > 0 && (<><label>Which job?</label>
+          <select aria-label="Which job" value={job} onChange={(e) => setJob(e.target.value)}><option value="">Shop / no job</option>{d.jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}</select></>)}
+        <button className="btn big" disabled={busy} onClick={() => punch('clock_in')}>{busy ? 'Working…' : 'Clock in'}</button>
+      </>)}
+      <p className="small muted" style={{ marginBottom: 0 }}>This week: <strong>{hrs(week)} hours</strong>. Your location is saved only when you tap the button, if your phone allows it.</p>
+    </div>);
 }
 
 // ---------------- pay runs ----------------

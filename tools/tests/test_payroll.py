@@ -135,3 +135,46 @@ def test_employee_sees_their_pay_stubs(open_app):
     expect(card).to_contain_text('My pay stubs')
     card.get_by_role('button', name='Paid Fri, Dec 18, 2026').click()
     expect(card).to_contain_text('$771.91')
+
+
+def test_employee_clocks_in_with_a_job(open_app):
+    # Catches: the clock-in button missing for employees, or the chosen job not being sent.
+    clock = {'open': None, 'week': [], 'jobs': [{'id': 'job-1', 'label': '#12 · 5 Lake Rd'}]}
+    app = open_app(signed_in=True, rpcs={'my_hr': MY_HR, 'my_clock': clock, 'clock_in': {'id': 'p1'}})
+    app.open('/')
+    card = app.page.locator('#my-clock')
+    card.get_by_label('Which job').select_option('job-1')
+    card.get_by_role('button', name='Clock in').click()
+    wait_for(app, 'clock_in')
+    assert app.backend.sent['clock_in']['p_request'] == 'job-1'
+
+
+def test_employee_clocks_out(open_app):
+    started = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=2)).isoformat()
+    clock = {'open': {'id': 'p1', 'clock_in': started, 'clock_out': None, 'request_id': None}, 'week': [{'id': 'p1', 'clock_in': started, 'clock_out': None}], 'jobs': []}
+    app = open_app(signed_in=True, rpcs={'my_hr': MY_HR, 'my_clock': clock, 'clock_out': {'id': 'p1'}})
+    app.open('/')
+    card = app.page.locator('#my-clock')
+    expect(card).to_contain_text("You're clocked in")
+    expect(card).to_contain_text('This week: 2 hours')
+    card.locator('input').fill('Finished the deck boards')
+    card.get_by_role('button', name='Clock out').click()
+    wait_for(app, 'clock_out')
+    assert app.backend.sent['clock_out']['p_note'] == 'Finished the deck boards'
+
+
+def test_office_sees_who_is_on_the_clock_and_can_fix_a_punch(open_app):
+    # Catches: someone who forgot to clock out not being visible, or the office fix not saving.
+    started = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3)).isoformat()
+    punch = {'id': 'p1', 'employee_id': EMP['id'], 'clock_in': started, 'clock_out': None, 'request_id': None,
+             'in_lat': 35.1, 'in_lng': -81.0, 'out_lat': None, 'out_lng': None, 'note': None, 'edited_by_office': False}
+    app = open_app(**HR_OWNER, tables=tables(time_punches=[punch]))
+    app.open('/hr/payroll')
+    app.page.get_by_role('tab', name='Hours').click()
+    now = app.page.locator('.card').filter(has_text='On the clock now')
+    expect(now).to_contain_text('Sam Tester')
+    now.get_by_role('button', name='Clock them out').click()
+    app.page.get_by_role('button', name='Save punch').click()
+    wait_for(app, 'update:time_punches')
+    sent = app.backend.sent['update:time_punches']
+    assert sent['clock_out'] and sent['edited_by_office'] is True
