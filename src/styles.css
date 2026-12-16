@@ -511,6 +511,14 @@ table.pf td, table.pf th { padding: 4px 6px; border-bottom: 1px solid var(--line
   .wiznav .btn { padding: 11px 14px; }
 }
 
+/* ---------- payroll ---------- */
+table.hours td, table.payrun td { padding: 4px 6px; vertical-align: top; }
+table.hours input, table.payrun input { padding: 4px 6px; font-size: .9rem; }
+.paystub { break-inside: avoid; margin-bottom: 16px; }
+.paystub table { width: 100%; margin-top: 8px; }
+.paystub .num, .paystub th.num { text-align: right; }
+@media print { .paystub { border: 1px solid #000 !important; padding: 12px !important; page-break-inside: avoid; } }
+
 /* Marketing tab */
 .mkh2 { font-size: 1.05rem; margin: 22px 0 10px; }
 .mkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }

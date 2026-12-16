@@ -13,6 +13,7 @@ const FOLD_KEY = 'rwt_sidebar_folded';
 const PATHS = {
   today: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z',
   plus: 'M12 5v14M5 12h14',
+  project: 'M4 7.5A1.5 1.5 0 0 1 5.5 6H10l2 2h6.5A1.5 1.5 0 0 1 20 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM8.5 14l2.5 2.5 4.5-4.5',
   inspect: 'M9 4h6v3H9zM7 5.5H5.5A1.5 1.5 0 0 0 4 7v12.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H17M8 12.5l2.5 2.5L16 10',
   subs: 'M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2L15 12l-3-3z',
   clients: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.7 3.2 2.5 3.5 5.2',
@@ -35,7 +36,8 @@ const Icon = ({ name }) => (
 // Main screens. `match` says which addresses light each one up.
 const NAV = [
   { href: '#/', label: 'Jobs', icon: 'today', match: (h) => h === '' || h === '/' || h.startsWith('/?') || h.startsWith('/request') },
-  { href: '#/new', label: 'New request', icon: 'plus', match: (h) => h.startsWith('/new') },
+  { href: '#/new', label: 'New request', icon: 'plus', match: (h) => h === '/new' || h.startsWith('/new?') },
+  { href: '#/new-project', label: 'Add project', icon: 'project', match: (h) => h.startsWith('/new-project') },
   { href: '#/inspections', label: 'Inspections', icon: 'inspect', match: (h) => h.startsWith('/inspection') },
   { href: '#/subs', label: 'Subs', icon: 'subs', match: (h) => h.startsWith('/subs') },
   { href: '#/people', label: 'Clients', icon: 'clients', match: (h) => h.startsWith('/people') },

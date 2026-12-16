@@ -135,6 +135,7 @@ function App() {
   else if (a === 'me') page = <MyPage />;
   else if (a === 'marketing') page = <Marketing sub={b} />;
   else if (a === 'new') page = <NewRequest />;
+  else if (a === 'new-project') page = <NewRequest project />;
   else page = <Dashboard />;
   return <OwnerGate>{page}</OwnerGate>;
 }

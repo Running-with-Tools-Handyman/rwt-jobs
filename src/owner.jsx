@@ -208,7 +208,7 @@ export function Dashboard() {
   const where = (r) => `${r.properties?.address || ''}${r.properties?.town ? ', ' + r.properties.town : ''}`;
   return (
     <Page glassy>
-      <div className="spread"><h1 style={{ margin: 0 }}>Today</h1><a className="btn" href="#/new">+ New request</a></div>
+      <div className="spread"><h1 style={{ margin: 0 }}>Today</h1><div className="btns" style={{ margin: 0 }}><a className="btn alt" href="#/new-project">+ Add project</a><a className="btn" href="#/new">+ New request</a></div></div>
       {err && <div className="err">{err}</div>}
       {!rows ? <p>Loading…</p> : (<>
         <div className="tiles">
@@ -363,31 +363,61 @@ export const propertyLabel = (req) => req.property_kind === 'commercial'
   ? ['Commercial', req.commercial_type, req.business_name].filter(Boolean).join(' · ')
   : req.property_kind === 'homeowner' ? 'Homeowner' : null;
 
-export function NewRequest() {
-  const [f, setF] = useState({ property_kind: 'homeowner', client_role: 'homeowner', commercial_type: '', business_name: '', name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: 'phone' });
+// Where a project starts in the job list. The keys are request statuses.
+const PROJECT_STAGES = [['approved', 'Agreed, needs a date'], ['scheduled', 'Scheduled'], ['in_progress', 'Already started']];
+const AGREED_BY = ['phone call', 'in person', 'text', 'email', 'repeat customer', 'other'];
+
+// project: the job was already agreed some other way (a phone call, on site), so it skips the request and
+// estimate steps and lands straight in the job list at the stage it is really at.
+export function NewRequest({ project = false }) {
+  const [f, setF] = useState({ property_kind: 'homeowner', client_role: 'homeowner', commercial_type: '', business_name: '', name: '', phone: '', email: '', address: '', town: '', zip: '', lat: null, lng: null, place_id: null, description: '', work_types: '', urgency: 'Flexible', source: project ? 'phone call' : 'phone',
+    stage: 'approved', price: '', date: '', time: '08:00', hours: 4, sub_id: '', notes: '' });
+  const [subs, setSubs] = useState([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  useEffect(() => { if (project) sb.from('subcontractors').select('id, name').eq('active', true).order('name').then(({ data }) => setSubs(data || [])); }, [project]);
+  const dated = project && f.stage !== 'approved';
   const save = async (e) => {
-    e.preventDefault(); setErr(''); setBusy(true);
+    e.preventDefault(); setErr('');
+    const price = f.price === '' ? null : Number(String(f.price).replace(/[$,\s]/g, ''));
+    if (project && price != null && !(price >= 0)) return setErr('Agreed price should be a number, like 2500.');
+    if (dated && !f.date) return setErr('Pick the date the work is (or was) scheduled for.');
+    setBusy(true);
     try {
       const digits = f.phone.replace(/\D/g, '').slice(-10);
       const existing = digits ? (await q(sb.from('customers').select('id, phone'))).find((c) => (c.phone || '').replace(/\D/g, '').slice(-10) === digits) : null;
       const cust = existing || await q(sb.from('customers').insert({ name: f.name, phone: f.phone, email: f.email || null }).select('id').single());
       const prop = await q(sb.from('properties').insert({ customer_id: cust.id, address: f.address, town: f.town || null, state: f.state || null, zip: f.zip || null, lat: f.lat, lng: f.lng, place_id: f.place_id }).select('id').single());
+      const priceText = price != null ? fmt$(price) : '';
       const r = await q(sb.from('requests').insert({
-        customer_id: cust.id, property_id: prop.id, description: f.description, urgency: f.urgency, source: f.source,
+        customer_id: cust.id, property_id: prop.id, description: f.description, urgency: f.urgency, source: project ? `agreed by ${f.source}` : f.source,
         property_kind: f.property_kind, client_role: f.client_role, commercial_type: f.property_kind === 'commercial' ? f.commercial_type : null,
         business_name: f.property_kind === 'commercial' ? (f.business_name.trim() || null) : null,
         work_types: f.work_types.split(',').map((s) => s.trim()).filter(Boolean),
+        ...(project ? {
+          status: f.stage,
+          internal_notes: [`Agreed by ${f.source}${priceText ? ' for ' + priceText : ''} (added as a project, no estimate).`, f.notes.trim()].filter(Boolean).join('\n'),
+        } : {}),
       }).select('id').single());
-      await logActivity(r.id, 'Request created by office', f.source);
+      if (project) {
+        await logActivity(r.id, 'Project added by office', [`agreed by ${f.source}`, priceText && `price ${priceText}`, STATUS_LABEL[f.stage]].filter(Boolean).join(' · '));
+        if (dated) {
+          const start = new Date(`${f.date}T${f.time || '08:00'}:00`);
+          const end = new Date(start.getTime() + Number(f.hours || 0) * 3600000);
+          await q(sb.from('jobs').insert({ request_id: r.id, sub_id: f.sub_id || null, status: f.stage, scheduled_start: start.toISOString(), scheduled_end: end.toISOString(), instructions: f.description || null }));
+          await logActivity(r.id, 'Job scheduled', fmtDateTime(start.toISOString()));
+        }
+      } else await logActivity(r.id, 'Request created by office', f.source);
       window.location.hash = `/request/${r.id}`;
     } catch (x) { setErr(x.message); setBusy(false); }
   };
   return (
     <Page>
-      <h1>New request</h1>
+      <h1>{project ? 'Add project' : 'New request'}</h1>
+      <p className="small muted" style={{ marginTop: -6 }}>{project
+        ? <>For work that is already agreed (a phone call, a handshake on site). It skips the request and estimate steps and goes straight into your job list. <a href="#/new">Need to price it first? New request</a></>
+        : <>Already agreed on the work? <a href="#/new-project">Add it as a project</a> and skip the estimate.</>}</p>
       <form onSubmit={save} className="card">
         <label id="kind-label">Property</label>
         <div className="chips" role="group" aria-labelledby="kind-label">
@@ -415,11 +445,29 @@ export function NewRequest() {
           onChange={(p) => setF((x) => ({ ...x, ...p, ...(p.address !== undefined && p.town === undefined ? { place_id: null, lat: null, lng: null } : {}) }))}
           onPicked={(a) => setF((x) => ({ ...x, lat: a.lat ?? null, lng: a.lng ?? null, place_id: a.place_id || null }))} />
         <label>Type of work (comma separated)</label><input value={f.work_types} onChange={set('work_types')} placeholder="Plumbing, Carpentry" />
-        <label>Description</label><textarea required value={f.description} onChange={set('description')} />
-        <div className="row"><div><label>Urgency</label><select value={f.urgency} onChange={set('urgency')}>{['Emergency (active leak, no power, safety issue)', 'Within a week', 'Within a month', 'Flexible'].map((u) => <option key={u}>{u}</option>)}</select></div>
-          <div><label>Source</label><select value={f.source} onChange={set('source')}>{['phone', 'website (WordPress form)', 'referral', 'repeat customer', 'other'].map((u) => <option key={u}>{u}</option>)}</select></div></div>
+        <label htmlFor="desc">{project ? 'What was agreed' : 'Description'}</label><textarea id="desc" required value={f.description} onChange={set('description')}
+          placeholder={project ? 'Replace rotted deck boards and rail on the back deck, stain to match' : ''} />
+        {project ? (<>
+          <div className="row">
+            <div><label htmlFor="agreed-by">Agreed by</label><select id="agreed-by" value={f.source} onChange={set('source')}>{AGREED_BY.map((u) => <option key={u}>{u}</option>)}</select></div>
+            <div><label htmlFor="price">Agreed price (optional)</label><input id="price" inputMode="decimal" value={f.price} onChange={set('price')} placeholder="$2,500" /></div>
+          </div>
+          <label id="stage-label">Where is it at?</label>
+          <div className="chips" role="group" aria-labelledby="stage-label">
+            {PROJECT_STAGES.map(([k, t]) => <button type="button" key={k} className={'chip' + (f.stage === k ? ' on' : '')} aria-pressed={f.stage === k} onClick={() => setF((x) => ({ ...x, stage: k }))}>{t}</button>)}
+          </div>
+          {dated && <div className="row">
+            <div><label htmlFor="start-date">{f.stage === 'in_progress' ? 'Started on' : 'Date'}</label><input id="start-date" type="date" required value={f.date} onChange={set('date')} /></div>
+            <div><label htmlFor="start-time">Start time</label><input id="start-time" type="time" value={f.time} onChange={set('time')} /></div>
+            <div><label htmlFor="hours">Hours</label><input id="hours" type="number" step="0.5" value={f.hours} onChange={set('hours')} /></div>
+            <div><label htmlFor="who">Who's doing it</label><select id="who" value={f.sub_id} onChange={set('sub_id')}><option value="">Me</option>{subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+          </div>}
+          <label htmlFor="notes">Notes for you (optional)</label><textarea id="notes" value={f.notes} onChange={set('notes')} placeholder="50% deposit on start, rest when done" />
+        </>) : (
+          <div className="row"><div><label>Urgency</label><select value={f.urgency} onChange={set('urgency')}>{['Emergency (active leak, no power, safety issue)', 'Within a week', 'Within a month', 'Flexible'].map((u) => <option key={u}>{u}</option>)}</select></div>
+            <div><label>Source</label><select value={f.source} onChange={set('source')}>{['phone', 'website (WordPress form)', 'referral', 'repeat customer', 'other'].map((u) => <option key={u}>{u}</option>)}</select></div></div>)}
         {err && <div className="err">{err}</div>}
-        <div className="btns"><button className="btn" disabled={busy}>Create request</button></div>
+        <div className="btns"><button className="btn" disabled={busy}>{project ? 'Add project' : 'Create request'}</button></div>
       </form>
     </Page>
   );
@@ -1251,7 +1299,7 @@ function JobsSection({ req, subs, settings, reload }) {
   };
   const c = req.customers;
   const active = req.jobs.filter((j) => j.status !== 'cancelled');
-  if (!signed && !active.length) return null;
+  if (!signed && !active.length && req.status !== 'approved') return null; // agreed projects have no estimate but still need a date
   return (
     <div className="card" id="step-job">
       <h2>3 · Schedule &amp; work order</h2>
@@ -1368,7 +1416,12 @@ function InvoicesSection({ req, settings, reload }) {
     const rows = (signed?.estimate_items || []).map((i, k) => ({ invoice_id: inv.id, sort: k, description: i.description, qty: i.qty, unit_price: i.unit_price, taxable: i.taxable }));
     const depositPaid = round2(req.invoices.filter((v) => v.kind === 'deposit' && v.status !== 'void').reduce((a, v) => a + v.payments.reduce((s, p) => s + Number(p.amount), 0), 0));
     if (depositPaid > 0) rows.push({ invoice_id: inv.id, sort: rows.length, description: 'Less deposit received', qty: 1, unit_price: -depositPaid, taxable: false });
-    if (!rows.length) rows.push({ invoice_id: inv.id, sort: 0, description: 'Labor and materials', qty: 1, unit_price: 0, taxable: false });
+    if (!rows.length) {
+      // A project added by the office has no estimate: bill the price agreed on the phone, if one was written down.
+      const added = (req.activity || []).find((a) => a.event === 'Project added by office');
+      const m = /price \$([\d,]+(?:\.\d+)?)/.exec(added?.detail || '');
+      rows.push({ invoice_id: inv.id, sort: 0, description: m ? 'Labor and materials, as agreed' : 'Labor and materials', qty: 1, unit_price: m ? Number(m[1].replace(/,/g, '')) : 0, taxable: false });
+    }
     await sb.from('invoice_items').insert(rows);
     await logActivity(req.id, 'Final invoice drafted');
     setBusy(false); reload();
