@@ -13,6 +13,7 @@ const FOLD_KEY = 'rwt_sidebar_folded';
 const PATHS = {
   today: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z',
   plus: 'M12 5v14M5 12h14',
+  project: 'M4 7.5A1.5 1.5 0 0 1 5.5 6H10l2 2h6.5A1.5 1.5 0 0 1 20 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM8.5 14l2.5 2.5 4.5-4.5',
   inspect: 'M9 4h6v3H9zM7 5.5H5.5A1.5 1.5 0 0 0 4 7v12.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H17M8 12.5l2.5 2.5L16 10',
   report: 'M7.5 3.5h6.5l4 4V20a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5zM14 3.5V8h4M9.5 12.5h5M9.5 16h5',
   subs: 'M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2L15 12l-3-3z',
@@ -28,6 +29,7 @@ const PATHS = {
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z',
   out: 'M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l4-4-4-4M14 12H4',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
+  bug: 'M8 9a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM12 9v9M9 5.5 7.5 4M15 5.5 16.5 4M8 11H4.5M19.5 11H16M8 15.5H5M19 15.5h-3',
 };
 const Icon = ({ name }) => (
   <svg className="sbi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PATHS[name]} /></svg>
@@ -36,7 +38,8 @@ const Icon = ({ name }) => (
 // Main screens. `match` says which addresses light each one up.
 const NAV = [
   { href: '#/', label: 'Jobs', icon: 'today', match: (h) => h === '' || h === '/' || h.startsWith('/?') || h.startsWith('/request') },
-  { href: '#/new', label: 'New request', icon: 'plus', match: (h) => h.startsWith('/new') },
+  { href: '#/new', label: 'New request', icon: 'plus', match: (h) => h === '/new' || h.startsWith('/new?') },
+  { href: '#/new-project', label: 'Add project', icon: 'project', match: (h) => h.startsWith('/new-project') },
   { href: '#/inspections', label: 'Inspections', icon: 'inspect', match: (h) => h.startsWith('/inspection') },
   { href: '#/reports', label: 'Reports', icon: 'report', match: (h) => h.startsWith('/report') },
   { href: '#/subs', label: 'Subs', icon: 'subs', match: (h) => h.startsWith('/subs') },
@@ -217,6 +220,7 @@ export function Sidebar({ open = false, onClose = () => {} }) {
           {menu && (
             <div className="sbmenu" role="menu">
               <a href="#/me" role="menuitem"><Icon name="hr" />My trainings & handbook</a>
+              <a href="#/bugs" role="menuitem"><Icon name="bug" />Bug reports</a>
               <a href={SITE_URL} role="menuitem"><Icon name="globe" />Go to the website</a>
               <button type="button" role="menuitem" onClick={() => sb.auth.signOut()}><Icon name="out" />Sign out</button>
             </div>

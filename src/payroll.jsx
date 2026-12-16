@@ -1,0 +1,579 @@
+// Payroll under HR: hours (typed in or pulled from project daily reports), pay runs with gross pay, overtime
+// and ESTIMATED withholding, printable pay stubs, history, quarter/year totals and CSV exports for a payroll
+// service or accountant. It does not move money or file taxes. Tables: supabase/migrations/20261216_payroll.sql.
+import React, { useEffect, useMemo, useState } from 'react';
+import { sb, fmtDate } from './lib.js';
+import { q } from './owner.jsx';
+import {
+  PERIODS, SCHEDULE_LABEL, money, hrs, computeStub, splitOvertime, periodFor, daysBetween, quarterOf, toCsv, taxYear,
+} from './payroll_calc.js';
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const nameOf = (e) => `${e.preferred_name || e.first_name} ${e.last_name}`.trim();
+const num = (v) => (v === '' || v == null ? 0 : Number(v) || 0);
+const sum = (rows, k) => Math.round(rows.reduce((t, r) => t + Number(r[k] || 0), 0) * 100) / 100;
+const onPayroll = (e) => ['active', 'on_leave'].includes(e.status) && Number(e.pay_rate) > 0;
+const missingTable = (msg) => /does not exist|could not find the table|schema cache/i.test(msg || '');
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const STATUS_BADGE = { draft: 'badge', approved: 'badge solid', paid: 'badge solid' };
+
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Earlier taxable wages this year for each employee (approved or paid runs before this pay date).
+function ytdBefore(stubs, runs, payDate, skipRunId) {
+  const year = payDate.slice(0, 4);
+  const ok = new Set(runs.filter((r) => r.id !== skipRunId && r.status !== 'draft' && r.pay_date.slice(0, 4) === year && r.pay_date <= payDate).map((r) => r.id));
+  const out = {};
+  for (const s of stubs) if (ok.has(s.pay_run_id)) out[s.employee_id] = (out[s.employee_id] || 0) + Number(s.gross || 0);
+  return out;
+}
+
+function SetupNotice() {
+  return (
+    <div className="card soft"><strong>Payroll isn't switched on yet.</strong>
+      <p className="small" style={{ marginBottom: 0 }}>The payroll tables need to be added to the database first (<code>supabase/migrations/20261216_payroll.sql</code>).</p></div>);
+}
+
+function NotMoneyCard() {
+  return (
+    <div className="card soft" style={{ marginTop: 20 }}>
+      <strong>What this does, and what your payroll service or accountant still does</strong>
+      <p className="small" style={{ margin: '8px 0 4px' }}>This works out hours, overtime, gross pay and <em>estimated</em> withholding, and keeps stubs and totals. It doesn't move money or file anything. Someone still has to:</p>
+      <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>
+        <li>Pay people (direct deposit or checks).</li>
+        <li>Deposit federal withholding, Social Security and Medicare (EFTPS), and SC or NC state withholding, on time.</li>
+        <li>File Form 941 every quarter, Form 940 (FUTA) every year, and W-2s / W-3 by January 31.</li>
+        <li>File state withholding returns (SC WH-1605 / WH-1606, NC-5 / NC-3) and quarterly unemployment reports (SC DEW, NC DES).</li>
+        <li>Check the withholding. The app's numbers follow the 2026 IRS, SC and NC formulas, but a payroll service's numbers are the ones to use.</li>
+      </ul>
+    </div>);
+}
+
+function PayTabs({ tab, setTab }) {
+  const t = [['overview', 'Overview'], ['hours', 'Hours'], ['runs', 'Pay runs'], ['setup', 'Tax setup'], ['reports', 'Reports']];
+  return (
+    <div className="tabs noprint" role="tablist" aria-label="Payroll sections">
+      {t.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={'btn sm' + (tab === k ? '' : ' alt')} onClick={() => setTab(k)}>{label}</button>)}
+    </div>);
+}
+
+// ---------------- the payroll dashboard ----------------
+export function Payroll({ runId }) {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  const [tab, setTab] = useState('overview');
+  const load = () => Promise.all([
+    q(sb.from('employees').select('*').order('last_name')),
+    q(sb.from('payroll_settings').select('*')),
+    q(sb.from('pay_runs').select('*').order('pay_date', { ascending: false })),
+    q(sb.from('pay_stubs').select('*')),
+  ]).then(([emps, settings, runs, stubs]) => setData({ emps, settings: settings[0] || {}, runs, stubs }))
+    .catch((e) => setErr(missingTable(e.message) ? 'missing' : e.message));
+  useEffect(() => { load(); }, [runId]);
+  if (err === 'missing') return <><h1>Payroll</h1><SetupNotice /></>;
+  if (err) return <div className="err">{err}</div>;
+  if (!data) return <p>Loading…</p>;
+  if (runId) return <PayRun id={runId} data={data} reload={load} />;
+  return (<>
+    <div className="spread"><h1>Payroll</h1><a className="btn sm alt noprint" href="#/hr">Back to employees</a></div>
+    <PayTabs tab={tab} setTab={setTab} />
+    {tab === 'overview' && <Overview data={data} setTab={setTab} />}
+    {tab === 'hours' && <Hours data={data} />}
+    {tab === 'runs' && <Runs data={data} reload={load} />}
+    {tab === 'setup' && <TaxSetup data={data} reload={load} />}
+    {tab === 'reports' && <Reports data={data} />}
+    <NotMoneyCard />
+  </>);
+}
+
+function Overview({ data, setTab }) {
+  const { emps, runs, stubs, settings } = data;
+  const people = emps.filter(onPayroll);
+  const year = todayIso().slice(0, 4);
+  const done = new Set(runs.filter((r) => r.status !== 'draft' && r.pay_date.startsWith(year)).map((r) => r.id));
+  const ytd = stubs.filter((s) => done.has(s.pay_run_id));
+  const employerTax = sum(ytd, 'employer_ss') + sum(ytd, 'employer_medicare') + sum(ytd, 'futa') + sum(ytd, 'suta');
+  const per = periodFor(todayIso(), people[0]?.pay_schedule || 'weekly', settings.workweek_starts ?? 1);
+  const [hoursNow, setHoursNow] = useState(null);
+  useEffect(() => {
+    sb.from('time_entries').select('hours').gte('work_date', per.start).lte('work_date', per.end)
+      .then(({ data: rows }) => setHoursNow(sum(rows || [], 'hours')));
+  }, [per.start, per.end]);
+  const drafts = runs.filter((r) => r.status === 'draft');
+  const unpaid = runs.filter((r) => r.status === 'approved');
+  const noRate = emps.filter((e) => ['active', 'on_leave'].includes(e.status) && !(Number(e.pay_rate) > 0));
+  return (<>
+    <div className="tiles">
+      <div className="tile dark"><span className="tnum">{people.length}</span><span className="tcap">On payroll</span></div>
+      <div className="tile"><span className="tnum">{hoursNow == null ? '…' : hrs(hoursNow)}</span><span className="tcap">Hours this period</span></div>
+      <div className="tile"><span className="tnum" style={{ fontSize: '1.6rem' }}>{money(sum(ytd, 'gross'))}</span><span className="tcap">Gross pay {year}</span></div>
+      <div className="tile"><span className="tnum" style={{ fontSize: '1.6rem' }}>{money(employerTax)}</span><span className="tcap">Your payroll taxes {year}</span></div>
+    </div>
+    <p className="small muted">This pay period: {fmtDate(per.start)} to {fmtDate(per.end)}.</p>
+    {(drafts.length > 0 || unpaid.length > 0 || noRate.length > 0) && (
+      <div className="card">
+        <strong>Needs you</strong>
+        <ul className="small" style={{ margin: '8px 0 0', paddingLeft: 20 }}>
+          {drafts.map((r) => <li key={r.id}><a href={`#/hr/payroll/${r.id}`}>Pay run for {fmtDate(r.period_start)} to {fmtDate(r.period_end)}</a> is a draft. Check it and approve it.</li>)}
+          {unpaid.map((r) => <li key={r.id}><a href={`#/hr/payroll/${r.id}`}>Pay run paying {fmtDate(r.pay_date)}</a> is approved. Mark it paid once everyone is paid.</li>)}
+          {noRate.map((e) => <li key={e.id}><a href={`#/hr/employee/${e.id}`}>{nameOf(e)}</a> has no pay rate, so they're left out of payroll.</li>)}
+        </ul>
+      </div>)}
+    <div className="btns">
+      <button className="btn" onClick={() => setTab('hours')}>Enter hours</button>
+      <button className="btn alt" onClick={() => setTab('runs')}>Run payroll</button>
+    </div>
+    <h2>Recent pay runs</h2>
+    <RunTable runs={runs.slice(0, 5)} stubs={stubs} />
+  </>);
+}
+
+function RunTable({ runs, stubs }) {
+  if (!runs.length) return <p className="muted">No pay runs yet.</p>;
+  return (
+    <table><thead><tr><th>Pay date</th><th>Period</th><th>Status</th><th className="hide-sm">People</th><th>Gross</th><th className="hide-sm">Net</th><th className="hide-sm">Total cost</th></tr></thead>
+      <tbody>{runs.map((r) => {
+        const s = stubs.filter((x) => x.pay_run_id === r.id);
+        const cost = sum(s, 'gross') + sum(s, 'reimbursement') + sum(s, 'employer_ss') + sum(s, 'employer_medicare') + sum(s, 'futa') + sum(s, 'suta');
+        return (
+          <tr key={r.id}>
+            <td><a href={`#/hr/payroll/${r.id}`}><strong>{fmtDate(r.pay_date)}</strong></a></td>
+            <td className="small">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</td>
+            <td><span className={STATUS_BADGE[r.status]}>{r.status}</span></td>
+            <td className="hide-sm">{s.length}</td>
+            <td>{money(sum(s, 'gross'))}</td>
+            <td className="hide-sm">{money(sum(s, 'net_pay'))}</td>
+            <td className="hide-sm">{money(cost)}</td>
+          </tr>);
+      })}</tbody></table>);
+}
+
+// ---------------- hours ----------------
+function Hours({ data }) {
+  const { emps, settings } = data;
+  const weekStarts = settings.workweek_starts ?? 1;
+  const people = emps.filter((e) => onPayroll(e) && e.pay_type !== 'salary');
+  const schedule = people[0]?.pay_schedule || 'weekly';
+  const [per, setPer] = useState(() => periodFor(todayIso(), schedule, weekStarts));
+  const [rows, setRows] = useState(null);
+  const [edit, setEdit] = useState({});
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const days = daysBetween(per.start, per.end);
+  const load = () => q(sb.from('time_entries').select('*').gte('work_date', per.start).lte('work_date', per.end))
+    .then((r) => { setRows(r); setEdit({}); }).catch((e) => setErr(e.message));
+  useEffect(() => { setRows(null); load(); }, [per.start, per.end]);
+  const shift = (dir) => setPer(periodFor(addDays(dir < 0 ? per.start : per.end, dir), schedule, weekStarts));
+  const manual = (eid, d) => (rows || []).filter((t) => t.employee_id === eid && t.work_date === d && t.source === 'manual');
+  const fromJobs = (eid, d) => sum((rows || []).filter((t) => t.employee_id === eid && t.work_date === d && t.source !== 'manual'), 'hours');
+  const cellVal = (eid, d) => (edit[eid + d] !== undefined ? edit[eid + d] : (sum(manual(eid, d), 'hours') || ''));
+  const save = async () => {
+    setBusy(true); setErr(''); setMsg('');
+    try {
+      for (const [k, v] of Object.entries(edit)) {
+        const eid = k.slice(0, -10), d = k.slice(-10);
+        const old = manual(eid, d);
+        if (num(v) === sum(old, 'hours')) continue;
+        if (num(v) < 0 || num(v) > 24) throw new Error('Hours in a day have to be between 0 and 24.');
+        if (old.length) await q(sb.from('time_entries').delete().in('id', old.map((t) => t.id)));
+        if (num(v) > 0) await q(sb.from('time_entries').insert({ employee_id: eid, work_date: d, hours: num(v), source: 'manual' }));
+      }
+      setMsg('Hours saved.'); await load();
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const pull = async () => {
+    setBusy(true); setErr(''); setMsg('');
+    try {
+      const { data: reports, error } = await sb.from('daily_reports').select('id, report_date, request_id, hours').gte('report_date', per.start).lte('report_date', per.end);
+      if (error) throw new Error(missingTable(error.message) ? "Daily reports aren't set up yet. They come with the project dashboard." : error.message);
+      const crew = await q(sb.from('project_crew').select('id, employee_id'));
+      const who = Object.fromEntries(crew.filter((c) => c.employee_id).map((c) => [c.id, c.employee_id]));
+      const add = [];
+      for (const r of reports) for (const h of (r.hours || [])) {
+        if (who[h.crew_id] && Number(h.hours) > 0) add.push({ employee_id: who[h.crew_id], work_date: r.report_date, hours: Math.min(24, Number(h.hours)), request_id: r.request_id, source: 'daily_report', source_ref: `${r.id}:${h.crew_id}` });
+      }
+      if (add.length) await q(sb.from('time_entries').upsert(add, { onConflict: 'source_ref', ignoreDuplicates: true }));
+      setMsg(add.length ? `Pulled ${add.length} entries from ${reports.length} daily reports. Hours already pulled are skipped.` : 'No employee hours in the daily reports for these dates.');
+      await load();
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  return (<>
+    <div className="spread">
+      <div className="btns" style={{ margin: 0 }}>
+        <button className="btn sm alt" onClick={() => shift(-1)} aria-label="Previous period">‹ Previous</button>
+        <strong style={{ alignSelf: 'center' }}>{fmtDate(per.start)} – {fmtDate(per.end)}</strong>
+        <button className="btn sm alt" onClick={() => shift(1)} aria-label="Next period">Next ›</button>
+      </div>
+      <button className="btn sm alt" onClick={pull} disabled={busy}>Pull hours from daily reports</button>
+    </div>
+    <p className="small muted">Overtime is anything over 40 hours in a workweek ({WEEKDAYS[weekStarts]} to {WEEKDAYS[(weekStarts + 6) % 7]}). Salaried people aren't listed.</p>
+    {err && <div className="err">{err}</div>}
+    {msg && <div className="ok">{msg}</div>}
+    {!people.length ? <p className="muted">No hourly employees with a pay rate yet. Add a rate in their employee file.</p> : !rows ? <p>Loading…</p> : (
+      <div style={{ overflowX: 'auto' }}>
+        <table className="hours"><thead><tr><th>Name</th>{days.map((d) => <th key={d} className="small">{WEEKDAYS[new Date(d + 'T12:00:00').getDay()].slice(0, 3)}<br />{d.slice(5).replace('-', '/')}</th>)}<th>Regular</th><th>Overtime</th></tr></thead>
+          <tbody>{people.map((e) => {
+            const entries = days.map((d) => ({ work_date: d, hours: num(cellVal(e.id, d)) + fromJobs(e.id, d) }));
+            const split = splitOvertime(entries, weekStarts, e.overtime_exempt);
+            return (
+              <tr key={e.id}>
+                <td><strong>{nameOf(e)}</strong></td>
+                {days.map((d) => { const j = fromJobs(e.id, d); return (
+                  <td key={d}>
+                    <input type="number" min="0" max="24" step="0.25" style={{ width: 58 }} aria-label={`${nameOf(e)} hours ${d}`}
+                      value={cellVal(e.id, d)} onChange={(ev) => setEdit({ ...edit, [e.id + d]: ev.target.value })} />
+                    {j > 0 && <div className="small muted" title="From project daily reports">+{hrs(j)} job</div>}
+                  </td>); })}
+                <td>{hrs(split.regular)}</td>
+                <td>{split.overtime > 0 ? <strong>{hrs(split.overtime)}</strong> : '0'}</td>
+              </tr>);
+          })}</tbody></table>
+      </div>)}
+    {people.length > 0 && <div className="btns"><button className="btn" onClick={save} disabled={busy || !Object.keys(edit).length}>Save hours</button></div>}
+  </>);
+}
+
+// ---------------- pay runs ----------------
+async function buildStubs(run, emps, runs, stubs, settings) {
+  const entries = await q(sb.from('time_entries').select('employee_id, work_date, hours').gte('work_date', run.period_start).lte('work_date', run.period_end));
+  const ytd = ytdBefore(stubs, runs, run.pay_date, run.id);
+  return emps.filter(onPayroll).map((e) => {
+    const split = splitOvertime(entries.filter((t) => t.employee_id === e.id), settings.workweek_starts ?? 1, e.overtime_exempt);
+    const input = { regular_hours: split.regular, overtime_hours: split.overtime };
+    return { pay_run_id: run.id, employee_id: e.id, employee_name: nameOf(e), ...computeStub(e, input, ytd[e.id], run.pay_date, settings) };
+  });
+}
+
+function Runs({ data, reload }) {
+  const { emps, runs, stubs, settings } = data;
+  const schedule = emps.find(onPayroll)?.pay_schedule || 'weekly';
+  const last = periodFor(addDays(periodFor(todayIso(), schedule, settings.workweek_starts ?? 1).start, -1), schedule, settings.workweek_starts ?? 1);
+  const [f, setF] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const start = async () => {
+    if (!f.period_start || !f.period_end || !f.pay_date) return setErr('Fill in the dates.');
+    if (f.period_end < f.period_start) return setErr('The period has to end after it starts.');
+    setBusy(true); setErr('');
+    try {
+      const run = await q(sb.from('pay_runs').insert({ period_start: f.period_start, period_end: f.period_end, pay_date: f.pay_date }).select().single());
+      const rows = await buildStubs(run, emps, runs, stubs, settings);
+      if (rows.length) await q(sb.from('pay_stubs').insert(rows));
+      window.location.hash = `#/hr/payroll/${run.id}`;
+    } catch (e) { setErr(e.message); setBusy(false); }
+  };
+  return (<>
+    <div className="spread"><h2 style={{ margin: 0 }}>Pay runs</h2>
+      {!f && <button className="btn sm" onClick={() => setF({ period_start: last.start, period_end: last.end, pay_date: addDays(last.end, 5) })}>Start a pay run</button>}</div>
+    {f && (
+      <div className="card">
+        <strong>New pay run</strong>
+        <p className="small muted">It fills in everyone on payroll with their hours for these dates. You can change anything before you approve it.</p>
+        {err && <div className="err">{err}</div>}
+        <div className="grid2">
+          <div><label>Period starts</label><input type="date" aria-label="Period starts" value={f.period_start} onChange={(e) => setF({ ...f, period_start: e.target.value })} /></div>
+          <div><label>Period ends</label><input type="date" aria-label="Period ends" value={f.period_end} onChange={(e) => setF({ ...f, period_end: e.target.value })} /></div>
+          <div><label>Payday</label><input type="date" aria-label="Payday" value={f.pay_date} onChange={(e) => setF({ ...f, pay_date: e.target.value })} /></div>
+        </div>
+        <div className="btns"><button className="btn" onClick={start} disabled={busy}>{busy ? 'Working…' : 'Create pay run'}</button><button className="btn alt" onClick={() => { setF(null); setErr(''); }}>Cancel</button></div>
+      </div>)}
+    <RunTable runs={runs} stubs={stubs} />
+  </>);
+}
+
+const EDITABLE = [['regular_hours', 'Reg hrs'], ['overtime_hours', 'OT hrs'], ['pto_hours', 'PTO hrs'], ['bonus', 'Bonus $'], ['reimbursement', 'Reimburse $'], ['other_deduction', 'Other deduction $']];
+
+function PayRun({ id, data, reload }) {
+  const { emps, runs, stubs, settings } = data;
+  const run = runs.find((r) => r.id === id);
+  const [rows, setRows] = useState(() => stubs.filter((s) => s.pay_run_id === id).sort((a, b) => a.employee_name.localeCompare(b.employee_name)));
+  const [dirty, setDirty] = useState(false);
+  const [err, setErr] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setRows(stubs.filter((s) => s.pay_run_id === id).sort((a, b) => a.employee_name.localeCompare(b.employee_name))); setDirty(false); }, [stubs, id]);
+  if (!run) return <><h1>Pay run</h1><p className="muted">This pay run doesn't exist any more. <a href="#/hr/payroll">Back to payroll</a></p></>;
+  const draft = run.status === 'draft';
+  const ytd = ytdBefore(stubs, runs, run.pay_date, run.id);
+  const emp = (eid) => emps.find((e) => e.id === eid);
+  const change = (i, k, v) => {
+    const s = rows[i]; const e = emp(s.employee_id);
+    const input = { ...s, [k]: v };
+    const calc = e ? computeStub(e, input, ytd[s.employee_id], run.pay_date, settings) : {};
+    const next = [...rows]; next[i] = { ...s, ...calc, [k]: v }; setRows(next); setDirty(true);
+  };
+  const clean = (s) => { const o = { ...s }; for (const [k] of EDITABLE) o[k] = num(o[k]); return o; };
+  const saveRows = async () => {
+    for (const s of rows) {
+      const { id: sid, created_at, ...rest } = clean(s);
+      await q(sb.from('pay_stubs').update(rest).eq('id', sid));
+    }
+  };
+  const act = async (fn, done) => { setBusy(true); setErr(''); setMsg(''); try { await fn(); setMsg(done); setDirty(false); await reload(); } catch (e) { setErr(e.message); } setBusy(false); };
+  const recalc = () => act(async () => {
+    const fresh = await buildStubs(run, emps, runs, stubs, settings);
+    for (const s of rows) {
+      const f = fresh.find((x) => x.employee_id === s.employee_id); if (!f) continue;
+      const e = emp(s.employee_id);
+      const keep = { pto_hours: s.pto_hours, bonus: s.bonus, reimbursement: s.reimbursement, other_deduction: s.other_deduction };
+      const calc = computeStub(e, { ...keep, regular_hours: f.regular_hours, overtime_hours: f.overtime_hours }, ytd[s.employee_id], run.pay_date, settings);
+      await q(sb.from('pay_stubs').update({ ...calc, other_deduction_note: s.other_deduction_note || null }).eq('id', s.id));
+    }
+    const missing = fresh.filter((f) => !rows.some((s) => s.employee_id === f.employee_id));
+    if (missing.length) await q(sb.from('pay_stubs').insert(missing));
+  }, 'Hours pulled again from the timesheet.');
+  const totals = Object.fromEntries(['gross', 'fed_withholding', 'social_security', 'medicare', 'state_withholding', 'other_deduction', 'reimbursement', 'net_pay', 'employer_ss', 'employer_medicare', 'futa', 'suta'].map((k) => [k, sum(rows, k)]));
+  const employerCost = totals.gross + totals.reimbursement + totals.employer_ss + totals.employer_medicare + totals.futa + totals.suta;
+  const csv = () => download(`payroll-${run.pay_date}.csv`, toCsv([
+    ['Pay date', 'Period start', 'Period end', 'Employee', 'Pay type', 'Rate', 'Regular hours', 'Overtime hours', 'PTO hours', 'Regular pay', 'Overtime pay', 'PTO pay', 'Bonus', 'Gross (taxable)', 'Federal withholding (est.)', 'Social Security', 'Medicare', 'State', 'State withholding (est.)', 'Other deduction', 'Reimbursement', 'Net pay', 'Employer SS', 'Employer Medicare', 'FUTA', 'SUI', 'Check no'],
+    ...rows.map((s) => [run.pay_date, run.period_start, run.period_end, s.employee_name, s.pay_type, s.rate, s.regular_hours, s.overtime_hours, s.pto_hours, s.regular_pay, s.overtime_pay, s.pto_pay, s.bonus, s.gross, s.fed_withholding, s.social_security, s.medicare, s.state, s.state_withholding, s.other_deduction, s.reimbursement, s.net_pay, s.employer_ss, s.employer_medicare, s.futa, s.suta, s.check_no || '']),
+  ]));
+  const ty = taxYear(run.pay_date);
+  return (<>
+    <div className="spread noprint"><h1 style={{ marginBottom: 0 }}>Pay run</h1><a className="btn sm alt" href="#/hr/payroll">Back to payroll</a></div>
+    <p>Pays <strong>{fmtDate(run.pay_date)}</strong> for {fmtDate(run.period_start)} to {fmtDate(run.period_end)} · <span className={STATUS_BADGE[run.status]}>{run.status}</span></p>
+    {ty.year !== ty.used && <div className="card soft small">The {ty.year} withholding tables aren't in the app yet, so this uses {ty.used}'s. Have your payroll service confirm the amounts.</div>}
+    {err && <div className="err">{err}</div>}
+    {msg && <div className="ok">{msg}</div>}
+    <div className="tiles">
+      <div className="tile dark"><span className="tnum" style={{ fontSize: '1.6rem' }}>{money(totals.net_pay)}</span><span className="tcap">Take-home pay</span></div>
+      <div className="tile"><span className="tnum" style={{ fontSize: '1.6rem' }}>{money(totals.gross)}</span><span className="tcap">Gross pay</span></div>
+      <div className="tile"><span className="tnum" style={{ fontSize: '1.6rem' }}>{money(totals.fed_withholding + totals.social_security * 2 + totals.medicare + totals.employer_medicare + totals.state_withholding)}</span><span className="tcap">Taxes to deposit</span></div>
+      <div className="tile"><span className="tnum" style={{ fontSize: '1.6rem' }}>{money(employerCost)}</span><span className="tcap">Total cost to you</span></div>
+    </div>
+    {!rows.length ? <p className="muted">Nobody is on this pay run. Employees need a pay rate and to be active.</p> : (
+      <div style={{ overflowX: 'auto' }}>
+        <table className="payrun"><thead><tr><th>Employee</th>{EDITABLE.map(([k, l]) => <th key={k} className="small">{l}</th>)}<th>Gross</th><th className="small">Federal</th><th className="small">Soc. Sec.</th><th className="small">Medicare</th><th className="small">State</th><th>Net pay</th>{!draft && <th className="small">Check #</th>}</tr></thead>
+          <tbody>{rows.map((s, i) => (
+            <tr key={s.id}>
+              <td><strong>{s.employee_name}</strong><div className="small muted">{s.pay_type === 'salary' ? 'Salary' : `${money(s.rate)}/hr`}</div>{!emp(s.employee_id) && <div className="small muted">Employee file removed</div>}</td>
+              {EDITABLE.map(([k, l]) => (
+                <td key={k}>{draft && (s.pay_type !== 'salary' || !k.endsWith('hours'))
+                  ? <input type="number" step="0.01" min="0" style={{ width: 62 }} aria-label={`${s.employee_name} ${l}`} value={s[k] ?? ''} onChange={(e) => change(i, k, e.target.value)} />
+                  : (k.endsWith('hours') ? hrs(s[k]) : money(s[k]))}</td>))}
+              <td>{money(s.gross)}</td><td>{money(s.fed_withholding)}</td><td>{money(s.social_security)}</td><td>{money(s.medicare)}</td>
+              <td>{money(s.state_withholding)} <span className="small muted">{s.state}</span></td>
+              <td><strong>{money(s.net_pay)}</strong></td>
+              {!draft && <td><input style={{ width: 80 }} aria-label={`${s.employee_name} check number`} defaultValue={s.check_no || ''} onBlur={(e) => e.target.value !== (s.check_no || '') && sb.from('pay_stubs').update({ check_no: e.target.value || null }).eq('id', s.id)} /></td>}
+            </tr>))}
+            <tr><td><strong>Totals</strong></td>{EDITABLE.map(([k]) => <td key={k}>{k.endsWith('hours') ? hrs(sum(rows, k)) : money(sum(rows, k))}</td>)}
+              <td><strong>{money(totals.gross)}</strong></td><td>{money(totals.fed_withholding)}</td><td>{money(totals.social_security)}</td><td>{money(totals.medicare)}</td><td>{money(totals.state_withholding)}</td><td><strong>{money(totals.net_pay)}</strong></td>{!draft && <td />}</tr>
+          </tbody></table>
+      </div>)}
+    <p className="small muted">Withholding is an estimate from each person's W-4 and state form (set them under Tax setup). Your share on top of their pay: Social Security {money(totals.employer_ss)}, Medicare {money(totals.employer_medicare)}, FUTA {money(totals.futa)}, state unemployment {money(totals.suta)}.</p>
+    <div className="btns noprint">
+      {draft && <button className="btn" disabled={busy || !dirty} onClick={() => act(saveRows, 'Saved.')}>Save changes</button>}
+      {draft && <button className="btn alt" disabled={busy} onClick={recalc}>Pull hours again</button>}
+      {draft && rows.length > 0 && <button className="btn" disabled={busy} onClick={() => act(async () => { if (dirty) await saveRows(); await q(sb.from('pay_runs').update({ status: 'approved', approved_at: new Date().toISOString() }).eq('id', run.id)); }, 'Approved. Employees can now see their stubs.')}>Approve pay run</button>}
+      {run.status === 'approved' && <button className="btn" disabled={busy} onClick={() => act(() => q(sb.from('pay_runs').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', run.id)), 'Marked paid.')}>Mark paid</button>}
+      {run.status === 'approved' && <button className="btn alt" disabled={busy} onClick={() => act(() => q(sb.from('pay_runs').update({ status: 'draft', approved_at: null }).eq('id', run.id)), 'Back to draft. You can change it again.')}>Back to draft</button>}
+      <a className="btn alt" href={`#/hr/paystubs/${run.id}`}>Print pay stubs</a>
+      <button className="btn alt" onClick={csv}>Download CSV</button>
+      {draft && <button className="btn alt" disabled={busy} onClick={() => { if (window.confirm('Delete this draft pay run?')) act(async () => { await q(sb.from('pay_runs').delete().eq('id', run.id)); window.location.hash = '#/hr/payroll'; }, 'Deleted.'); }}>Delete draft</button>}
+    </div>
+  </>);
+}
+
+// ---------------- pay stubs (print) ----------------
+export function PayStubs({ runId }) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    Promise.all([q(sb.from('pay_runs').select('*')), q(sb.from('pay_stubs').select('*'))])
+      .then(([runs, stubs]) => setD({ runs, stubs })).catch((e) => setErr(e.message));
+  }, [runId]);
+  if (err) return <div className="err">{err}</div>;
+  if (!d) return <p>Loading…</p>;
+  const run = d.runs.find((r) => r.id === runId);
+  if (!run) return <p className="muted">Pay run not found.</p>;
+  const mine = d.stubs.filter((s) => s.pay_run_id === runId).sort((a, b) => a.employee_name.localeCompare(b.employee_name));
+  const year = run.pay_date.slice(0, 4);
+  const inYear = new Set(d.runs.filter((r) => r.status !== 'draft' && r.pay_date.startsWith(year) && r.pay_date <= run.pay_date || r.id === runId).map((r) => r.id));
+  return (<>
+    <div className="spread noprint"><h1>Pay stubs</h1><span className="btns" style={{ margin: 0 }}><button className="btn sm" onClick={() => window.print()}>Print</button><a className="btn sm alt" href={`#/hr/payroll/${runId}`}>Back</a></span></div>
+    {mine.map((s) => {
+      const ytdRows = d.stubs.filter((x) => x.employee_id === s.employee_id && inYear.has(x.pay_run_id));
+      return <Stub key={s.id} s={{ ...s, period_start: run.period_start, period_end: run.period_end, pay_date: run.pay_date }} ytd={ytdRows} />;
+    })}
+  </>);
+}
+
+function Stub({ s, ytd }) {
+  const Y = (k) => (ytd ? money(sum(ytd, k)) : '');
+  const line = (label, k, extra) => (Number(s[k]) || (ytd && sum(ytd, k))) ? <tr><td>{label}{extra}</td><td className="num">{money(s[k])}</td>{ytd && <td className="num">{Y(k)}</td>}</tr> : null;
+  return (
+    <div className="card paystub">
+      <div className="spread"><strong>Running With Tools Handyman</strong><span className="small">Pay date {fmtDate(s.pay_date)}</span></div>
+      <div className="spread"><span><strong>{s.employee_name}</strong></span><span className="small">Period {fmtDate(s.period_start)} – {fmtDate(s.period_end)}</span></div>
+      <table className="small"><thead><tr><th>Earnings</th><th className="num">This check</th>{ytd && <th className="num">Year to date</th>}</tr></thead>
+        <tbody>
+          {line('Regular', 'regular_pay', s.pay_type !== 'salary' ? ` (${hrs(s.regular_hours)} hrs × ${money(s.rate)})` : ' (salary)')}
+          {line('Overtime', 'overtime_pay', Number(s.overtime_hours) ? ` (${hrs(s.overtime_hours)} hrs × ${money(s.rate * 1.5)})` : '')}
+          {line('Paid time off', 'pto_pay', Number(s.pto_hours) ? ` (${hrs(s.pto_hours)} hrs)` : '')}
+          {line('Bonus', 'bonus')}
+          <tr><td><strong>Gross pay</strong></td><td className="num"><strong>{money(s.gross)}</strong></td>{ytd && <td className="num">{Y('gross')}</td>}</tr>
+        </tbody>
+        <thead><tr><th>Taken out</th><th /><th /></tr></thead>
+        <tbody>
+          {line('Federal income tax', 'fed_withholding')}
+          {line('Social Security', 'social_security')}
+          {line('Medicare', 'medicare')}
+          {line(`${s.state || 'State'} income tax`, 'state_withholding')}
+          {line(s.other_deduction_note || 'Other', 'other_deduction')}
+        </tbody>
+        <tbody>
+          {line('Reimbursement (not taxed)', 'reimbursement')}
+          <tr><td><strong>Net pay</strong></td><td className="num"><strong>{money(s.net_pay)}</strong></td>{ytd && <td className="num">{Y('net_pay')}</td>}</tr>
+        </tbody></table>
+      {s.check_no && <p className="small" style={{ margin: '6px 0 0' }}>Check #{s.check_no}</p>}
+    </div>);
+}
+
+// Employee side: their own approved stubs.
+export function MyPayStubs() {
+  const [list, setList] = useState(null);
+  const [open, setOpen] = useState(null);
+  useEffect(() => { sb.rpc('my_pay_stubs').then(({ data, error }) => setList(error ? null : data || [])); }, []);
+  if (!list || !list.length) return null;
+  const year = String(list[0].pay_date).slice(0, 4);
+  const ytd = list.filter((s) => String(s.pay_date).startsWith(year));
+  return (
+    <div className="card" id="my-pay">
+      <h2 style={{ marginTop: 0 }}>My pay stubs</h2>
+      <p className="small muted" style={{ marginTop: 0 }}>{year} so far: {money(sum(ytd, 'gross'))} gross, {money(sum(ytd, 'net_pay'))} take-home.</p>
+      {list.map((s) => (
+        <div key={s.id} className="trow">
+          <div className="spread"><button type="button" className="link" style={{ fontWeight: 700 }} aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>Paid {fmtDate(s.pay_date)}</button><span>{money(s.net_pay)}</span></div>
+          {open === s.id && <Stub s={s} />}
+        </div>))}
+    </div>);
+}
+
+// ---------------- withholding setup ----------------
+const FILING = { single: 'Single or married filing separately', married: 'Married filing jointly', head: 'Head of household' };
+
+function TaxSetup({ data, reload }) {
+  const { emps, settings } = data;
+  const people = emps.filter((e) => ['active', 'on_leave', 'candidate'].includes(e.status));
+  const [s, setS] = useState({ workweek_starts: settings.workweek_starts ?? 1, sc_sui_rate: settings.sc_sui_rate ?? 1.06, nc_sui_rate: settings.nc_sui_rate ?? 1, payroll_service: settings.payroll_service || '' });
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const saveSettings = async () => {
+    setErr(''); setMsg('');
+    try { await q(sb.from('payroll_settings').upsert({ id: 1, ...s, workweek_starts: Number(s.workweek_starts), sc_sui_rate: num(s.sc_sui_rate), nc_sui_rate: num(s.nc_sui_rate), payroll_service: s.payroll_service || null, updated_at: new Date().toISOString() })); setMsg('Settings saved.'); reload(); } catch (e) { setErr(e.message); }
+  };
+  return (<>
+    <h2>Withholding for each person</h2>
+    <p className="small muted">Copy these from their federal W-4 and their SC W-4 or NC-4. The paper forms go in their employee file.</p>
+    {err && <div className="err">{err}</div>}
+    {msg && <div className="ok">{msg}</div>}
+    {!people.length ? <p className="muted">No employees yet.</p> : people.map((e) => <W4Row key={e.id} e={e} onSaved={(t) => { setMsg(t); reload(); }} onErr={setErr} />)}
+    <h2>Company settings</h2>
+    <div className="card">
+      <div className="grid2">
+        <div><label>Workweek starts on</label><select aria-label="Workweek starts on" value={s.workweek_starts} onChange={(e) => setS({ ...s, workweek_starts: e.target.value })}>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></div>
+        <div><label>Who runs payroll (service or accountant)</label><input value={s.payroll_service} onChange={(e) => setS({ ...s, payroll_service: e.target.value })} placeholder="e.g. Gusto, or your accountant's name" /></div>
+        <div><label>SC unemployment rate %</label><input type="number" step="0.001" aria-label="SC unemployment rate" value={s.sc_sui_rate} onChange={(e) => setS({ ...s, sc_sui_rate: e.target.value })} /></div>
+        <div><label>NC unemployment rate %</label><input type="number" step="0.001" aria-label="NC unemployment rate" value={s.nc_sui_rate} onChange={(e) => setS({ ...s, nc_sui_rate: e.target.value })} /></div>
+      </div>
+      <p className="small muted">Your unemployment rate is on the yearly notice from SC DEW or NC DES. New employers start at 1.06% in SC and 1% in NC.</p>
+      <div className="btns"><button className="btn" onClick={saveSettings}>Save settings</button></div>
+    </div>
+  </>);
+}
+
+function W4Row({ e, onSaved, onErr }) {
+  const pick = (x) => ({
+    w4_filing_status: x.w4_filing_status || 'single', w4_step2: !!x.w4_step2, w4_dependents: x.w4_dependents ?? 0, w4_other_income: x.w4_other_income ?? 0,
+    w4_deductions: x.w4_deductions ?? 0, w4_extra: x.w4_extra ?? 0, fed_exempt: !!x.fed_exempt, withholding_state: x.withholding_state || (x.work_state === 'NC' ? 'NC' : 'SC'),
+    state_allowances: x.state_allowances ?? 0, state_extra: x.state_extra ?? 0, state_exempt: !!x.state_exempt,
+  });
+  const [f, setF] = useState(() => pick(e));
+  const [open, setOpen] = useState(false);
+  const set = (k) => (ev) => setF({ ...f, [k]: ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value });
+  const save = async () => {
+    onErr('');
+    const row = { ...f, w4_dependents: num(f.w4_dependents), w4_other_income: num(f.w4_other_income), w4_deductions: num(f.w4_deductions), w4_extra: num(f.w4_extra), state_allowances: Math.round(num(f.state_allowances)), state_extra: num(f.state_extra) };
+    try { await q(sb.from('employees').update(row).eq('id', e.id)); onSaved(`Saved ${nameOf(e)}'s withholding.`); setOpen(false); } catch (x) { onErr(x.message); }
+  };
+  const L = nameOf(e);
+  return (
+    <div className="trow">
+      <div className="spread">
+        <button type="button" className="link" style={{ fontWeight: 700 }} aria-expanded={open} onClick={() => setOpen(!open)}>{L}</button>
+        <span className="small muted">{f.fed_exempt ? 'Federal exempt' : FILING[f.w4_filing_status]}{f.w4_step2 ? ', two jobs' : ''} · {f.withholding_state}{f.state_exempt ? ' exempt' : `, ${f.state_allowances} allowance${Number(f.state_allowances) === 1 ? '' : 's'}`}{!e.pay_rate ? ' · no pay rate' : ` · ${SCHEDULE_LABEL[e.pay_schedule] || ''}`}</span>
+      </div>
+      {open && (<div style={{ padding: '8px 0' }}>
+        <div className="grid2">
+          <div><label>Filing status (W-4 Step 1c)</label><select aria-label={`${L} filing status`} value={f.w4_filing_status} onChange={set('w4_filing_status')}>{Object.entries(FILING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          <div><label>Dependents total $ (Step 3)</label><input type="number" step="1" aria-label={`${L} dependents`} value={f.w4_dependents} onChange={set('w4_dependents')} /></div>
+          <div><label>Other income $ a year (Step 4a)</label><input type="number" step="1" value={f.w4_other_income} onChange={set('w4_other_income')} /></div>
+          <div><label>Deductions $ a year (Step 4b)</label><input type="number" step="1" value={f.w4_deductions} onChange={set('w4_deductions')} /></div>
+          <div><label>Extra $ each paycheck (Step 4c)</label><input type="number" step="0.01" aria-label={`${L} extra federal`} value={f.w4_extra} onChange={set('w4_extra')} /></div>
+          <div><label>State</label><select aria-label={`${L} withholding state`} value={f.withholding_state} onChange={set('withholding_state')}><option value="SC">South Carolina (SC W-4)</option><option value="NC">North Carolina (NC-4)</option></select></div>
+          <div><label>State allowances</label><input type="number" min="0" step="1" aria-label={`${L} state allowances`} value={f.state_allowances} onChange={set('state_allowances')} /></div>
+          <div><label>Extra state $ each paycheck</label><input type="number" step="0.01" value={f.state_extra} onChange={set('state_extra')} /></div>
+        </div>
+        <label className="check"><input type="checkbox" checked={f.w4_step2} onChange={set('w4_step2')} />Step 2 box checked (two jobs, or spouse works)</label>
+        <label className="check"><input type="checkbox" checked={f.fed_exempt} onChange={set('fed_exempt')} />Wrote "Exempt" on the federal W-4</label>
+        <label className="check"><input type="checkbox" checked={f.state_exempt} onChange={set('state_exempt')} />Exempt from state withholding</label>
+        <div className="btns"><button className="btn sm" onClick={save}>Save {L}</button></div>
+      </div>)}
+    </div>);
+}
+
+// ---------------- reports ----------------
+function Reports({ data }) {
+  const { runs, stubs } = data;
+  const years = [...new Set(runs.map((r) => r.pay_date.slice(0, 4)))].sort().reverse();
+  const [year, setYear] = useState(years[0] || todayIso().slice(0, 4));
+  const done = runs.filter((r) => r.status !== 'draft' && r.pay_date.startsWith(year));
+  const runOf = Object.fromEntries(done.map((r) => [r.id, r]));
+  const rows = stubs.filter((s) => runOf[s.pay_run_id]).map((s) => ({ ...s, pay_date: runOf[s.pay_run_id].pay_date, quarter: quarterOf(runOf[s.pay_run_id].pay_date) }));
+  const quarters = [1, 2, 3, 4].map((n) => `${year} Q${n}`);
+  const byQ = (qq) => rows.filter((r) => r.quarter === qq);
+  const people = useMemo(() => {
+    const m = {};
+    for (const r of rows) { const k = r.employee_id || r.employee_name; (m[k] = m[k] || { name: r.employee_name, rows: [] }).rows.push(r); }
+    return Object.values(m).sort((a, b) => a.name.localeCompare(b.name));
+  }, [year, stubs, runs]);
+  const stateSum = (list, st) => sum(list.filter((r) => r.state === st), 'state_withholding');
+  const historyCsv = () => download(`payroll-history-${year}.csv`, toCsv([
+    ['Pay date', 'Quarter', 'Employee', 'Gross', 'Federal withholding', 'Social Security', 'Medicare', 'State', 'State withholding', 'Other deduction', 'Reimbursement', 'Net pay', 'Employer SS', 'Employer Medicare', 'FUTA', 'SUI', 'Check no'],
+    ...rows.sort((a, b) => a.pay_date.localeCompare(b.pay_date)).map((s) => [s.pay_date, s.quarter, s.employee_name, s.gross, s.fed_withholding, s.social_security, s.medicare, s.state, s.state_withholding, s.other_deduction, s.reimbursement, s.net_pay, s.employer_ss, s.employer_medicare, s.futa, s.suta, s.check_no || '']),
+  ]));
+  const yearCsv = () => download(`payroll-${year}-by-employee.csv`, toCsv([
+    ['Employee', 'Wages (W-2 box 1)', 'Federal withheld (box 2)', 'Social Security wages (box 3)', 'Social Security withheld (box 4)', 'Medicare wages (box 5)', 'Medicare withheld (box 6)', 'State', 'State withheld', 'Reimbursements (not wages)', 'Net pay'],
+    ...people.map((p) => [p.name, sum(p.rows, 'gross'), sum(p.rows, 'fed_withholding'), Math.round(sum(p.rows, 'social_security') / 0.062 * 100) / 100, sum(p.rows, 'social_security'), sum(p.rows, 'gross'), sum(p.rows, 'medicare'), [...new Set(p.rows.map((r) => r.state))].join('/'), sum(p.rows, 'state_withholding'), sum(p.rows, 'reimbursement'), sum(p.rows, 'net_pay')]),
+  ]));
+  return (<>
+    <div className="spread">
+      <h2 style={{ margin: 0 }}>Totals for your accountant</h2>
+      <select aria-label="Year" value={year} onChange={(e) => setYear(e.target.value)} style={{ width: 'auto' }}>{(years.length ? years : [year]).map((y) => <option key={y}>{y}</option>)}</select>
+    </div>
+    <p className="small muted">Approved and paid pay runs only, by payday. Use these to check what your payroll service files.</p>
+    <div style={{ overflowX: 'auto' }}>
+      <table><thead><tr><th>Quarter</th><th>Wages</th><th className="small">Federal withheld</th><th className="small">Social Security (both halves)</th><th className="small">Medicare (both halves)</th><th className="small">941 total</th><th className="small">SC withheld</th><th className="small">NC withheld</th><th className="small">FUTA</th><th className="small">State unemployment</th></tr></thead>
+        <tbody>{quarters.map((qq) => { const l = byQ(qq); const ss = sum(l, 'social_security') + sum(l, 'employer_ss'); const med = sum(l, 'medicare') + sum(l, 'employer_medicare'); return (
+          <tr key={qq}><td><strong>{qq.slice(5)}</strong></td><td>{money(sum(l, 'gross'))}</td><td>{money(sum(l, 'fed_withholding'))}</td><td>{money(ss)}</td><td>{money(med)}</td><td><strong>{money(sum(l, 'fed_withholding') + ss + med)}</strong></td><td>{money(stateSum(l, 'SC'))}</td><td>{money(stateSum(l, 'NC'))}</td><td>{money(sum(l, 'futa'))}</td><td>{money(sum(l, 'suta'))}</td></tr>); })}
+          <tr><td><strong>{year}</strong></td><td><strong>{money(sum(rows, 'gross'))}</strong></td><td>{money(sum(rows, 'fed_withholding'))}</td><td>{money(sum(rows, 'social_security') + sum(rows, 'employer_ss'))}</td><td>{money(sum(rows, 'medicare') + sum(rows, 'employer_medicare'))}</td><td><strong>{money(sum(rows, 'fed_withholding') + sum(rows, 'social_security') + sum(rows, 'employer_ss') + sum(rows, 'medicare') + sum(rows, 'employer_medicare'))}</strong></td><td>{money(stateSum(rows, 'SC'))}</td><td>{money(stateSum(rows, 'NC'))}</td><td>{money(sum(rows, 'futa'))}</td><td>{money(sum(rows, 'suta'))}</td></tr>
+        </tbody></table>
+    </div>
+    <h2>Each person, {year} (for W-2s)</h2>
+    {!people.length ? <p className="muted">No approved pay runs in {year} yet.</p> : (
+      <table><thead><tr><th>Employee</th><th>Wages</th><th className="small">Federal</th><th className="small">Soc. Sec.</th><th className="small">Medicare</th><th className="small">State</th><th>Net pay</th></tr></thead>
+        <tbody>{people.map((p) => <tr key={p.name}><td>{p.name}</td><td>{money(sum(p.rows, 'gross'))}</td><td>{money(sum(p.rows, 'fed_withholding'))}</td><td>{money(sum(p.rows, 'social_security'))}</td><td>{money(sum(p.rows, 'medicare'))}</td><td>{money(sum(p.rows, 'state_withholding'))}</td><td>{money(sum(p.rows, 'net_pay'))}</td></tr>)}</tbody></table>)}
+    <div className="btns">
+      <button className="btn alt" onClick={historyCsv} disabled={!rows.length}>Download every paycheck (CSV)</button>
+      <button className="btn alt" onClick={yearCsv} disabled={!rows.length}>Download year totals by person (CSV)</button>
+    </div>
+  </>);
+}
