@@ -510,6 +510,32 @@ table.pf td, table.pf th { padding: 4px 6px; border-bottom: 1px solid var(--line
 .pickgroup { margin: 8px 0; }
 .check.sub { margin-left: 22px; font-weight: normal; }
 
+/* Estimate wizard: one step at a time with Next / Back */
+.wizsteps { list-style: none; display: flex; gap: 4px; padding: 0; margin: 10px 0 6px; overflow-x: auto; }
+.wizsteps li { flex: 1 1 0; min-width: 0; }
+.wizstep { width: 100%; display: flex; align-items: center; gap: 6px; font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 8px; border: 1px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; text-align: left; }
+.wizstep .n { flex: 0 0 auto; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; font-size: .72rem; }
+.wizstep .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wizstep.done { color: #000; border-color: #000; }
+.wizstep.on { background: #000; color: #fff; border-color: #000; }
+.wizstep:disabled { cursor: default; opacity: .6; }
+.wiznav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.review > div { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.review > div > span:first-child { flex: 0 0 110px; font-weight: 700; }
+.jobsteps { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 10px; font-size: .82rem; color: var(--muted); }
+.jobsteps button { font: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.jobsteps .done { color: #0a5a22; }
+.jobsteps .now { color: #000; font-weight: 800; text-decoration: underline; }
+@media (max-width: 640px) {
+  .wizsteps li { flex: 0 0 34px; }
+  .wizsteps li:has(.on) { flex: 1 1 auto; }
+  .wizstep { justify-content: center; padding: 6px 4px; }
+  .wizstep .t { display: none; }
+  .wizstep.on { justify-content: flex-start; padding: 6px 8px; }
+  .wizstep.on .t { display: inline; }
+  .wiznav .btn { padding: 11px 14px; }
+}
+
 /* ---------- payroll ---------- */
 table.hours td, table.payrun td { padding: 4px 6px; vertical-align: top; }
 table.hours input, table.payrun input { padding: 4px 6px; font-size: .9rem; }
