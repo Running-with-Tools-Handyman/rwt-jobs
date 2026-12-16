@@ -13,6 +13,7 @@ import { NavRow } from './nav.jsx';
 import { Sidebar } from './sidebar.jsx';
 import { CLIENT_ROLES, CLIENT_ROLE_LABEL, clientRole, agreementFor, COMMERCIAL_AGREEMENT } from './agreements.js';
 import { SubPacketNew, SubPacketPanel, SubTrainingsPanel } from './subs_onboard.jsx';
+import { AccessList } from './access.jsx';
 
 // ---------------- shared bits ----------------
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
@@ -1726,6 +1727,7 @@ export function Settings() {
     <Page>
       <h1>Settings</h1>
       <PasswordCard />
+      <AccessList />
       <div className="card">
         <div className="row"><div><label>Business name</label><input value={f.business_name} onChange={set('business_name')} /></div><div><label>Phone</label><input value={f.business_phone} onChange={set('business_phone')} /></div><div><label>Email</label><input value={f.business_email} onChange={set('business_email')} /></div></div>
         <label>Service area</label><input value={f.service_area} onChange={set('service_area')} />
