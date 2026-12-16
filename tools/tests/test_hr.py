@@ -205,10 +205,7 @@ MY_INFO = {'id': EMP['id'], 'first_name': 'Sam', 'last_name': 'Tester', 'preferr
            'drivers_license_expires': None, 'uploads': []}
 
 
-def test_owner_makes_onboarding_link(open_app):
-    # Catches: the owner having no way to send a new or current employee a link to fill in their own info.
-    app = open_app(**HR_OWNER, tables=DATA)
-    app.open('/hr')
+def make_link(app):
     app.page.get_by_role('button', name='Send an onboarding link').click()
     form = app.page.locator('form.card')
     form.locator('input').nth(0).fill('Pat')
@@ -216,9 +213,36 @@ def test_owner_makes_onboarding_link(open_app):
     form.locator('input[type=tel]').fill('555-0199')
     app.page.get_by_role('button', name='Make the link').click()
     expect(app.page.get_by_text('Link ready for Pat')).to_be_visible()
+
+
+def test_owner_makes_onboarding_link(open_app):
+    # Catches: the owner having no way to send a new or current employee a link to fill in their own info,
+    # share buttons that do nothing on a computer, and the list not showing the new person.
+    app = open_app(**HR_OWNER, tables=DATA)
+    app.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+    lists = []
+    app.page.on('request', lambda r: lists.append(1) if '/rest/v1/employees?' in r.url and r.method == 'GET' else None)
+    app.open('/hr')
+    make_link(app)
     expect(app.page.get_by_text('/join/new-link-token')).to_be_visible()
-    expect(app.page.get_by_role('link', name='Text it')).to_have_attribute('href', re.compile(r'^sms:'))
     assert 'insert:employees' in app.backend.calls and 'insert:employee_invites' in app.backend.calls
+    expect(app.page.get_by_role('link', name='Text it')).to_have_count(0)        # sms: links do nothing on most PCs
+    expect(app.page.get_by_role('link', name='Email with Gmail')).to_have_attribute('href', re.compile(r'^https://mail\.google\.com/.*join%2Fnew-link-token'))
+    app.page.get_by_role('button', name='Copy message').click()
+    expect(app.page.get_by_role('button', name='Message copied ✓')).to_be_visible()
+    assert '/join/new-link-token' in app.page.evaluate('navigator.clipboard.readText()')
+    assert len(lists) >= 2                                                        # the list reloads to show them
+    app.page.get_by_role('button', name='Open their file').click()
+    app.wait_for_screen('/hr/employee/new-row-id')
+
+
+def test_onboarding_link_can_be_texted_from_a_phone(open_app):
+    app = open_app(**HR_OWNER, tables=DATA, width=390, height=844,
+                   user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')
+    app.open('/hr')
+    make_link(app)
+    expect(app.page.get_by_role('link', name='Text it')).to_have_attribute('href', re.compile(r'^sms:5550199'))
+    expect(app.page.get_by_role('link', name='Email it')).to_have_attribute('href', re.compile(r'^mailto:'))
 
 
 def test_join_link_asks_to_make_a_login(open_app):

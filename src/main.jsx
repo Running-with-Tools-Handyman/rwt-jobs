@@ -10,6 +10,7 @@ import { startNav, NavRow } from './nav.jsx';
 import { HR, MyHR, useMyHr, JoinPage } from './hr.jsx';
 import { Page } from './owner.jsx';
 import { ProjectDashboard } from './project.jsx';
+import { Marketing } from './marketing.jsx';
 
 // The screen someone was heading for when a Google or emailed-link sign-in brought them back.
 // A moment after they arrive, the sign-in library wipes its tokens out of the address. An empty
@@ -52,7 +53,7 @@ function OwnerGate({ children }) {
       if (!session) {
         // remember the job link that was opened (e.g. from an email) so sign-in lands there
         const h = window.location.hash.replace(/^#/, '');
-        try { if (/^\/(request|subs|people|inspections?|settings|new|hr|me)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
+        try { if (/^\/(request|subs|people|inspections?|settings|new|hr|me|marketing)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
         return alive && setState({ loading: false, session: null, admin: false });
       }
       // clean the sign-in tokens out of the address bar and go back to the page that was opened
@@ -134,6 +135,7 @@ function App() {
   else if (a === 'settings') page = <Settings />;
   else if (a === 'hr') page = <HR sub={b} id={c} />;
   else if (a === 'me') page = <MyPage />;
+  else if (a === 'marketing') page = <Marketing sub={b} />;
   else if (a === 'new') page = <NewRequest />;
   else page = <Dashboard />;
   return <OwnerGate>{page}</OwnerGate>;

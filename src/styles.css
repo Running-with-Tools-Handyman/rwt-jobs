@@ -509,3 +509,15 @@ table.pf td, table.pf th { padding: 4px 6px; border-bottom: 1px solid var(--line
 @media print { .signed .sigimg { max-height: 70px; } }
 .pickgroup { margin: 8px 0; }
 .check.sub { margin-left: 22px; font-weight: normal; }
+
+/* Marketing tab */
+.mkh2 { font-size: 1.05rem; margin: 22px 0 10px; }
+.mkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.mkgrid > .card { margin: 0; }
+.mkitem { display: flex; flex-direction: column; }
+.mkitem > .btns { margin-top: auto; padding-top: 10px; }
+.mkurl { margin: 6px 0 0; overflow-wrap: anywhere; }
+.mkquick { width: auto; padding: 5px 6px; font-size: .85rem; }
+.mktally { margin: 0 0 10px; }
+.mkbiz, .mkbody { white-space: pre-wrap; font: inherit; font-size: .9rem; background: #fff; border: 1px solid var(--line); padding: 10px; margin: 8px 0 0; max-height: 220px; overflow: auto; }
+.chips a.chip { text-decoration: none; color: inherit; font-size: .88rem; }
