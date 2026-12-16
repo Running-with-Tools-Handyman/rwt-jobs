@@ -455,3 +455,11 @@ details.adddetails .card { border: 0; padding: 10px 0 0; margin: 0; }
   .glassy .btn, .glassy .tile, .glassy .bigcard, .glassy .list a.req, .glassy .side .sbitem { transition: none; }
   .glassy .btn:hover, .glassy .tile:hover, .glassy .bigcard:hover, .glassy .list a.req:hover { transform: none; }
 }
+
+/* HR: lessons and trainings */
+.lesson ul { margin: 6px 0 10px; padding-left: 20px; }
+.lesson li { margin: 4px 0; }
+.lesson p { margin: 6px 0; }
+.linklist { margin: 4px 0 10px; padding-left: 20px; }
+.trow { border-top: 1px solid var(--line); padding: 10px 0; }
+.trow:first-of-type { border-top: 0; }

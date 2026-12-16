@@ -82,9 +82,17 @@ def test_safety_lists_overdue_training(open_app):
 
 MY_HR = {'employee': {'first_name': 'Sam', 'preferred_name': None, 'last_name': 'Tester', 'job_title': 'Handyman', 'handbook_signed_on': None},
          'handbook': [{'title': 'Welcome', 'body': 'Welcome to the crew.'}], 'handbook_updated': '2026-12-15T00:00:00Z',
-         'trainings': [{'title': 'Ladders and fall protection', 'description': None, 'topics': None,
+         'trainings': [{'record_id': 'r1', 'title': 'Ladders and stairways', 'description': None, 'topics': None,
+                        'category': 'core', 'osha_ref': '29 CFR 1926 Subpart X', 'lesson': '- Set it at 4-to-1.\n- Three points of contact.',
+                        'links': [{'kind': 'video', 'title': 'OSHA: 5 Things to Know about Ladder Safety', 'url': 'https://www.youtube.com/watch?v=GuPdykagKMg'}],
+                        'hands_on': False, 'pass_pct': 80, 'questions': 2, 'test_passed_on': None, 'best_score': None,
                         'due_on': '2025-02-01', 'completed_on': None, 'expires_on': None}]}
-EMPLOYEE = {'signed_in': True, 'rpcs': {'my_hr': MY_HR, 'sign_handbook': '2026-12-15'}}
+MY_TEST = {'title': 'Ladders and stairways', 'pass_pct': 80, 'questions': [
+    {'id': 'q1', 'question': 'The correct angle for an extension ladder is:', 'choices': ['1 to 2', '1 to 4']},
+    {'id': 'q2', 'question': 'Stand on the top step?', 'choices': ['Yes', 'No']}]}
+RESULT = {'score': 50, 'correct': 1, 'total': 2, 'passed': False, 'pass_pct': 80, 'hands_on': False,
+          'missed': [{'question': 'Stand on the top step?', 'right': 'No', 'explain': 'Never the top step.'}]}
+EMPLOYEE = {'signed_in': True, 'rpcs': {'my_hr': MY_HR, 'sign_handbook': '2026-12-15', 'my_test': MY_TEST, 'submit_test': RESULT}}
 
 
 def test_employee_sign_in_shows_their_trainings_and_handbook(open_app):
@@ -92,7 +100,8 @@ def test_employee_sign_in_shows_their_trainings_and_handbook(open_app):
     app = open_app(**EMPLOYEE)
     app.open('/')
     expect(app.page.get_by_role('heading', name='Hi Sam')).to_be_visible()
-    expect(app.page.get_by_role('row').filter(has_text='Ladders and fall protection').get_by_text('overdue')).to_be_visible()
+    expect(app.page.get_by_role('button', name='Ladders and stairways')).to_be_visible()
+    expect(app.page.locator('#my-trainings').get_by_text('overdue', exact=True)).to_be_visible()
     expect(app.page.get_by_text('Please read and sign')).to_be_visible()
     expect(app.page.get_by_text('Go to my portal')).to_have_count(0)
 
@@ -110,3 +119,36 @@ def test_employee_can_sign_the_handbook(open_app):
         app.page.wait_for_timeout(100)
     assert 'sign_handbook' in app.backend.calls
     assert app.backend.calls.count('my_hr') >= 2   # the page reloads to show the new signature
+
+
+def test_employee_reads_lesson_and_takes_test(open_app):
+    # Catches: the lesson, OSHA links or test not reaching the employee, or the score not being shown.
+    app = open_app(**EMPLOYEE)
+    app.open('/')
+    app.page.get_by_role('button', name='Ladders and stairways').click()
+    expect(app.page.get_by_text('Three points of contact.')).to_be_visible()
+    expect(app.page.get_by_role('link', name='OSHA: 5 Things to Know about Ladder Safety')).to_have_attribute('href', 'https://www.youtube.com/watch?v=GuPdykagKMg')
+    app.page.get_by_role('button', name='Take the test').click()
+    app.page.get_by_role('radio', name='1 to 4').check()
+    app.page.get_by_role('button', name='Submit answers').click()
+    expect(app.page.get_by_text('Answer every question first.')).to_be_visible()
+    app.page.get_by_role('radio', name='Yes').check()
+    app.page.get_by_role('button', name='Submit answers').click()
+    expect(app.page.get_by_role('heading', name='Not passed yet: 50% (1 of 2)')).to_be_visible()
+    expect(app.page.get_by_text('Never the top step.')).to_be_visible()
+    assert 'submit_test' in app.backend.calls
+
+
+def test_owner_sees_training_catalog_groups_and_scores(open_app):
+    data = {**DATA, 'safety_trainings': [{**TRAINING, 'category': 'equipment', 'title': 'Scissor lifts', 'osha_ref': '29 CFR 1926.451',
+                                           'lesson': '- Guardrails are your fall protection.', 'links': [], 'hands_on': True, 'pass_pct': 80}],
+            'training_attempts': [{'id': 'a1', 'employee_id': EMP['id'], 'training_id': TRAINING['id'], 'score': 60, 'correct': 3,
+                                   'total': 5, 'passed': False, 'taken_at': '2026-12-15T15:00:00Z'}]}
+    app = open_app(**HR_OWNER, tables=data)
+    app.open('/hr/safety')
+    app.page.get_by_role('button', name='Test scores (1)').click()
+    expect(app.page.get_by_role('row').filter(has_text='Sam Tester').get_by_text('60% fail')).to_be_visible()
+    app.page.get_by_role('button', name='Training list (1)').click()
+    expect(app.page.get_by_role('heading', name='Lifts and equipment')).to_be_visible()
+    app.page.get_by_role('button', name='Scissor lifts').click()
+    expect(app.page.get_by_text('Guardrails are your fall protection.')).to_be_visible()
