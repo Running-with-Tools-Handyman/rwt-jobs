@@ -974,20 +974,23 @@ export function TakeTest({ recordId, onDone, onCancel, api = empTestApi }) {
     <div className="card soft" role="status">
       <h3 style={{ marginTop: 0 }}>{result.passed ? 'Passed' : 'Not passed yet'}: {result.score}% ({result.correct} of {result.total})</h3>
       {result.passed && result.hands_on && <p>Your supervisor still needs to check you hands-on before this training counts as done.</p>}
-      {!result.passed && <p>You need {result.pass_pct}% to pass. Review the lesson and try again.</p>}
-      {result.missed?.length > 0 && <><strong>Review</strong><ol className="small">{result.missed.map((m, i) => <li key={i}>{m.question}<div><strong>Answer:</strong> {m.right}</div>{m.explain && <div className="muted">{m.explain}</div>}</li>)}</ol></>}
+      {!result.passed && <p>You need {result.pass_pct}% to pass. Review the lesson, then try again{result.retry_at ? ` after ${new Date(result.retry_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''}.</p>}
+      {result.missed?.length > 0 && <><strong>{result.passed ? 'Review' : 'Questions you missed'}</strong><ol className="small">{result.missed.map((m, i) => <li key={i}>{m.question}{m.right && <div><strong>Answer:</strong> {m.right}</div>}{m.explain && <div className="muted">{m.explain}</div>}</li>)}</ol></>}
       <div className="btns"><button className="btn sm" onClick={onDone}>Done</button></div>
     </div>);
   return (
     <form className="card soft" onSubmit={submit}>
       <h3 style={{ marginTop: 0 }}>Test: {test.title}</h3>
-      <p className="small muted" style={{ marginTop: 0 }}>{test.questions.length} questions. Pass at {test.pass_pct}%. You can retake it.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>{test.questions.length} questions. Pass at {test.pass_pct}%. If you don't pass, you can retake it an hour later.</p>
       {test.questions.map((x, n) => (
         <fieldset key={x.id} style={{ border: 0, padding: 0, margin: '0 0 14px' }}>
           <legend style={{ fontWeight: 700, marginBottom: 6 }}>{n + 1}. {x.question}</legend>
-          {x.choices.map((c, i) => (
+          {x.choices.map((c, n) => {
+            // choices come shuffled as { i: real position, t: text }; older servers send plain text
+            const i = typeof c === 'object' && c ? c.i : n, label = typeof c === 'object' && c ? c.t : c;
+            return (
             <label key={i} className="check" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '6px 0' }}>
-              <input type="radio" name={'q' + x.id} checked={ans[x.id] === i} onChange={() => setAns({ ...ans, [x.id]: i })} />{c}</label>))}
+              <input type="radio" name={'q' + x.id} checked={ans[x.id] === i} onChange={() => setAns({ ...ans, [x.id]: i })} />{label}</label>); })}
         </fieldset>))}
       {err && <div className="err">{err}</div>}
       <div className="btns"><button className="btn" disabled={busy}>{busy ? 'Grading…' : 'Submit answers'}</button><button type="button" className="btn alt" onClick={onCancel}>Cancel</button></div>
