@@ -14,6 +14,7 @@ import { ProjectDashboard } from './project.jsx';
 import { Marketing } from './marketing.jsx';
 import { MyProject } from './field.jsx';
 import { SubJoin, SubTrainings } from './subs_onboard.jsx';
+import { Schedule } from './schedule.jsx';
 import { Financials } from './financials.jsx';
 import { Assets } from './assets.jsx';
 
@@ -147,6 +148,7 @@ function App() {
   else if (a === 'hr') page = <HR sub={b} id={c} />;
   else if (a === 'me') page = <MyPage />;
   else if (a === 'financials') page = <Financials />;
+  else if (a === 'schedule') page = <Schedule />;
   else if (a === 'assets') page = <Assets sub={b} id={c} />;
   else if (a === 'marketing') page = <Marketing sub={b} />;
   else if (a === 'bugs') page = <Bugs id={b} />;
