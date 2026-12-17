@@ -178,6 +178,33 @@ async function onMyWay(kind: string, rid: string, ref: string, mark: (s: string,
   return json({ ok: true });
 }
 
+// ---------- Forgotten clock-out (alert_long_shifts, every 30 min) ----------
+// ref = time_punches id still open after 10 hours. Goes to the office only.
+// deno-lint-ignore no-explicit-any
+async function longShift(rid: string, ref: string, mark: (s: string, d?: string) => any) {
+  const key = Deno.env.get("RESEND_API_KEY");
+  const { data: s } = await db.from("settings").select("business_email, app_url").eq("id", 1).single();
+  const to = String(s?.business_email || "").trim();
+  if (!key || !to) { await mark("skipped", !key ? "email not set up" : "no business email in Settings"); return json({ ok: true }); }
+  const { data: p } = await db.from("time_punches").select("id, clock_in, clock_out, employees(first_name, preferred_name, last_name, phone)").eq("id", ref).single();
+  if (!p || p.clock_out) { await mark("skipped", "already clocked out"); return json({ ok: true }); }
+  const { data: r } = await db.from("requests").select("number, properties(address, town)").eq("id", rid).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  const e = p.employees as any, pr = (r?.properties ?? {}) as any;
+  const name = `${e?.preferred_name || e?.first_name || "An employee"} ${e?.last_name || ""}`.trim();
+  const hours = Math.floor((Date.now() - new Date(p.clock_in).getTime()) / 3600000);
+  const base = String(s!.app_url || "").replace(/\/$/, "");
+  const subject = `Still clocked in: ${name}, ${hours} hours`;
+  const text = `${name} clocked in at ${dayTime(p.clock_in)}${r ? ` on job #${r.number} (${[pr.address, pr.town].filter(Boolean).join(", ")})` : ""} and hasn't clocked out. That's ${hours} hours.\n\nIf they forgot, fix the punch with the time they really stopped, so payroll is right: ${base}/#/hr/payroll`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: Deno.env.get("RESEND_FROM") || "RWT Jobs <onboarding@resend.dev>", to: [to], subject, text, html: ownerHtml(text, { href: `${base}/#/hr/payroll`, label: "Fix the time clock →" }, e?.phone || null) }),
+  });
+  if (!res.ok) { await mark("failed", `${res.status} ${await res.text()}`); return json({ ok: false }, 502); }
+  await mark("sent", `to ${to}`);
+  return json({ ok: true });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const { data: sec } = await db.from("app_secrets").select("value").eq("name", "cron_key").single();
@@ -192,6 +219,7 @@ Deno.serve(async (req) => {
     if (kind === "sub_work_order") return await subWorkOrder(rid, ref, mark);
     if (kind === "owner_request" || kind === "owner_inspection") return await ownerAlert(kind, rid, ref, mark);
     if (kind === "omw_customer" || kind === "omw_owner") return await onMyWay(kind, rid, ref, mark);
+    if (kind === "long_shift") return await longShift(rid, ref, mark);
     const { data: r } = await db.from("requests").select("id, number, source, track_token, customers(name, email, email_updates), properties(address, town)").eq("id", rid).single();
     if (!r) { await mark("skipped", "request not found"); return json({ ok: true }); }
     // deno-lint-ignore no-explicit-any

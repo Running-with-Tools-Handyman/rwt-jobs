@@ -70,6 +70,9 @@ def test_starting_a_pay_run_works_out_overtime_pay(open_app):
     app.open('/hr/payroll')
     app.page.get_by_role('button', name='Run payroll').click()
     app.page.get_by_role('button', name='Start a pay run').click()
+    # the pay run only counts hours inside its own dates, so pay for the week the hours are in
+    app.page.get_by_label('Period starts').fill(week[0])
+    app.page.get_by_label('Period ends').fill(week[6])
     app.page.get_by_role('button', name='Create pay run').click()
     wait_for(app, 'insert:pay_stubs')
     stub = app.backend.sent['insert:pay_stubs'][0]

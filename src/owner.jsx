@@ -1769,7 +1769,7 @@ export function Settings() {
           <div style={{ flex: '3 1 300px' }}><label>Google review link</label><input value={f.google_review_url || ''} onChange={set('google_review_url')} placeholder="https://g.page/r/…/review" /></div>
           <div><label>Hours after completion</label><input type="number" min="1" value={f.review_delay_hours ?? 24} onChange={set('review_delay_hours')} /></div>
         </div>
-        <p className="small muted">Best link: in your Google Business Profile, choose "Ask for reviews" and copy that link — it opens the review box directly. Texts go out automatically once a texting service is connected; until then they wait on your Jobs page for one-tap sending.</p>
+        <p className="small muted">Best link: in your Google Business Profile, choose "Ask for reviews" and copy that link — it opens the review box directly. Requests are emailed automatically to customers who gave an email. Customers with only a phone number wait on your Jobs page for one-tap sending (or a text, once a texting service is connected).</p>
         <label>Payment instructions (shown on invoices)</label><textarea value={f.payment_instructions} onChange={set('payment_instructions')} />
         <label>Residential agreement (copied onto new estimates for homeowner jobs)</label>
         <textarea style={{ minHeight: 400, fontSize: '.85rem' }} value={f.agreement_text} onChange={set('agreement_text')} />

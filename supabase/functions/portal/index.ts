@@ -564,6 +564,10 @@ async function jobUpdate(token: string, b: Record<string, unknown>) {
   if (!j || j.status === "cancelled") return fail("This work order is no longer active.", 404);
   const status = str(b.status, 20);
   if (!["in_progress", "completed"].includes(status)) return fail("Invalid status.");
+  // Only forward: scheduled -> in progress -> completed. A finished job can't be reopened from the
+  // work order link, and a second "complete" changes nothing (no second payout or email).
+  if (j.status === "completed") return status === "completed" ? json({ ok: true, already: true }) : fail("This job is already marked complete. Call the office if something needs another visit.", 409);
+  if (status === "in_progress" && j.status === "in_progress") return json({ ok: true, already: true });
   const patch: Record<string, unknown> = { status, completion_notes: str(b.notes, 4000) || j.completion_notes };
   if (status === "completed") {
     const { count } = await db.from("documents").select("id", { count: "exact", head: true }).eq("job_id", j.id).eq("phase", "after");
@@ -576,7 +580,9 @@ async function jobUpdate(token: string, b: Record<string, unknown>) {
     }
   }
   await db.from("jobs").update(patch).eq("id", j.id);
-  await db.from("requests").update({ status: status === "completed" ? "completed" : "in_progress" }).eq("id", j.request_id);
+  // never move the request backwards (for example an invoiced or paid job)
+  await db.from("requests").update({ status: status === "completed" ? "completed" : "in_progress" }).eq("id", j.request_id)
+    .not("status", "in", status === "completed" ? "(completed,invoiced,paid,closed,cancelled)" : "(in_progress,completed,invoiced,paid,closed,cancelled)");
   await log(j.request_id, "sub", status === "completed" ? "Job marked complete" : "Job started", `${j.subcontractors?.name ?? ""} ${str(b.notes, 300)}`);
   if (status === "completed") {
     const s = await settings();
