@@ -90,3 +90,7 @@ export const FILTERS = [
 // Where a job opens from the office lists: the project dashboard once it is scheduled or under way,
 // the full job page before that.
 export const jobHref = (r) => (['scheduled', 'in_progress'].includes(r.status) ? `#/project/${r.id}` : `#/request/${r.id}`);
+
+// Today's date (YYYY-MM-DD) in the business's time zone. new Date().toISOString() is UTC, which
+// is already tomorrow after 7 PM Eastern (8 PM in summer).
+export const todayET = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });

@@ -4,18 +4,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { loadGoogle, getKey } from './address.jsx';
 import { PinsMap } from './map.jsx';
-import { sb, fmtDate } from './lib.js';
+import { sb, fmtDate, todayET } from './lib.js';
 import { q } from './owner.jsx';
 import {
-  PERIODS, SCHEDULE_LABEL, money, hrs, computeStub, splitOvertime, periodFor, daysBetween, quarterOf, toCsv, taxYear,
+  PERIODS, SCHEDULE_LABEL, money, hrs, computeStub, splitOvertime, periodFor, hoursWindow, daysBetween, quarterOf, toCsv, taxYear,
 } from './payroll_calc.js';
 import { mileageForPay } from './assets_calc.js';
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = todayET;
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 const nameOf = (e) => `${e.preferred_name || e.first_name} ${e.last_name}`.trim();
 const num = (v) => (v === '' || v == null ? 0 : Number(v) || 0);
 const sum = (rows, k) => Math.round(rows.reduce((t, r) => t + Number(r[k] || 0), 0) * 100) / 100;
+// a punch open this long is flagged (and emailed to the office) as a likely forgotten clock-out
+export const LONG_SHIFT = 10;
 const onPayroll = (e) => ['active', 'on_leave'].includes(e.status) && Number(e.pay_rate) > 0;
 const missingTable = (msg) => /does not exist|could not find the table|schema cache/i.test(msg || '');
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -302,7 +304,7 @@ function Punches({ emps, per, onChanged }) {
           <strong>On the clock now</strong>
           {!open.length ? <p className="small muted" style={{ margin: '6px 0 0' }}>Nobody is clocked in.</p> : open.map((p) => (
             <div key={p.id} className="spread trow">
-              <span><strong>{who(p.employee_id)}</strong> since {fmtDay(p.clock_in)} {fmtTime(p.clock_in)} ({hrs(hoursBetween(p.clock_in))} hrs){mapLink(p.in_lat, p.in_lng) && <> · <a href={mapLink(p.in_lat, p.in_lng)} target="_blank" rel="noreferrer">where</a></>}</span>
+              <span><strong>{who(p.employee_id)}</strong> since {fmtDay(p.clock_in)} {fmtTime(p.clock_in)} ({hrs(hoursBetween(p.clock_in))} hrs){hoursBetween(p.clock_in) >= LONG_SHIFT && <strong className="err" style={{ display: 'inline', padding: '0 6px', marginLeft: 6 }}>Over {LONG_SHIFT} hours: forgot to clock out?</strong>}{mapLink(p.in_lat, p.in_lng) && <> · <a href={mapLink(p.in_lat, p.in_lng)} target="_blank" rel="noreferrer">where</a></>}</span>
               <button className="btn sm alt" onClick={() => setFix({ ...p, clock_out: new Date().toISOString() })}>Clock them out</button>
             </div>))}
         </div>
@@ -375,6 +377,7 @@ export function TimeClock({ data, reload, jobs } = {}) {
       {err && <div className="err">{err}</div>}
       {d.open ? (<>
         <p style={{ marginTop: 0 }}><strong>You're clocked in</strong> since {fmtTime(d.open.clock_in)} ({hrs(hoursBetween(d.open.clock_in))} hrs){jobLabel(d.open.request_id) ? ` on job ${jobLabel(d.open.request_id)}` : ''}.</p>
+        {hoursBetween(d.open.clock_in) >= LONG_SHIFT && <div className="err" role="alert">You've been clocked in over {LONG_SHIFT} hours. If you forgot to clock out, clock out now and tell the office what time you really stopped.</div>}
         <label>Note (optional)</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything the office should know" />
         <button className="btn big danger" disabled={busy} onClick={() => punch('clock_out')}>{busy ? 'Working…' : 'Clock out'}</button>
       </>) : (<>
@@ -405,11 +408,17 @@ async function linkMileage(logs, made, end) {
   }
 }
 
+// Everyone on payroll with this run's pay schedule (older runs without one take everybody).
+const inRun = (run) => (e) => onPayroll(e) && (!run.pay_schedule || (e.pay_schedule || 'weekly') === run.pay_schedule);
+
 async function buildStubs(run, emps, runs, stubs, settings, mileage = []) {
-  const entries = await q(sb.from('time_entries').select('employee_id, work_date, hours').gte('work_date', run.period_start).lte('work_date', run.period_end));
+  const ws = settings.workweek_starts ?? 1;
+  const entries = await q(sb.from('time_entries').select('employee_id, work_date, hours').gte('work_date', addDays(run.period_start, -7)).lte('work_date', run.period_end));
   const ytd = ytdBefore(stubs, runs, run.pay_date, run.id);
-  return emps.filter(onPayroll).map((e) => {
-    const split = splitOvertime(entries.filter((t) => t.employee_id === e.id), settings.workweek_starts ?? 1, e.overtime_exempt);
+  return emps.filter(inRun(run)).map((e) => {
+    const w = hoursWindow(run.period_start, run.period_end, e.pay_schedule, ws);
+    const mine = w.none ? [] : entries.filter((t) => t.employee_id === e.id && t.work_date >= w.from && t.work_date <= w.to);
+    const split = splitOvertime(mine, ws, e.overtime_exempt);
     const input = { regular_hours: split.regular, overtime_hours: split.overtime, reimbursement: mileageForPay(mileage, e.id, run.period_end).amount };
     return { pay_run_id: run.id, employee_id: e.id, employee_name: nameOf(e), ...computeStub(e, input, ytd[e.id], run.pay_date, settings) };
   });
@@ -417,8 +426,9 @@ async function buildStubs(run, emps, runs, stubs, settings, mileage = []) {
 
 function Runs({ data, reload }) {
   const { emps, runs, stubs, settings } = data;
-  const schedule = emps.find(onPayroll)?.pay_schedule || 'weekly';
-  const last = periodFor(addDays(periodFor(todayIso(), schedule, settings.workweek_starts ?? 1).start, -1), schedule, settings.workweek_starts ?? 1);
+  const schedules = [...new Set(emps.filter(onPayroll).map((e) => e.pay_schedule || 'weekly'))];
+  const lastFor = (sch) => periodFor(addDays(periodFor(todayIso(), sch, settings.workweek_starts ?? 1).start, -1), sch, settings.workweek_starts ?? 1);
+  const blank = (sch) => { const l = lastFor(sch); return { pay_schedule: sch, period_start: l.start, period_end: l.end, pay_date: addDays(l.end, 5) }; };
   const [f, setF] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -427,7 +437,7 @@ function Runs({ data, reload }) {
     if (f.period_end < f.period_start) return setErr('The period has to end after it starts.');
     setBusy(true); setErr('');
     try {
-      const run = await q(sb.from('pay_runs').insert({ period_start: f.period_start, period_end: f.period_end, pay_date: f.pay_date }).select().single());
+      const run = await q(sb.from('pay_runs').insert({ period_start: f.period_start, period_end: f.period_end, pay_date: f.pay_date, pay_schedule: f.pay_schedule }).select().single());
       const mileage = await pendingMileage(run.period_end);
       const rows = await buildStubs(run, emps, runs, stubs, settings, mileage);
       if (rows.length) await linkMileage(mileage, await q(sb.from('pay_stubs').insert(rows).select()), run.period_end);
@@ -436,11 +446,13 @@ function Runs({ data, reload }) {
   };
   return (<>
     <div className="spread"><h2 style={{ margin: 0 }}>Pay runs</h2>
-      {!f && <button className="btn sm" onClick={() => setF({ period_start: last.start, period_end: last.end, pay_date: addDays(last.end, 5) })}>Start a pay run</button>}</div>
+      {!f && <button className="btn sm" onClick={() => setF(blank(schedules[0] || 'weekly'))}>Start a pay run</button>}</div>
     {f && (
       <div className="card">
         <strong>New pay run</strong>
-        <p className="small muted">It fills in everyone on payroll with their hours for these dates. You can change anything before you approve it.</p>
+        <p className="small muted">It fills in everyone on payroll who is paid {SCHEDULE_LABEL[f.pay_schedule]?.toLowerCase()} with their hours for these dates. You can change anything before you approve it.</p>
+        {['semimonthly', 'monthly'].includes(f.pay_schedule) && <p className="small muted">Overtime is counted on whole workweeks, so this run pays every workweek that ends inside these dates. A week that runs past the end is paid on the next run.</p>}
+        {schedules.length > 1 && <div><label>Pay schedule</label><select aria-label="Pay schedule" value={f.pay_schedule} onChange={(e) => setF(blank(e.target.value))}>{schedules.map((x) => <option key={x} value={x}>{SCHEDULE_LABEL[x]}</option>)}</select></div>}
         {err && <div className="err">{err}</div>}
         <div className="grid2">
           <div><label>Period starts</label><input type="date" aria-label="Period starts" value={f.period_start} onChange={(e) => setF({ ...f, period_start: e.target.value })} /></div>
@@ -697,12 +709,13 @@ const FILING = { single: 'Single or married filing separately', married: 'Marrie
 function TaxSetup({ data, reload }) {
   const { emps, settings } = data;
   const people = emps.filter((e) => ['active', 'on_leave', 'candidate'].includes(e.status));
-  const [s, setS] = useState({ workweek_starts: settings.workweek_starts ?? 1, sc_sui_rate: settings.sc_sui_rate ?? 1.06, nc_sui_rate: settings.nc_sui_rate ?? 1, payroll_service: settings.payroll_service || '' });
+  const [s, setS] = useState({ workweek_starts: settings.workweek_starts ?? 1, sc_sui_rate: settings.sc_sui_rate ?? 1.06, nc_sui_rate: settings.nc_sui_rate ?? 1, payroll_service: settings.payroll_service || '', auto_lunch_minutes: settings.auto_lunch_minutes ?? 0 });
+  const hasLunch = 'auto_lunch_minutes' in settings; // the column comes with 20261217_audit_medium.sql
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const saveSettings = async () => {
     setErr(''); setMsg('');
-    try { await q(sb.from('payroll_settings').upsert({ id: 1, ...s, workweek_starts: Number(s.workweek_starts), sc_sui_rate: num(s.sc_sui_rate), nc_sui_rate: num(s.nc_sui_rate), payroll_service: s.payroll_service || null, updated_at: new Date().toISOString() })); setMsg('Settings saved.'); reload(); } catch (e) { setErr(e.message); }
+    try { await q(sb.from('payroll_settings').upsert({ id: 1, ...s, workweek_starts: Number(s.workweek_starts), sc_sui_rate: num(s.sc_sui_rate), nc_sui_rate: num(s.nc_sui_rate), payroll_service: s.payroll_service || null, ...(hasLunch ? { auto_lunch_minutes: Math.max(0, Math.round(num(s.auto_lunch_minutes))) } : { auto_lunch_minutes: undefined }), updated_at: new Date().toISOString() })); setMsg('Settings saved.'); reload(); } catch (e) { setErr(e.message); }
   };
   return (<>
     <h2>Withholding for each person</h2>
@@ -717,7 +730,9 @@ function TaxSetup({ data, reload }) {
         <div><label>Who runs payroll (service or accountant)</label><input value={s.payroll_service} onChange={(e) => setS({ ...s, payroll_service: e.target.value })} placeholder="e.g. Gusto, or your accountant's name" /></div>
         <div><label>SC unemployment rate %</label><input type="number" step="0.001" aria-label="SC unemployment rate" value={s.sc_sui_rate} onChange={(e) => setS({ ...s, sc_sui_rate: e.target.value })} /></div>
         <div><label>NC unemployment rate %</label><input type="number" step="0.001" aria-label="NC unemployment rate" value={s.nc_sui_rate} onChange={(e) => setS({ ...s, nc_sui_rate: e.target.value })} /></div>
+        {hasLunch && <div><label>Unpaid lunch, minutes</label><input type="number" min="0" max="120" aria-label="Unpaid lunch minutes" value={s.auto_lunch_minutes} onChange={(e) => setS({ ...s, auto_lunch_minutes: e.target.value })} /></div>}
       </div>
+      {hasLunch && <p className="small muted">The unpaid lunch comes off any clocked shift longer than 6 hours. Leave it at 0 if people clock out for lunch.</p>}
       <p className="small muted">Your unemployment rate is on the yearly notice from SC DEW or NC DES. New employers start at 1.06% in SC and 1% in NC.</p>
       <div className="btns"><button className="btn" onClick={saveSettings}>Save settings</button></div>
     </div>

@@ -1,6 +1,6 @@
 import { suggestParts, homeEquipment, partsSearchUrl } from './parts.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { sb, portal, fmt$, fmtDate, fmtDateTime, telHref, mapHref, round2, CUSTOMER_STAGE, fmtVisit, isPreview, endPreview } from './lib.js';
+import { sb, portal, fmt$, fmtDate, fmtDateTime, telHref, mapHref, round2, CUSTOMER_STAGE, fmtVisit, isPreview, endPreview, todayET } from './lib.js';
 import { AddressBlock, NameFields, joinAddress, splitAddress } from './address.jsx';
 import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { SignaturePad, SignDate } from './signature.jsx';
@@ -195,7 +195,7 @@ export function QuoteForm() {
           <input type="email" value={f.email} onChange={(e) => set('email')(e.target.value)} autoComplete="email" />
           <label>Best way to reach you</label>
           <Radio name="cm" options={['Call', 'Text', 'Either']} value={f.contact_method} onChange={set('contact_method')} />
-          {f.contact_method && f.contact_method !== 'Call' && <p className="small muted" style={{ margin: 0 }}>We'll text you about this request. Reply STOP any time.</p>}
+          {f.contact_method && f.contact_method !== 'Call' && <p className="small muted" style={{ margin: 0 }}>We'll call or text you about this request. Reply STOP to texts any time.</p>}
           <label>Anything else we should know? (optional)</label>
           <textarea value={f.notes} onChange={(e) => set('notes')(e.target.value)} placeholder="Best times to reach you, gate or parking info, pets, landlord contact if renting…" />
           <p className="small muted">Please don't include alarm codes, lockbox codes or payment details. We'll get anything like that by phone.</p>
@@ -515,10 +515,10 @@ function SubVisitCard({ token, d, reload }) {
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayET();
   if (['priced', 'declined', 'withdrawn'].includes(d.status) && !v.status) return null;
   if (v.status === 'confirmed') return <div className="card soft"><strong>Estimate visit confirmed:</strong> {fmtVisit(v.date, v.window)}. After the visit, enter your price below.</div>;
-  if (v.status === 'requested' || v.status === 'customer_choosing') return <div className="card soft"><strong>Visit requested.</strong> The office is confirming one of your times with the customer: {(v.options || []).map((o) => fmtVisit(o.date, o.window)).join(' · ')}. You'll get a text when it's set.</div>;
+  if (v.status === 'requested' || v.status === 'customer_choosing') return <div className="card soft"><strong>Visit requested.</strong> The office is confirming one of your times with the customer: {(v.options || []).map((o) => fmtVisit(o.date, o.window)).join(' · ')}. The office will call or text you when it's set, and this page will show it.</div>;
   if (v.status === 'done') return null;
   const send = async () => {
     setErr(''); setBusy(true);
@@ -985,7 +985,7 @@ export function EstimatePage({ token }) {
   if (s.error) return <Shell title="Your estimate"><div className="err">{s.error}</div></Shell>;
   const d = s.data, e = d.estimate;
   const today = new Date(); today.setDate(today.getDate() + 1);
-  const minDate = today.toISOString().slice(0, 10);
+  const minDate = today.toLocaleDateString('en-CA');
 
   const sign = async () => {
     setErr('');

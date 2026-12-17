@@ -9,6 +9,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, fmt$, fmtDate, round2 } from './lib.js';
 import { Page, q } from './owner.jsx';
+
+// For one-tap saves and deletes that have no error line of their own: tell the person when the
+// save didn't go through (weak signal), instead of looking saved.
+async function must(p) {
+  const { error } = await p;
+  if (error) { window.alert(`That didn't save: ${error.message}. Check your signal and try again.`); throw error; }
+}
 import {
   KINDS, KIND_ONE, STATUSES, CONDITIONS, SERVICE_KINDS, FILE_KINDS, DEFAULT_LIFE, IRS_RATE_2026, label,
   depreciation, dueItems, reminderDue, checkoutDays, jobAssetCosts, assetTitle, vehicleTitle, isoDay,
@@ -339,7 +346,8 @@ function CheckoutCard({ a, d, more, reload }) {
     if (error) return setErr(error.message);
     const patch = { condition: back.return_condition, updated_at: new Date().toISOString() };
     if (meter != null && (a.meter_reading == null || meter > Number(a.meter_reading))) Object.assign(patch, { meter_reading: meter, meter_read_on: back.returned_on });
-    await sb.from('assets').update(patch).eq('id', a.id);
+    const { error: e2 } = await sb.from('assets').update(patch).eq('id', a.id);
+    if (e2) return setErr(e2.message);
     setBack(null); reload();
   };
   const history = (more?.checkouts || []).filter((c) => c.returned_on);
@@ -408,7 +416,7 @@ function RemindersCard({ a, reminders, reload }) {
     if (error) return setErr(error.message);
     setF(null); reload();
   };
-  const del = async (r) => { await sb.from('asset_reminders').delete().eq('id', r.id); reload(); };
+  const del = async (r) => { if (!window.confirm('Delete this reminder?')) return; await must(sb.from('asset_reminders').delete().eq('id', r.id)); reload(); };
   return (
     <div className="card">
       <h2 style={{ marginTop: 0 }}>Maintenance reminders</h2>
@@ -460,7 +468,7 @@ function ServiceCard({ a, reminders, more, reload }) {
     setBusy(false);
   };
   const view = async (path) => { const { data } = await sb.storage.from('assets').createSignedUrl(path, 300); if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener'); };
-  const del = async (s) => { if (!window.confirm('Delete this service entry?')) return; if (s.receipt_path) await sb.storage.from('assets').remove([s.receipt_path]); await sb.from('asset_service').delete().eq('id', s.id); reload(); };
+  const del = async (s) => { if (!window.confirm('Delete this service entry?')) return; await must(sb.from('asset_service').delete().eq('id', s.id)); if (s.receipt_path) await sb.storage.from('assets').remove([s.receipt_path]); reload(); };
   const list = more?.service || [];
   return (
     <div className="card" data-testid="service-card">
@@ -522,14 +530,14 @@ function FilesCard({ a, more, reload }) {
         const { error } = await sb.storage.from('assets').upload(path, file, { contentType: file.type || 'application/octet-stream' });
         if (error) throw new Error(error.message);
         await q(sb.from('asset_files').insert({ asset_id: a.id, kind, storage_path: path, name: file.name }));
-        if (kind === 'photo' && !a.photo_path) await sb.from('assets').update({ photo_path: path }).eq('id', a.id);
+        if (kind === 'photo' && !a.photo_path) await must(sb.from('assets').update({ photo_path: path }).eq('id', a.id));
       }
       reload();
     } catch (e) { setErr(e.message); }
     setBusy(false);
   };
   const open = async (x) => { const { data } = await sb.storage.from('assets').createSignedUrl(x.storage_path, 300); if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener'); };
-  const del = async (x) => { if (!window.confirm('Delete this file?')) return; await sb.storage.from('assets').remove([x.storage_path]); await sb.from('asset_files').delete().eq('id', x.id); reload(); };
+  const del = async (x) => { if (!window.confirm('Delete this file?')) return; await must(sb.from('asset_files').delete().eq('id', x.id)); await sb.storage.from('assets').remove([x.storage_path]); reload(); };
   const photos = files.filter((x) => x.kind === 'photo');
   const papers = files.filter((x) => x.kind !== 'photo');
   return (
@@ -770,7 +778,7 @@ function VehicleForm({ employeeId, row, onDone, onCancel }) {
 
 function VehicleList({ vehicles, employeeId, reload }) {
   const [editing, setEditing] = useState(null); // 'new' | vehicle id
-  const retire = async (v) => { await sb.from('employee_vehicles').update({ active: !v.active }).eq('id', v.id); reload(); };
+  const retire = async (v) => { await must(sb.from('employee_vehicles').update({ active: !v.active }).eq('id', v.id)); reload(); };
   return (<>
     {vehicles.map((v) => editing === v.id ? <VehicleForm key={v.id} employeeId={employeeId} row={v} onDone={() => { setEditing(null); reload(); }} onCancel={() => setEditing(null)} /> : (
       <div key={v.id} className="spread small" style={{ padding: '4px 0', borderBottom: '1px solid var(--line)' }}>
@@ -808,7 +816,11 @@ export function MyVehicles() {
   const owed = round2(d.trips.filter((m) => ['submitted', 'approved'].includes(m.status) && !m.pay_stub_id).reduce((t, m) => t + Number(m.amount || 0), 0));
   const companyVehicles = d.gear.filter((g) => g.kind === 'vehicle');
   const jobs = (Array.isArray(d.jobs) ? d.jobs : []).map((j) => ({ id: j.id, number: j.number, customer: j.customer, address: j.address }));
-  const del = async (m) => { await sb.from('mileage_logs').delete().eq('id', m.id); load(); };
+  const del = async (m) => {
+    if (m.pay_stub_id) return window.alert('This trip was already paid on a pay stub, so it can\'t be deleted. Ask the office to fix it.');
+    if (!window.confirm(`Delete the ${m.miles ?? ''} mile trip on ${fmtDate(m.trip_date)}?`)) return;
+    await must(sb.from('mileage_logs').delete().eq('id', m.id)); load();
+  };
   return (<>
     {d.gear.length > 0 && <div className="card" id="my-gear">
       <h2 style={{ marginTop: 0 }}>Company gear I have</h2>
@@ -888,7 +900,8 @@ export function ProjectEquipment({ req, ja, reload, people = [] }) {
     if (a.out?.request_id === req.id) return setErr(`${a.name} is already on this job.`);
     if (a.out) {
       if (!window.confirm(`${a.name} is checked out${a.out.who ? ' to ' + a.out.who : ''}. Check it in there and move it to this job?`)) return;
-      await sb.from('asset_checkouts').update({ returned_on: f.out_on }).eq('asset_id', a.id).is('returned_on', null);
+      const { error: e1 } = await sb.from('asset_checkouts').update({ returned_on: f.out_on }).eq('asset_id', a.id).is('returned_on', null);
+      if (e1) return setErr(e1.message);
     }
     const emp = crew.find((m) => m.employee_id === f.employee_id) || people.find((p) => p.id === f.employee_id);
     const { error } = await sb.from('asset_checkouts').insert({ asset_id: a.id, request_id: req.id, employee_id: f.employee_id || null, who: emp?.name || null, out_on: f.out_on, due_back: f.due_back || null });
@@ -896,7 +909,7 @@ export function ProjectEquipment({ req, ja, reload, people = [] }) {
     await sb.from('activity').insert({ request_id: req.id, actor: 'owner', event: 'Equipment assigned', detail: a.name });
     setF(null); setAssets(null); reload();
   };
-  const back = async (c) => { await sb.from('asset_checkouts').update({ returned_on: today() }).eq('id', c.id); reload(); };
+  const back = async (c) => { await must(sb.from('asset_checkouts').update({ returned_on: today() }).eq('id', c.id)); reload(); };
   const open = ja.checkouts.filter((c) => !c.returned_on);
   const done = ja.checkouts.filter((c) => c.returned_on);
   const kinds = ['vehicle', 'equipment', 'tool'];

@@ -108,6 +108,21 @@ export function splitOvertime(entries, weekStarts = 1, exempt = false) {
   return { regular: r2(regular), overtime: r2(overtime), weeks };
 }
 
+// Which days' hours a pay run pays, so overtime is always worked out on whole workweeks (federal
+// law counts overtime per workweek, not per pay period). Weekly and every-2-weeks periods already line
+// up with the workweek. For twice-a-month and monthly pay, a run pays every workweek that ENDS inside
+// its dates, so a week that runs past the end of the period is paid, with its overtime, on the next run.
+export function hoursWindow(start, end, schedule, weekStarts = 1) {
+  if (schedule !== 'semimonthly' && schedule !== 'monthly') return { from: start, to: end };
+  const wk = (day) => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() - weekStarts + 7) % 7)); return d; };
+  const iso = (x) => x.toISOString().slice(0, 10);
+  const first = wk(start);                       // the week holding the first day ends on or after it
+  const lastStart = wk(end); const lastEnd = new Date(lastStart); lastEnd.setDate(lastEnd.getDate() + 6);
+  if (iso(lastEnd) > end) lastEnd.setDate(lastEnd.getDate() - 7); // that week ends next period
+  if (iso(lastEnd) < iso(first)) return { from: start, to: start, none: true };
+  return { from: iso(first), to: iso(lastEnd) };
+}
+
 // One pay stub. e = employee row, input = { regular_hours, overtime_hours, pto_hours, bonus, reimbursement,
 // other_deduction }, ytd = this year's earlier taxable wages for this person, settings = payroll_settings row.
 export function computeStub(e, input, ytdGross, payDate, settings = {}) {

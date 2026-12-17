@@ -2,7 +2,7 @@
 // the sub fills in business, W-9, license, insurance, payment and emergency details, uploads papers and
 // signs an independent contractor acknowledgment. Tables and functions: supabase/migrations/20261216_sub_onboarding.sql.
 import React, { useEffect, useState } from 'react';
-import { sb, fmtDate, link, smsHref, mailHref } from './lib.js';
+import { sb, fmtDate, link, smsHref, mailHref, todayET } from './lib.js';
 import { NavRow } from './nav.jsx';
 import { SignBlock, SignedLine } from './signature.jsx';
 import { TakeTest, Lesson, Links, trainingState, STATE_BADGE } from './hr.jsx';
@@ -356,7 +356,7 @@ export function SubTrainingsPanel({ sub }) {
   if (!d) return err ? <div className="err small">{err}</div> : null;
   const run = async (p) => { setErr(''); const { error } = await p; if (error) setErr(error.message); else load(); };
   const title = (id) => d.list.find((t) => t.id === id)?.title || 'Training';
-  const done = (r) => { const t = d.list.find((x) => x.id === r.training_id); const today = new Date().toISOString().slice(0, 10);
+  const done = (r) => { const t = d.list.find((x) => x.id === r.training_id); const today = todayET();
     const exp = t?.renew_months ? (() => { const x = new Date(today + 'T12:00:00'); x.setMonth(x.getMonth() + t.renew_months); return x.toISOString().slice(0, 10); })() : null;
     return run(sb.from('sub_training_records').update({ completed_on: today, expires_on: exp, trainer: 'Signed off by the office' }).eq('id', r.id)); };
   return (

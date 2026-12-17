@@ -3,7 +3,7 @@
 // employee office access does not let them see this tab. Files live in the private "hr" bucket
 // and open with links that stop working after 5 minutes.
 import React, { useEffect, useMemo, useState } from 'react';
-import { sb, fmtDate, telHref, smsHref, mailHref, link, appBase } from './lib.js';
+import { sb, fmtDate, telHref, smsHref, mailHref, link, appBase, todayET } from './lib.js';
 import { NavRow } from './nav.jsx';
 import { SignBlock, SignedLine } from './signature.jsx';
 import { Page, q } from './owner.jsx';
@@ -11,7 +11,7 @@ import { Payroll, PayStubs, MyPayStubs } from './payroll.jsx';
 import { FieldDay } from './field.jsx';
 import { MyVehicles, EmployeeVehicles } from './assets.jsx';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = todayET;
 const addMonths = (d, m) => { const x = new Date(d + 'T12:00:00'); x.setMonth(x.getMonth() + Number(m)); return x.toISOString().slice(0, 10); };
 const daysUntil = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000);
 const fullName = (e) => `${e.preferred_name || e.first_name} ${e.last_name}`.trim();
