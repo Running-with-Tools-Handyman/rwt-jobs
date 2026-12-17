@@ -251,15 +251,26 @@ async function intake(b: Record<string, unknown>) {
   const digits = phone.replace(/\D/g, "").slice(-10);
 
   // Match an existing homeowner by phone or email, so repeat homeowners build history.
-  let customerId: string | null = null;
-  const { data: cands } = await db.from("customers").select("id, phone, email").limit(500);
-  for (const c of cands ?? []) {
-    if ((c.phone && c.phone.replace(/\D/g, "").slice(-10) === digits) || (email && c.email && c.email.toLowerCase() === email)) {
-      customerId = c.id;
+  // Searched in the database (not a capped list), and a match never overwrites the email on file:
+  // anyone can type a phone number, so a different email is only noted for the office to check.
+  let customerId: string | null = null, storedEmail: string | null = null;
+  const cands: { id: string; phone: string | null; email: string | null }[] = [];
+  if (digits.length >= 7) {
+    const { data } = await db.from("customers").select("id, phone, email").ilike("phone", `%${digits.slice(-4)}%`).limit(200);
+    cands.push(...(data ?? []));
+  }
+  if (email) {
+    const { data } = await db.from("customers").select("id, phone, email").ilike("email", email.replace(/[%_\\]/g, "\\$&")).limit(20);
+    cands.push(...(data ?? []));
+  }
+  for (const c of cands) {
+    if ((digits.length >= 7 && c.phone && c.phone.replace(/\D/g, "").slice(-10) === digits) || (email && c.email && c.email.toLowerCase() === email)) {
+      customerId = c.id; storedEmail = c.email ? c.email.toLowerCase() : null;
       break;
     }
   }
   const okToText = b.ok_to_text === true || b.ok_to_text === "true";
+  let contactNote = "";
   if (!customerId) {
     const { data: c, error } = await db.from("customers").insert({
       name, phone, email, contact_method: str(b.contact_method, 20) || null, ok_to_text: okToText,
@@ -267,7 +278,9 @@ async function intake(b: Record<string, unknown>) {
     if (error) return fail("Could not save your request. Please call us.", 500);
     customerId = c.id;
   } else {
-    await db.from("customers").update({ contact_method: str(b.contact_method, 20) || null, ...(okToText ? { ok_to_text: true } : {}), ...(email ? { email } : {}) }).eq("id", customerId);
+    // fill an empty email, but never replace one on file
+    await db.from("customers").update({ contact_method: str(b.contact_method, 20) || null, ...(okToText ? { ok_to_text: true } : {}), ...(email && !storedEmail ? { email } : {}) }).eq("id", customerId);
+    if (email && storedEmail && email !== storedEmail) contactNote = `Form gave a different email (${email}) than the one on file (${storedEmail}). The one on file was kept. Check with the customer before changing it.`;
   }
 
   let propertyId: string | null = null;
@@ -290,14 +303,14 @@ async function intake(b: Record<string, unknown>) {
   const { data: r, error: rErr } = await db.from("requests").insert({
     customer_id: customerId, property_id: propertyId, work_types: workTypes, description,
     urgency: str(b.urgency, 80) || null, returning_customer: b.returning === true || b.returning === "true",
-    internal_notes: str(b.notes, 2000) || null, source: "app form", answers: cleanAnswers(b.answers),
+    internal_notes: [str(b.notes, 2000), contactNote].filter(Boolean).join("\n\n") || null, source: "app form", answers: cleanAnswers(b.answers),
   }).select("id, number, track_token").single();
   if (rErr) return fail("Could not save your request. Please call us.", 500);
   await log(r.id, "customer", "Request submitted", `${name} · ${address}`);
 
   const s = await settings();
   await emailOwner(`New request #${r.number}: ${name} (${str(b.town, 80) || "no town"})`,
-    `${name}\n${phone}${email ? "\n" + email : ""}\n${address}${b.town ? ", " + str(b.town) : ""}\n\nWork: ${workTypes.join(", ")}\nUrgency: ${str(b.urgency)}\n\n${description}\n\nNotes: ${str(b.notes)}\n\nOpen: ${appLink(s, `/request/${r.id}`)}`);
+    `${name}\n${phone}${email ? "\n" + email : ""}\n${address}${b.town ? ", " + str(b.town) : ""}\n\nWork: ${workTypes.join(", ")}\nUrgency: ${str(b.urgency)}\n\n${description}\n\nNotes: ${str(b.notes)}${contactNote ? "\n\nHeads up: " + contactNote : ""}\n\nOpen: ${appLink(s, `/request/${r.id}`)}`);
   return json({ ok: true, number: r.number, track: r.track_token });
 }
 
@@ -434,12 +447,19 @@ async function estimateSign(token: string, b: Record<string, unknown>, req: Requ
   const docHash = await sha256(JSON.stringify(snapshot));
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("cf-connecting-ip") || null;
   const now = new Date().toISOString();
+  // Claim the estimate first, in one step: only the first of two quick taps (or two open tabs)
+  // gets past this, so there is never a second signature or a second deposit invoice.
+  const { data: claimed } = await db.from("estimates").update({ status: "signed", signed_at: now })
+    .eq("id", e.id).in("status", ["sent", "viewed"]).select("id");
+  if (!claimed?.length) return fail("This estimate was already signed. Refresh the page to see it.", 409);
   const { error } = await db.from("signatures").insert({
     estimate_id: e.id, signer_name: signer, signature_png: png, agreed: true, doc_snapshot: snapshot, doc_hash: docHash,
     ip, user_agent: str(req.headers.get("user-agent"), 400) || null,
   });
-  if (error) return fail("Could not save your signature. Please try again.", 500);
-  await db.from("estimates").update({ status: "signed", signed_at: now }).eq("id", e.id);
+  if (error) {
+    await db.from("estimates").update({ status: e.status, signed_at: null }).eq("id", e.id);
+    return fail("Could not save your signature. Please try again.", 500);
+  }
   await db.from("requests").update({ status: "approved" }).eq("id", e.request_id);
   await db.from("time_proposals").insert(proposals.map((p) => ({ ...p, estimate_id: e.id, note: str(b.schedule_note, 500) || null })));
 
