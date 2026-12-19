@@ -1,7 +1,8 @@
 // Project dashboard (#/project/<request id>): one screen per job once it is scheduled or under way.
 // Who is assigned (employees from HR and subs), progress, the estimate, change orders, materials,
 // daily reports, photos, receipts and the money, all for one project.
-// Tables: project_crew, project_materials, change_orders, daily_reports, project_receipts, project_photos
+// Tables: project_crew, project_materials, change_orders, daily_reports, project_receipts, project_photos,
+// project_documents (plans, permits, contracts; 20261219_project_documents.sql)
 // (supabase/migrations/20261216_project_dashboard.sql). Everything here is office-only.
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, fmt$, fmtDate, fmtDateTime, round2, totalsFor, telHref, smsHref, mapHref, STATUS_LABEL, link } from './lib.js';
@@ -9,8 +10,9 @@ import { Page, q } from './owner.jsx';
 import { ProjectEquipment, useJobAssets } from './assets.jsx';
 import { jobAssetCosts } from './assets_calc.js';
 
-const TABS = [['overview', 'Overview'], ['materials', 'Materials'], ['changes', 'Change orders'], ['reports', 'Daily reports'], ['photos', 'Photos'], ['receipts', 'Receipts'], ['equipment', 'Equipment']];
+const TABS = [['overview', 'Overview'], ['materials', 'Materials'], ['changes', 'Change orders'], ['reports', 'Daily reports'], ['photos', 'Photos'], ['docs', 'Plans & docs'], ['receipts', 'Receipts'], ['equipment', 'Equipment']];
 const MAT_STATUS = [['needed', 'Need to get'], ['ordered', 'Ordered'], ['on_site', 'On site'], ['installed', 'Installed'], ['returned', 'Returned']];
+export const DOC_KINDS = [['plans', 'Plans & drawings'], ['permit', 'Permits & inspections'], ['contract', 'Contracts & agreements'], ['spec', 'Specs & manuals'], ['other', 'Other']];
 const RECEIPT_CATS = ['materials', 'tools', 'equipment rental', 'permit', 'dump fees', 'fuel', 'other'];
 const CO_HOW = ['text', 'phone call', 'in person', 'email', 'signed paper'];
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -150,6 +152,7 @@ export function ProjectDashboard({ id, tab: tab0 }) {
       {tab === 'changes' && <ChangeOrdersCard req={req} m={m} reload={load} />}
       {tab === 'reports' && <DailyReports req={req} reload={load} />}
       {tab === 'photos' && <PhotosCard req={req} reload={load} />}
+      {tab === 'docs' && <DocumentsCard req={req} />}
       {tab === 'receipts' && <ReceiptsCard req={req} reload={load} />}
       {tab === 'equipment' && <ProjectEquipment req={req} ja={ja} reload={reloadJa} people={d.people} />}
     </Page>
@@ -602,6 +605,85 @@ function PhotosCard({ req, reload }) {
               {x.url && <a href={x.url} target="_blank" rel="noreferrer"><img src={x.url} alt={x.caption || g} loading="lazy" /></a>}
               <figcaption className="small muted">{x.caption ? x.caption + ' · ' : ''}{fmtDate(x.when)}{x.mine && <> · <button className="link small" onClick={() => del(x)}>delete</button></>}</figcaption>
             </figure>))}</div></div>);
+      })}
+    </div>
+  );
+}
+
+// ---------------- plans & documents ----------------
+// Loaded on its own, so the rest of the dashboard still works before the project_documents table exists.
+const fileSize = (n) => (!n ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+function DocumentsCard({ req }) {
+  const [docs, setDocs] = useState(null);
+  const [missing, setMissing] = useState(false);
+  const [kind, setKind] = useState('plans');
+  const [name, setName] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const load = async () => {
+    const { data, error } = await sb.from('project_documents').select('*').eq('request_id', req.id).order('created_at', { ascending: false });
+    if (error) {
+      if (/project_documents/.test(error.message) && /does not exist|schema cache|Could not find/i.test(error.message)) { setMissing(true); setDocs([]); return; }
+      setErr(error.message); setDocs([]); return;
+    }
+    setDocs(data || []);
+  };
+  useEffect(() => { load(); }, [req.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const upload = async (files) => {
+    if (!files.length) return;
+    setBusy(true); setErr('');
+    try {
+      for (const file of files) {
+        const path = `${req.id}/doc-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_').slice(-80)}`;
+        const { error } = await sb.storage.from('project').upload(path, file, { contentType: file.type || 'application/octet-stream' });
+        if (error) throw error;
+        const title = (files.length === 1 && name.trim()) || file.name.replace(/\.[^.]+$/, '');
+        await q(sb.from('project_documents').insert({ request_id: req.id, kind, name: title, note: note.trim() || null, storage_path: path, file_name: file.name, mime_type: file.type || null, size_bytes: file.size }));
+      }
+      await log(req.id, 'Documents added', `${files.length} file${files.length === 1 ? '' : 's'} · ${DOC_KINDS.find((k) => k[0] === kind)[1]}`);
+      setName(''); setNote('');
+      await load();
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const open = async (d) => {
+    const w = window.open('', '_blank');
+    const { data, error } = await sb.storage.from('project').createSignedUrl(d.storage_path, 3600);
+    if (error || !data?.signedUrl) { if (w) w.close(); setErr(error?.message || 'Could not open the file.'); return; }
+    if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
+  };
+  const del = async (d) => {
+    if (!window.confirm(`Delete "${d.name}"?`)) return;
+    await sb.storage.from('project').remove([d.storage_path]);
+    await sb.from('project_documents').delete().eq('id', d.id);
+    load();
+  };
+  if (missing) return <div className="card soft"><h2>Plans & documents</h2><p>The database setup for project documents hasn't been run yet. Once it is, you can upload plans, permits and contracts here.</p></div>;
+  return (
+    <div className="card">
+      <h2>Plans & documents</h2>
+      <div className="row" style={{ alignItems: 'flex-end' }}>
+        <div style={{ flex: '1 1 170px' }}><label htmlFor="doc-kind">Type</label>
+          <select id="doc-kind" value={kind} onChange={(e) => setKind(e.target.value)}>{DOC_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+        <div style={{ flex: '2 1 200px' }}><label htmlFor="doc-name">Name (optional)</label><input id="doc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Deck plan rev B" /></div>
+        <div style={{ flex: '2 1 200px' }}><label htmlFor="doc-note">Note (optional)</label><input id="doc-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Approved by the county 12/10" /></div>
+        <label className={'btn sm' + (busy ? ' disabled' : '')} style={{ flex: '0 0 auto', margin: 0 }}>{busy ? 'Uploading…' : 'Upload files'}
+          <input type="file" multiple hidden disabled={busy} accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.txt,.csv,.zip" onChange={(e) => { upload([...e.target.files]); e.target.value = ''; }} aria-label="Upload documents" /></label>
+      </div>
+      <p className="small muted">PDFs, drawings, photos of plans, permits, contracts and spec sheets. Only the office can see these.</p>
+      {err && <div className="err">{err}</div>}
+      {!docs ? <p>Loading documents…</p> : !docs.length ? <p className="muted">No plans or documents yet.</p> : DOC_KINDS.map(([k, label]) => {
+        const list = docs.filter((d) => (d.kind || 'other') === k);
+        if (!list.length) return null;
+        return (<div key={k} className="docgroup"><h3>{label} ({list.length})</h3>
+          <ul className="doclist">{list.map((d) => (
+            <li key={d.id}>
+              <button type="button" className="link docname" onClick={() => open(d)}>{d.name}</button>
+              <span className="small muted">{[d.file_name && d.file_name !== d.name ? d.file_name : null, fileSize(d.size_bytes), fmtDate(d.created_at)].filter(Boolean).join(' · ')}</span>
+              {d.note && <span className="small">{d.note}</span>}
+              <span className="docbtns"><button type="button" className="btn sm alt" onClick={() => open(d)}>Open</button><button type="button" className="btn sm danger" onClick={() => del(d)}>Delete</button></span>
+            </li>))}</ul></div>);
       })}
     </div>
   );
