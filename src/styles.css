@@ -670,3 +670,15 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
   .sched { grid-template-columns: 1fr; }
   .sched-day { min-height: 0; }
 }
+
+/* Project dashboard: plans & documents */
+.docgroup { margin-top: 14px; }
+.docgroup h3 { margin: 0 0 6px; font-size: .95rem; }
+.doclist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.doclist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.doclist .docname { font-weight: 700; text-align: left; justify-self: start; }
+.doclist .docbtns { grid-column: 2; grid-row: 1 / span 3; display: flex; gap: 6px; }
+@media (max-width: 700px) {
+  .doclist li { grid-template-columns: 1fr; }
+  .doclist .docbtns { grid-column: 1; grid-row: auto; margin-top: 6px; }
+}
