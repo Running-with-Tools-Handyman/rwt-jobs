@@ -54,7 +54,10 @@ export function Schedule() {
           .or(`scheduled_end.gte.${from},and(scheduled_end.is.null,scheduled_start.gte.${from})`).order('scheduled_start').limit(500)),
         q(sb.from('requests').select('id, number, work_types, customers(name), properties(town), jobs(id, status, scheduled_start)').eq('status', 'approved').order('created_at').limit(100)),
       ]);
-      setD({ jobs, ready: ready.filter((r) => !(r.jobs || []).some((j) => j.scheduled_start && j.status !== 'cancelled')) });
+      // Approved time off this week (empty if the crew-hours setup hasn't been run).
+      const { data: off } = await sb.from('time_off_requests').select('id, starts, ends, kind, employees(first_name, preferred_name, last_name)')
+        .eq('status', 'approved').lte('starts', addDays(week, 6)).gte('ends', week);
+      setD({ jobs, off: off || [], ready: ready.filter((r) => !(r.jobs || []).some((j) => j.scheduled_start && j.status !== 'cancelled')) });
     } catch (e) { setD({ error: e.message }); }
   };
   useEffect(() => { setD((x) => ({ ...x, loading: true })); load(); window.history.replaceState(null, '', `#/schedule?week=${week}`); }, [week]);
@@ -103,6 +106,8 @@ export function Schedule() {
                 onDragOver={(e) => { if (drag) e.preventDefault(); }}
                 onDrop={(e) => { e.preventDefault(); const j = drag; setDrag(null); if (j) doMove(j, day); }}>
                 <div className="sched-head" role="columnheader"><strong>{DAY[i]}</strong> <span className="small muted">{short(day)}</span></div>
+                {(d.off || []).filter((t) => t.starts <= day && t.ends >= day).map((t) => (
+                  <div key={t.id} className="sched-off">Off: {t.employees ? `${t.employees.preferred_name || t.employees.first_name} ${t.employees.last_name || ''}`.trim() : 'someone'} ({t.kind})</div>))}
                 {!list.length && <div className="small muted sched-empty">Nothing</div>}
                 {list.map((j) => {
                   const crew = people(j), first = dayKey(j.scheduled_start) === day;

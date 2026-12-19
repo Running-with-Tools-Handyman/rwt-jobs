@@ -10,6 +10,8 @@ import {
   PERIODS, SCHEDULE_LABEL, money, hrs, computeStub, splitOvertime, periodFor, hoursWindow, daysBetween, quarterOf, toCsv, taxYear,
 } from './payroll_calc.js';
 import { mileageForPay } from './assets_calc.js';
+import { FarPrompt, WrapUp, HoursReview, TimeOffDesk, reviewCount } from './crew.jsx';
+import { feetFrom, tooFar, distanceLabel, ptoForRun } from './hours_review.js';
 
 const todayIso = todayET;
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -170,6 +172,9 @@ function Hours({ data }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [fixThis, setFixThis] = useState(null);
+  const [bump, setBump] = useState(0);
+  const hasCrew = 'geofence_feet' in settings;   // the column comes with 20261219_crew_hours.sql
   const days = daysBetween(per.start, per.end);
   const load = () => q(sb.from('time_entries').select('*').gte('work_date', per.start).lte('work_date', per.end))
     .then((r) => { setRows(r); setEdit({}); }).catch((e) => setErr(e.message));
@@ -224,6 +229,8 @@ function Hours({ data }) {
     <p className="small muted">Overtime is anything over 40 hours in a workweek ({WEEKDAYS[weekStarts]} to {WEEKDAYS[(weekStarts + 6) % 7]}). Salaried people aren't listed.</p>
     {err && <div className="err">{err}</div>}
     {msg && <div className="ok">{msg}</div>}
+    <HoursReview emps={emps} per={per} settings={settings} refresh={bump} onChanged={load}
+      onFix={(p) => { setFixThis({ ...p, clock_out: p.clock_out || new Date().toISOString(), at: Date.now() }); setTimeout(() => document.getElementById('punch-fix')?.scrollIntoView({ block: 'center' }), 50); }} />
     {!people.length ? <p className="muted">No hourly employees with a pay rate yet. Add a rate in their employee file.</p> : !rows ? <p>Loading…</p> : (
       <div style={{ overflowX: 'auto' }}>
         <table className="hours"><thead><tr><th>Name</th>{days.map((d) => <th key={d} className="small">{WEEKDAYS[new Date(d + 'T12:00:00').getDay()].slice(0, 3)}<br />{d.slice(5).replace('-', '/')}</th>)}<th>Regular</th><th>Overtime</th></tr></thead>
@@ -246,7 +253,8 @@ function Hours({ data }) {
           })}</tbody></table>
       </div>)}
     {people.length > 0 && <div className="btns"><button className="btn" onClick={save} disabled={busy || !Object.keys(edit).length}>Save hours</button></div>}
-    <Punches emps={emps} per={per} onChanged={load} />
+    <TimeOffDesk emps={emps} onChanged={() => setBump((n) => n + 1)} />
+    <Punches emps={emps} per={per} onChanged={() => { load(); setBump((n) => n + 1); }} fixThis={fixThis} hasCrew={hasCrew} limit={settings.geofence_feet ?? 0} />
   </>);
 }
 
@@ -279,10 +287,11 @@ function OnTheWay({ who }) {
     </div>);
 }
 
-function Punches({ emps, per, onChanged }) {
+function Punches({ emps, per, onChanged, fixThis, hasCrew = false, limit = 0 }) {
   const [list, setList] = useState(null);
   const [missing, setMissing] = useState(false);
   const [fix, setFix] = useState(null);
+  useEffect(() => { if (fixThis) setFix(fixThis); }, [fixThis]);
   const [err, setErr] = useState('');
   const from = new Date(per.start + 'T00:00:00').toISOString(), to = new Date(per.end + 'T23:59:59').toISOString();
   const load = () => sb.from('time_punches').select('*').or(`clock_out.is.null,and(clock_in.gte.${from},clock_in.lte.${to})`).order('clock_in', { ascending: false })
@@ -309,14 +318,14 @@ function Punches({ emps, per, onChanged }) {
             </div>))}
         </div>
         {fix && (
-          <div className="card">
+          <div className="card" id="punch-fix">
             <strong>Fix {who(fix.employee_id)}'s punch</strong>
             <div className="grid2">
               <div><label>Clocked in</label><input type="datetime-local" aria-label="Clocked in" value={toLocalInput(fix.clock_in)} onChange={(e) => setFix({ ...fix, clock_in: new Date(e.target.value).toISOString() })} /></div>
               <div><label>Clocked out</label><input type="datetime-local" aria-label="Clocked out" value={toLocalInput(fix.clock_out)} onChange={(e) => setFix({ ...fix, clock_out: e.target.value ? new Date(e.target.value).toISOString() : null })} /></div>
             </div>
             <div className="btns">
-              <button className="btn sm" onClick={() => run(sb.from('time_punches').update({ clock_in: fix.clock_in, clock_out: fix.clock_out, edited_by_office: true }).eq('id', fix.id))}>Save punch</button>
+              <button className="btn sm" onClick={() => run(sb.from('time_punches').update({ clock_in: fix.clock_in, clock_out: fix.clock_out, edited_by_office: true, ...(hasCrew ? { reviewed_at: new Date().toISOString() } : {}) }).eq('id', fix.id))}>Save punch</button>
               <button className="btn sm alt" onClick={() => setFix(null)}>Cancel</button>
             </div>
           </div>)}
@@ -324,10 +333,10 @@ function Punches({ emps, per, onChanged }) {
           <table><thead><tr><th>Name</th><th>Day</th><th>In</th><th>Out</th><th>Hours</th><th className="hide-sm">Where</th><th /></tr></thead>
             <tbody>{done.map((p) => (
               <tr key={p.id}>
-                <td>{who(p.employee_id)}{p.edited_by_office && <div className="small muted">fixed by office</div>}{p.note && <div className="small muted">{p.note}</div>}</td>
+                <td>{who(p.employee_id)}{p.edited_by_office && <div className="small muted">fixed by office</div>}{p.note && <div className="small muted">{p.note}</div>}{p.far_reason && <div className="small muted">Far from job: {p.far_reason}</div>}</td>
                 <td className="small">{fmtDay(p.clock_in)}</td><td>{fmtTime(p.clock_in)}</td><td>{fmtTime(p.clock_out)}</td>
                 <td>{hrs(hoursBetween(p.clock_in, p.clock_out))}</td>
-                <td className="hide-sm small">{mapLink(p.in_lat, p.in_lng) && <a href={mapLink(p.in_lat, p.in_lng)} target="_blank" rel="noreferrer">in</a>} {mapLink(p.out_lat, p.out_lng) && <a href={mapLink(p.out_lat, p.out_lng)} target="_blank" rel="noreferrer">out</a>}</td>
+                <td className="hide-sm small">{mapLink(p.in_lat, p.in_lng) && <a href={mapLink(p.in_lat, p.in_lng)} target="_blank" rel="noreferrer">in</a>}{p.in_feet != null && <span className={tooFar(p.in_feet, limit) ? 'err-text' : 'muted'}> {distanceLabel(p.in_feet)} away</span>} {mapLink(p.out_lat, p.out_lng) && <a href={mapLink(p.out_lat, p.out_lng)} target="_blank" rel="noreferrer">out</a>}{p.out_feet != null && <span className={tooFar(p.out_feet, limit) ? 'err-text' : 'muted'}> {distanceLabel(p.out_feet)} away</span>}</td>
                 <td><button className="link" onClick={() => setFix(p)}>Fix</button> · <button className="link" onClick={() => window.confirm('Delete this punch and its hours?') && run(sb.from('time_punches').delete().eq('id', p.id))}>Delete</button></td>
               </tr>))}</tbody></table>)}
       </>)}
@@ -345,12 +354,15 @@ export function where() {
 
 // Used alone, or by the field app (src/field.jsx), which passes the clock it already loaded and the
 // employee's jobs so a job scheduled for today can ask for "On my way" first.
-export function TimeClock({ data, reload, jobs } = {}) {
+export function TimeClock({ data, reload, jobs, limit = 0 } = {}) {
   const [own, setOwn] = useState(null);
   const [job, setJob] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [ok, setOk] = useState('');
+  const [far, setFar] = useState(null);      // { feet, at } when the phone is farther from the job than the limit
+  const [wrap, setWrap] = useState(null);    // { request_id, label } while wrapping up the day at clock-out
   const [, tick] = useState(0);
   const load = reload || (() => sb.rpc('my_clock').then(({ data: x, error }) => setOwn(error ? null : x)));
   useEffect(() => { if (!data) load(); const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
@@ -359,33 +371,49 @@ export function TimeClock({ data, reload, jobs } = {}) {
   const needsOmw = (id) => { const j = (jobs || []).find((x) => x.id === id); return !!(j && j.today && !j.omw); };
   // Clock-in is only to a project they're assigned to; with just one, it's picked for them.
   const pick = job || ((d.jobs || []).length === 1 ? d.jobs[0].id : '');
-  const punch = async (name) => {
-    if (name === 'clock_in' && !pick) return setErr('Pick the project you are working on.');
-    if (name === 'clock_in' && needsOmw(pick)) return setErr('Tap "On my way" on this job in My jobs first. It tells the office and the customer you are coming.');
-    setBusy(true); setErr('');
+  const clockIn = async (reason) => {
+    if (!pick) return setErr('Pick the project you are working on.');
+    if (needsOmw(pick)) return setErr('Tap "On my way" on this job in My jobs first. It tells the office and the customer you are coming.');
+    setBusy(true); setErr(''); setOk('');
+    const at = far?.at || await where();
+    const feet = feetFrom(at, (jobs || []).find((x) => x.id === pick));
+    if (!reason && tooFar(feet, limit)) { setBusy(false); return setFar({ feet, at }); }
+    const { error } = await sb.rpc('clock_in', { p_request: pick, p_lat: at.lat ?? null, p_lng: at.lng ?? null, ...(reason ? { p_far_reason: reason } : {}) });
+    setBusy(false);
+    if (error) setErr(error.message); else { setFar(null); load(); }
+  };
+  const clockOut = async () => {
+    setBusy(true); setErr(''); setOk('');
     const at = await where();
-    const args = name === 'clock_in' ? { p_request: pick, p_lat: at.lat ?? null, p_lng: at.lng ?? null } : { p_lat: at.lat ?? null, p_lng: at.lng ?? null, p_note: note || null };
-    const { error } = await sb.rpc(name, args);
+    const { error } = await sb.rpc('clock_out', { p_lat: at.lat ?? null, p_lng: at.lng ?? null, p_note: note || null });
     setBusy(false);
     if (error) setErr(error.message); else { setNote(''); load(); }
   };
   const week = (d.week || []).reduce((t, p) => t + hoursBetween(p.clock_in, p.clock_out), 0);
   const jobLabel = (id) => (d.jobs || []).find((j) => j.id === id)?.label;
+  // The end-of-day report needs the crew-hours setup (it comes with the far-from-job limit).
+  const canReport = limit != null && d.open?.request_id;
   return (
     <div className="card timeclock" id="my-clock">
       <h2 style={{ marginTop: 0 }}>Time clock</h2>
       {err && <div className="err">{err}</div>}
-      {d.open ? (<>
+      {ok && <div className="ok">{ok}</div>}
+      {wrap ? (
+        <WrapUp requestId={wrap.request_id} jobLabel={wrap.label} note={note} where={where}
+          onDone={(msg) => { if (msg !== null) { setWrap(null); setNote(''); setOk(msg); } load(); }}
+          onCancel={() => { setWrap(null); load(); }} />
+      ) : d.open ? (<>
         <p style={{ marginTop: 0 }}><strong>You're clocked in</strong> since {fmtTime(d.open.clock_in)} ({hrs(hoursBetween(d.open.clock_in))} hrs){jobLabel(d.open.request_id) ? ` on job ${jobLabel(d.open.request_id)}` : ''}.</p>
         {hoursBetween(d.open.clock_in) >= LONG_SHIFT && <div className="err" role="alert">You've been clocked in over {LONG_SHIFT} hours. If you forgot to clock out, clock out now and tell the office what time you really stopped.</div>}
         <label>Note (optional)</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything the office should know" />
-        <button className="btn big danger" disabled={busy} onClick={() => punch('clock_out')}>{busy ? 'Working…' : 'Clock out'}</button>
+        <button className="btn big danger" disabled={busy} onClick={() => (canReport ? setWrap({ request_id: d.open.request_id, label: jobLabel(d.open.request_id) }) : clockOut())}>{busy ? 'Working…' : 'Clock out'}</button>
       </>) : (<>
         {!(d.jobs || []).length ? <p style={{ marginTop: 0 }}>You're not assigned to a project, so you can't clock in yet. Ask the office to add you to a project.</p> : (<>
           <label>Which project?</label>
-          <select aria-label="Which job" value={pick} onChange={(e) => { setJob(e.target.value); setErr(''); }}>{d.jobs.length > 1 && <option value="">Pick your project</option>}{d.jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}</select>
+          <select aria-label="Which job" value={pick} onChange={(e) => { setJob(e.target.value); setErr(''); setFar(null); }}>{d.jobs.length > 1 && <option value="">Pick your project</option>}{d.jobs.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}</select>
           {pick && needsOmw(pick) && <p className="small" style={{ margin: '6px 0 0' }}>This job is on today's schedule. Tap <strong>On my way</strong> on it in My jobs before you clock in.</p>}
-          <button className="btn big" disabled={busy || !pick || needsOmw(pick)} onClick={() => punch('clock_in')}>{busy ? 'Working…' : 'Clock in'}</button>
+          {far ? <FarPrompt feet={far.feet} busy={busy} onGo={(why) => clockIn(why)} onCancel={() => setFar(null)} />
+            : <button className="btn big" disabled={busy || !pick || needsOmw(pick)} onClick={() => clockIn()}>{busy ? 'Working…' : 'Clock in'}</button>}
         </>)}
       </>)}
       <p className="small muted" style={{ marginBottom: 0 }}>This week: <strong>{hrs(week)} hours</strong>. Your location is saved only when you tap the button, if your phone allows it.</p>
@@ -409,17 +437,24 @@ async function linkMileage(logs, made, end) {
 }
 
 // Everyone on payroll with this run's pay schedule (older runs without one take everybody).
+// Approved time off overlapping a pay period (empty if the crew-hours setup hasn't been run).
+async function approvedTimeOff(start, end) {
+  const { data, error } = await sb.from('time_off_requests').select('employee_id, starts, ends, kind, hours, status').eq('status', 'approved').lte('starts', end).gte('ends', start);
+  return error ? [] : data || [];
+}
+
 const inRun = (run) => (e) => onPayroll(e) && (!run.pay_schedule || (e.pay_schedule || 'weekly') === run.pay_schedule);
 
 async function buildStubs(run, emps, runs, stubs, settings, mileage = []) {
   const ws = settings.workweek_starts ?? 1;
   const entries = await q(sb.from('time_entries').select('employee_id, work_date, hours').gte('work_date', addDays(run.period_start, -7)).lte('work_date', run.period_end));
+  const off = await approvedTimeOff(run.period_start, run.period_end);
   const ytd = ytdBefore(stubs, runs, run.pay_date, run.id);
   return emps.filter(inRun(run)).map((e) => {
     const w = hoursWindow(run.period_start, run.period_end, e.pay_schedule, ws);
     const mine = w.none ? [] : entries.filter((t) => t.employee_id === e.id && t.work_date >= w.from && t.work_date <= w.to);
     const split = splitOvertime(mine, ws, e.overtime_exempt);
-    const input = { regular_hours: split.regular, overtime_hours: split.overtime, reimbursement: mileageForPay(mileage, e.id, run.period_end).amount };
+    const input = { regular_hours: split.regular, overtime_hours: split.overtime, pto_hours: ptoForRun(off, e.id, run.period_start, run.period_end), reimbursement: mileageForPay(mileage, e.id, run.period_end).amount };
     return { pay_run_id: run.id, employee_id: e.id, employee_name: nameOf(e), ...computeStub(e, input, ytd[e.id], run.pay_date, settings) };
   });
 }
@@ -436,6 +471,8 @@ function Runs({ data, reload }) {
     if (!f.period_start || !f.period_end || !f.pay_date) return setErr('Fill in the dates.');
     if (f.period_end < f.period_start) return setErr('The period has to end after it starts.');
     setBusy(true); setErr('');
+    const left = await reviewCount({ start: f.period_start, end: f.period_end }, emps, settings);
+    if (left && !window.confirm(`${left} thing${left > 1 ? 's' : ''} in these dates still need${left > 1 ? '' : 's'} a look in Payroll > Hours (long shifts, clock-ins away from the job, or someone who questioned their hours). Start the pay run anyway?`)) { setBusy(false); return; }
     try {
       const run = await q(sb.from('pay_runs').insert({ period_start: f.period_start, period_end: f.period_end, pay_date: f.pay_date, pay_schedule: f.pay_schedule }).select().single());
       const mileage = await pendingMileage(run.period_end);
@@ -501,7 +538,7 @@ function PayRun({ id, data, reload }) {
       const f = fresh.find((x) => x.employee_id === s.employee_id); if (!f) continue;
       const e = emp(s.employee_id);
       const newMiles = mileageForPay(mileage, s.employee_id, run.period_end).amount; // approved since this run was started
-      const keep = { pto_hours: s.pto_hours, bonus: s.bonus, reimbursement: Math.round((Number(s.reimbursement || 0) + newMiles) * 100) / 100, other_deduction: s.other_deduction };
+      const keep = { pto_hours: Number(s.pto_hours) || f.pto_hours || 0, bonus: s.bonus, reimbursement: Math.round((Number(s.reimbursement || 0) + newMiles) * 100) / 100, other_deduction: s.other_deduction };
       const calc = computeStub(e, { ...keep, regular_hours: f.regular_hours, overtime_hours: f.overtime_hours }, ytd[s.employee_id], run.pay_date, settings);
       await q(sb.from('pay_stubs').update({ ...calc, other_deduction_note: s.other_deduction_note || null }).eq('id', s.id));
     }
@@ -709,13 +746,14 @@ const FILING = { single: 'Single or married filing separately', married: 'Marrie
 function TaxSetup({ data, reload }) {
   const { emps, settings } = data;
   const people = emps.filter((e) => ['active', 'on_leave', 'candidate'].includes(e.status));
-  const [s, setS] = useState({ workweek_starts: settings.workweek_starts ?? 1, sc_sui_rate: settings.sc_sui_rate ?? 1.06, nc_sui_rate: settings.nc_sui_rate ?? 1, payroll_service: settings.payroll_service || '', auto_lunch_minutes: settings.auto_lunch_minutes ?? 0 });
+  const [s, setS] = useState({ workweek_starts: settings.workweek_starts ?? 1, sc_sui_rate: settings.sc_sui_rate ?? 1.06, nc_sui_rate: settings.nc_sui_rate ?? 1, payroll_service: settings.payroll_service || '', auto_lunch_minutes: settings.auto_lunch_minutes ?? 0, geofence_feet: settings.geofence_feet ?? 500 });
   const hasLunch = 'auto_lunch_minutes' in settings; // the column comes with 20261217_audit_medium.sql
+  const hasFence = 'geofence_feet' in settings;     // the column comes with 20261219_crew_hours.sql
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const saveSettings = async () => {
     setErr(''); setMsg('');
-    try { await q(sb.from('payroll_settings').upsert({ id: 1, ...s, workweek_starts: Number(s.workweek_starts), sc_sui_rate: num(s.sc_sui_rate), nc_sui_rate: num(s.nc_sui_rate), payroll_service: s.payroll_service || null, ...(hasLunch ? { auto_lunch_minutes: Math.max(0, Math.round(num(s.auto_lunch_minutes))) } : { auto_lunch_minutes: undefined }), updated_at: new Date().toISOString() })); setMsg('Settings saved.'); reload(); } catch (e) { setErr(e.message); }
+    try { await q(sb.from('payroll_settings').upsert({ id: 1, ...s, workweek_starts: Number(s.workweek_starts), sc_sui_rate: num(s.sc_sui_rate), nc_sui_rate: num(s.nc_sui_rate), payroll_service: s.payroll_service || null, ...(hasLunch ? { auto_lunch_minutes: Math.max(0, Math.round(num(s.auto_lunch_minutes))) } : { auto_lunch_minutes: undefined }), ...(hasFence ? { geofence_feet: Math.min(5280, Math.max(0, Math.round(num(s.geofence_feet)))) } : { geofence_feet: undefined }), updated_at: new Date().toISOString() })); setMsg('Settings saved.'); reload(); } catch (e) { setErr(e.message); }
   };
   return (<>
     <h2>Withholding for each person</h2>
@@ -731,8 +769,10 @@ function TaxSetup({ data, reload }) {
         <div><label>SC unemployment rate %</label><input type="number" step="0.001" aria-label="SC unemployment rate" value={s.sc_sui_rate} onChange={(e) => setS({ ...s, sc_sui_rate: e.target.value })} /></div>
         <div><label>NC unemployment rate %</label><input type="number" step="0.001" aria-label="NC unemployment rate" value={s.nc_sui_rate} onChange={(e) => setS({ ...s, nc_sui_rate: e.target.value })} /></div>
         {hasLunch && <div><label>Unpaid lunch, minutes</label><input type="number" min="0" max="120" aria-label="Unpaid lunch minutes" value={s.auto_lunch_minutes} onChange={(e) => setS({ ...s, auto_lunch_minutes: e.target.value })} /></div>}
+        {hasFence && <div><label>Flag clock-ins farther from the job than (feet)</label><input type="number" min="0" max="5280" step="50" aria-label="Far from job feet" value={s.geofence_feet} onChange={(e) => setS({ ...s, geofence_feet: e.target.value })} /></div>}
       </div>
       {hasLunch && <p className="small muted">The unpaid lunch comes off any clocked shift longer than 6 hours. Leave it at 0 if people clock out for lunch.</p>}
+      {hasFence && <p className="small muted">A worker clocking in farther than this from the job has to say why, and the shift shows up in Hours under "Needs a look". 500 feet covers a big lot and a phone's GPS being a little off. 0 turns the check off.</p>}
       <p className="small muted">Your unemployment rate is on the yearly notice from SC DEW or NC DES. New employers start at 1.06% in SC and 1% in NC.</p>
       <div className="btns"><button className="btn" onClick={saveSettings}>Save settings</button></div>
     </div>

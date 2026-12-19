@@ -4,12 +4,16 @@
 // a job is scheduled they tap "On my way" before they can clock in to it. "My schedule" shows their visits day by day,
 // and each project has a tracker (#/job/<request id>) with progress, visits, crew, materials, approved changes,
 // daily reports and photos, never any money. Clock-in is only to a project they're assigned to.
-// SQL: supabase/migrations/20261216_field_app.sql and 20261216_field_app_schedule.sql.
+// Clocking in far from the job asks for a reason, clocking out offers an end-of-day report with photos, and the
+// page also has last week's hours to confirm and time-off requests (src/crew.jsx).
+// SQL: supabase/migrations/20261216_field_app.sql, 20261216_field_app_schedule.sql and 20261219_crew_hours.sql.
 import React, { useEffect, useState } from 'react';
 import { sb, telHref, smsHref, fmtDate, fmtDateTime, STATUS_LABEL } from './lib.js';
 import { NavRow } from './nav.jsx';
 import { crowMiles } from './map.jsx';
 import { TimeClock, where } from './payroll.jsx';
+import { FarPrompt, MyWeekHours, MyTimeOff } from './crew.jsx';
+import { feetFrom, tooFar } from './hours_review.js';
 
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '');
 const ETAS = [10, 15, 20, 30, 45, 60, 90];
@@ -28,28 +32,33 @@ export function guessEta(from, job) {
 export function FieldDay() {
   const [clock, setClock] = useState(null);
   const [jobs, setJobs] = useState(null);
+  // Feet from the job before a clock-in needs a reason (0 = off); null = the crew-hours setup isn't on the database yet.
+  const [limit, setLimit] = useState(null);
   const loadClock = () => sb.rpc('my_clock').then(({ data, error }) => setClock(error ? null : data));
   const loadJobs = () => sb.rpc('my_jobs').then(({ data, error }) => setJobs(error ? null : (data || [])));
   const reload = () => Promise.all([loadClock(), loadJobs()]);
-  useEffect(() => { reload(); }, []);
+  useEffect(() => { reload(); sb.rpc('my_geofence_feet').then(({ data, error }) => setLimit(error || data == null ? null : Number(data))); }, []);
   return (<>
     <MySchedule />
-    {jobs && <MyJobs jobs={jobs} clock={clock} reload={reload} />}
-    {clock && <TimeClock data={clock} reload={reload} jobs={jobs} />}
+    {jobs && <MyJobs jobs={jobs} clock={clock} reload={reload} limit={limit} />}
+    {clock && <TimeClock data={clock} reload={reload} jobs={jobs} limit={limit} />}
+    <MyWeekHours />
+    <MyTimeOff />
   </>);
 }
 
-function MyJobs({ jobs, clock, reload }) {
+function MyJobs({ jobs, clock, reload, limit }) {
   return (
     <div className="card" id="my-jobs">
       <h2 style={{ marginTop: 0 }}>My jobs</h2>
       {!jobs.length ? <p className="small muted" style={{ margin: 0 }}>You're not on any jobs right now. The office adds you from the project page.</p>
-        : jobs.map((j) => <JobRow key={j.id} j={j} clock={clock} reload={reload} />)}
+        : jobs.map((j) => <JobRow key={j.id} j={j} clock={clock} reload={reload} limit={limit} />)}
     </div>);
 }
 
-function JobRow({ j, clock, reload }) {
+function JobRow({ j, clock, reload, limit }) {
   const [step, setStep] = useState(null);   // null | { eta, at } while picking the arrival time
+  const [far, setFar] = useState(null);     // { feet, at } when clocking in farther from the job than the limit
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const here = clock?.open?.request_id === j.id;
@@ -67,12 +76,14 @@ function JobRow({ j, clock, reload }) {
     setBusy(false);
     if (error) setErr(error.message); else { setStep(null); reload(); }
   };
-  const clockIn = async () => {
+  const clockIn = async (reason) => {
     setBusy(true); setErr('');
-    const at = await where();
-    const { error } = await sb.rpc('clock_in', { p_request: j.id, p_lat: at.lat ?? null, p_lng: at.lng ?? null });
+    const at = far?.at || await where();
+    const feet = feetFrom(at, j);
+    if (!reason && tooFar(feet, limit)) { setBusy(false); return setFar({ feet, at }); }
+    const { error } = await sb.rpc('clock_in', { p_request: j.id, p_lat: at.lat ?? null, p_lng: at.lng ?? null, ...(reason ? { p_far_reason: reason } : {}) });
     setBusy(false);
-    if (error) setErr(error.message); else reload();
+    if (error) setErr(error.message); else { setFar(null); reload(); }
   };
   const custText = j.omw ? `Hi${first ? ' ' + first : ''}, this is Running With Tools Handyman. I'm on my way to ${j.address || 'you'} and should be there about ${fmtTime(j.omw.eta_at)}.` : '';
   return (
@@ -103,10 +114,11 @@ function JobRow({ j, clock, reload }) {
             <strong>On the way · arriving about {fmtTime(j.omw.eta_at)}</strong>
             <div className="small muted">Sent {fmtTime(j.omw.sent_at)}. The office and {first || 'the customer'} get an email (if there is one on file).</div>
             <div className="btns">
-              {!clockedElsewhere && <button className="btn" disabled={busy} onClick={clockIn}>{busy ? 'Working…' : "I'm here: clock in"}</button>}
+              {!clockedElsewhere && !far && <button className="btn" disabled={busy} onClick={() => clockIn()}>{busy ? 'Working…' : "I'm here: clock in"}</button>}
               {j.phone && <a className="btn alt" href={smsHref(j.phone, custText)}>Text {first || 'customer'} too</a>}
               <button className="btn sm alt" disabled={busy} onClick={start}>New arrival time</button>
             </div>
+            {far && <FarPrompt feet={far.feet} busy={busy} onGo={(why) => clockIn(why)} onCancel={() => setFar(null)} />}
             {clockedElsewhere && <p className="small muted" style={{ margin: 0 }}>Clock out of your other job below before you clock in here.</p>}
           </div>)
           : !step && (
