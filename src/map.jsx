@@ -129,7 +129,11 @@ export function JobsMap({ pins, height = 420, onPick }) {
     const key = pins.map((p) => p.id).join(',');
     if (pins.length && fitted.current !== key) { // zoom to fit when the set of pins changes, not when one is picked
       fitted.current = key;
-      if (pins.length > 1) map.current.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])), { padding: [60, 60], maxZoom: 15 });
+      if (pins.length > 1) { // leave room for the count chips on top and the labels to the right; less on a small phone map
+        const big = map.current.getSize().x > 500;
+        map.current.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])),
+          big ? { paddingTopLeft: [50, 110], paddingBottomRight: [110, 40], maxZoom: 15 } : { paddingTopLeft: [20, 40], paddingBottomRight: [70, 20], maxZoom: 15 });
+      }
       else map.current.setView([pins[0].lat, pins[0].lng], 15);
     }
     return () => ms.forEach((m) => m.remove());
