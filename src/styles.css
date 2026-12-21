@@ -692,50 +692,51 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
   .doclist .docbtns { grid-column: 1; grid-row: auto; margin-top: 6px; }
 }
 
-/* ---------- office overview (the Today screen): light command center ----------
-   White floating cards on a soft blue-grey page, dark blue accent, a live street map in the middle.
-   Only the Today screen uses it (Page overview); every other office screen keeps its own look. */
-.overview {
+/* ---------- light office look (every office screen) and the Today overview ----------
+   White floating cards on a soft blue-grey page, dark blue accent. Page adds .light to every office screen;
+   the Today screen's command center (.ov*) sits on top of it. */
+.light {
   --ov-bg: #eef0f7; --ov-card: #fff; --ov-line: rgba(20,30,80,.09); --ov-text: #0d1020; --ov-muted: #6b7187;
   --ov-accent: #2747d8; --ov-accent2: #1d3fa8; --ov-shadow: 0 14px 36px rgba(30,40,110,.10);
   min-height: 100vh; background: var(--ov-bg); color: var(--ov-text);
 }
-.overview .wrap.owner { max-width: 1480px; padding-top: 14px; }
-.overview .navrow { background: transparent; border-bottom: 0; padding-top: 10px; }
-.overview .backbtn { border: 1px solid var(--ov-line); border-radius: 12px; background: #fff; box-shadow: var(--ov-shadow); }
-.overview .backbtn:hover { background: var(--ov-accent); color: #fff; }
-.overview .btn { border-radius: 12px; border: 1.5px solid var(--ov-accent); background: var(--ov-accent); color: #fff; box-shadow: 0 8px 20px rgba(39,71,216,.25); }
-.overview .btn.alt { background: #fff; color: var(--ov-accent); box-shadow: none; }
-.overview .card, .overview .list a.req { background: #fff; border: 1px solid var(--ov-line); border-radius: 16px; box-shadow: var(--ov-shadow); }
-.overview input { border-radius: 12px; border: 1px solid var(--ov-line); }
-.overview .badge { border-radius: 6px; }
+.light .wrap.owner { padding-top: 14px; }
+.overview .wrap.owner { max-width: 1480px; }
+.light .navrow { background: transparent; border-bottom: 0; padding-top: 10px; }
+.light .backbtn { border: 1px solid var(--ov-line); border-radius: 12px; background: #fff; box-shadow: var(--ov-shadow); }
+.light .backbtn:hover { background: var(--ov-accent); color: #fff; }
+.light .btn { border-radius: 12px; border: 1.5px solid var(--ov-accent); background: var(--ov-accent); color: #fff; box-shadow: 0 8px 20px rgba(39,71,216,.25); }
+.light .btn.alt { background: #fff; color: var(--ov-accent); box-shadow: none; }
+.light .card, .light .list a.req { background: #fff; border: 1px solid var(--ov-line); border-radius: 16px; box-shadow: var(--ov-shadow); }
+.light input { border-radius: 12px; border: 1px solid var(--ov-line); }
+.light .badge { border-radius: 6px; }
 
 /* the sidebar turns light here too */
-.overview .side .sidein { color: var(--ov-text); background: radial-gradient(120% 40% at 30% 0%, rgba(39,71,216,.10), transparent 70%), #fff;
+.light .side .sidein { color: var(--ov-text); background: radial-gradient(120% 40% at 30% 0%, rgba(39,71,216,.10), transparent 70%), #fff;
   box-shadow: inset 0 0 0 1px var(--ov-line), var(--ov-shadow); }
-.overview .side .sidein::before { display: none; }
-.overview .sbname span, .overview .sbwho span, .overview .sbcardtext span, .overview .sbcount, .overview .sbmore { color: var(--ov-muted) !important; }
-.overview .sbsearch { background: var(--ov-bg); box-shadow: inset 0 0 0 1px var(--ov-line); color: var(--ov-muted); }
-.overview .sbsearch input { color: var(--ov-text); }
-.overview .sbsearch input::placeholder { color: var(--ov-muted); }
-.overview .sbsearch kbd { color: var(--ov-muted); background: #fff; }
-.overview .sbitem { color: var(--ov-text); background: transparent; box-shadow: none; }
-.overview .sbitem:hover { background: var(--ov-bg); }
-.overview .sbitem.on { background: var(--ov-accent); color: #fff; box-shadow: 0 8px 20px rgba(39,71,216,.35); border-radius: 15px; margin-right: var(--sb-pad); }
-.overview .sbitem.on::before, .overview .sbitem.on::after { display: none; }
-.overview .sbsechead { color: var(--ov-muted) !important; }
-.overview .sbstage { color: var(--ov-text); }
-.overview .sbstage:hover, .overview .sbstage.on { background: var(--ov-bg); box-shadow: none; }
-.overview .sbdot { border-color: rgba(13,16,32,.35); }
-.overview .sbcard { background: var(--ov-bg); box-shadow: none; }
-.overview .sbring { color: var(--ov-accent); }
-.overview .sbring::before { background: #fff; }
-.overview .sbuser { border-top-color: var(--ov-line); }
-.overview .sbavatar { background: var(--ov-accent); color: #fff !important; box-shadow: none; }
-.overview .sbavatar i { border-color: #fff; }
-.overview .sbfold { background: var(--ov-bg); box-shadow: none; }
-.overview .sbrule { background: var(--ov-line); }
-.overview .sbsearchbtn { color: var(--ov-text); }
+.light .side .sidein::before { display: none; }
+.light .sbname span, .light .sbwho span, .light .sbcardtext span, .light .sbcount, .light .sbmore { color: var(--ov-muted) !important; }
+.light .sbsearch { background: var(--ov-bg); box-shadow: inset 0 0 0 1px var(--ov-line); color: var(--ov-muted); }
+.light .sbsearch input { color: var(--ov-text); }
+.light .sbsearch input::placeholder { color: var(--ov-muted); }
+.light .sbsearch kbd { color: var(--ov-muted); background: #fff; }
+.light .sbitem { color: var(--ov-text); background: transparent; box-shadow: none; }
+.light .sbitem:hover { background: var(--ov-bg); }
+.light .sbitem.on { background: var(--ov-accent); color: #fff; box-shadow: 0 8px 20px rgba(39,71,216,.35); border-radius: 15px; margin-right: var(--sb-pad); }
+.light .sbitem.on::before, .light .sbitem.on::after { display: none; }
+.light .sbsechead { color: var(--ov-muted) !important; }
+.light .sbstage { color: var(--ov-text); }
+.light .sbstage:hover, .light .sbstage.on { background: var(--ov-bg); box-shadow: none; }
+.light .sbdot { border-color: rgba(13,16,32,.35); }
+.light .sbcard { background: var(--ov-bg); box-shadow: none; }
+.light .sbring { color: var(--ov-accent); }
+.light .sbring::before { background: #fff; }
+.light .sbuser { border-top-color: var(--ov-line); }
+.light .sbavatar { background: var(--ov-accent); color: #fff !important; box-shadow: none; }
+.light .sbavatar i { border-color: #fff; }
+.light .sbfold { background: var(--ov-bg); box-shadow: none; }
+.light .sbrule { background: var(--ov-line); }
+.light .sbsearchbtn { color: var(--ov-text); }
 
 /* header */
 .ovhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 16px; }
@@ -865,13 +866,13 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
 }
 /* phone: one column, in the order the screen is read */
 @media (max-width: 700px) {
-  .overview .owner-top { background: #fff; color: var(--ov-text); border-bottom: 1px solid var(--ov-line); }
-  .overview .owner-top a, .overview .owner-top small { color: var(--ov-text); }
-  .overview .tabbar { background: rgba(255,255,255,.96); border-top: 1px solid var(--ov-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-  .overview .tab { color: var(--ov-muted); }
-  .overview .tab.on { color: var(--ov-accent); }
-  .overview .tabmore { background: #fff; border-color: var(--ov-line); }
-  .overview .tabmore a, .overview .tabmore button { color: var(--ov-text); border-bottom-color: var(--ov-line); }
+  .light .owner-top { background: #fff; color: var(--ov-text); border-bottom: 1px solid var(--ov-line); }
+  .light .owner-top a, .light .owner-top small { color: var(--ov-text); }
+  .light .tabbar { background: rgba(255,255,255,.96); border-top: 1px solid var(--ov-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .light .tab { color: var(--ov-muted); }
+  .light .tab.on { color: var(--ov-accent); }
+  .light .tabmore { background: #fff; border-color: var(--ov-line); }
+  .light .tabmore a, .light .tabmore button { color: var(--ov-text); border-bottom-color: var(--ov-line); }
   .ovhead h1 { font-size: 1.6rem; }
   .ovhead .btns { width: 100%; }
   .ovhead .btns .btn { flex: 1; text-align: center; }
@@ -886,3 +887,74 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
   .ovsteps::before, .ovsteps::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ovlive i { animation: none; } .ovchip, .ovjob { transition: none; } }
+
+/* ---------- light look for the rest of the office screens ----------
+   Same parts the Today screen uses: rounded white cards with a soft shadow, blue buttons and tabs,
+   pill badges, tables with light rules. Only the look changes; nothing moves. */
+.light .wrap.owner { max-width: 1180px; }
+.light h1 { font-size: 1.9rem; letter-spacing: -.03em; color: var(--ov-text); }
+.light h2, .light h3 { color: var(--ov-text); }
+.light .muted { color: var(--ov-muted); }
+.light a { color: var(--ov-text); }
+.light .card { padding: 18px; margin-bottom: 14px; }
+.light .card.soft { background: #f7f8fc; border-color: var(--ov-line); box-shadow: none; }
+.light .btn.sm { border-radius: 10px; border-width: 1px; box-shadow: none; }
+.light .btn.danger { background: #fff; color: #e5484d; border-color: rgba(229,72,77,.5); box-shadow: none; }
+.light .tabs { gap: 4px; padding: 4px; border-radius: 12px; background: #fff; border: 1px solid var(--ov-line); box-shadow: var(--ov-shadow); width: fit-content; max-width: 100%; }
+.light .tabs .btn { border: 0; box-shadow: none; border-radius: 9px; }
+.light .tabs .btn.alt { background: transparent; color: var(--ov-muted); }
+.light .tabs .btn:not(.alt) { background: var(--ov-accent); color: #fff; }
+.light .chip, .light button.chip { border-radius: 10px; border-color: var(--ov-line); background: #fff; color: var(--ov-text); }
+.light .chip.on, .light button.chip.on { background: var(--ov-accent); border-color: var(--ov-accent); color: #fff; }
+.light .wizstep { border-radius: 10px; }
+.light .wizstep.on { background: var(--ov-accent); border-color: var(--ov-accent); }
+.light input, .light select, .light textarea { border-radius: 12px; border: 1px solid #d6dae8; background: #fff; color: var(--ov-text); }
+.light input:focus, .light select:focus, .light textarea:focus { outline: none; border-color: var(--ov-accent); box-shadow: 0 0 0 4px rgba(39,71,216,.14); }
+.light input[type=checkbox], .light input[type=radio] { accent-color: var(--ov-accent); box-shadow: none; }
+.light .badge { border-radius: 999px; border-color: var(--ov-line); background: #f1f3fa; color: var(--ov-text); padding: 3px 9px; letter-spacing: .3px; }
+.light .badge.solid { background: var(--ov-accent); border-color: var(--ov-accent); color: #fff; }
+.light .badge.urgent { background: rgba(229,72,77,.12); border-color: transparent; color: #e5484d; }
+.light .err { border-radius: 12px; border-color: rgba(229,72,77,.35); background: #fff4f4; color: #c0353a; }
+.light .ok { border-radius: 12px; border-color: rgba(22,163,74,.35); background: #f0fbf4; color: #12805c; }
+.light th, .light td { border-bottom-color: var(--ov-line); }
+.light th { color: var(--ov-muted); letter-spacing: .3px; }
+.light .list a.req { padding: 14px 16px; }
+.light .list a.req:hover { border-color: var(--ov-accent); }
+.light .tiles { gap: 12px; }
+.light .tile { border: 1px solid var(--ov-line); border-radius: 18px; background: #fff; box-shadow: var(--ov-shadow); color: var(--ov-text); }
+.light .tile.dark { background: linear-gradient(150deg, #3159f2, var(--ov-accent2)); border-color: transparent; color: #fff; box-shadow: 0 14px 34px rgba(39,71,216,.3); }
+.light .tnum { font-weight: 850; letter-spacing: -.03em; font-size: 2.2rem; }
+.light .tcap { font-size: .78rem; letter-spacing: .3px; text-transform: none; color: inherit; opacity: .8; }
+.light .bighead { text-transform: none; letter-spacing: -.02em; font-size: 1.25rem; }
+.light .bigcard { border: 1px solid var(--ov-line); border-radius: 16px; box-shadow: var(--ov-shadow); }
+.light .bigcard:hover { background: #f7f8fc; border-color: var(--ov-accent); }
+.light .bigcard.quiet { border-style: dashed; box-shadow: none; }
+.light .totals .grand { border-top-color: var(--ov-text); }
+.light .agreement { border-radius: 12px; border-color: var(--ov-line); background: #f7f8fc; }
+.light .timeline div { border-left-color: var(--ov-accent); }
+.light .tdot { border-radius: 50%; }
+.light .tstep.done .tdot { background: var(--ov-accent); border-color: var(--ov-accent); }
+.light .tstep.done:not(:last-child)::before { background: var(--ov-accent); }
+.light .tstep.now .tdot { border-color: var(--ov-accent); color: var(--ov-accent); box-shadow: 0 0 0 4px rgba(39,71,216,.18); }
+.light .ph { border-radius: 12px; border-color: var(--ov-line); }
+.light .phx { border-radius: 8px; }
+.light .mapbox { border: 1px solid var(--ov-line); border-radius: 14px; }
+.light .maptoggle { border: 1px solid var(--ov-line); border-radius: 10px; }
+.light .maptoggle button.on { background: var(--ov-accent); }
+.light .sigpad { border-radius: 12px; border-color: #b8bfd6; }
+.light .getins { border: 1px solid #f2d675; border-radius: 16px; }
+.light table.fintable thead th { border-bottom: 1px solid var(--ov-line); }
+.light table.fintable .tot { border-left: 1px solid var(--ov-line); }
+.light table.fintable tr.darkrow th, .light table.fintable tr.darkrow td, .light table.fintable tr.darkrow th.fl { background: #eef1fb; color: var(--ov-accent2); }
+.light .linkbox input { border-radius: 10px; }
+@media (max-width: 700px) {
+  .light .tabs { width: 100%; }
+  .light .actionbar { background: #fff; border-top: 1px solid var(--ov-line); }
+  .light .ab { border: 1px solid var(--ov-line); border-radius: 10px; }
+  .light .abnext { background: var(--ov-accent); border-color: var(--ov-accent); border-radius: 12px; }
+  .light .abnext.quiet { background: #fff; color: var(--ov-accent); }
+}
+body:has(.shell.light) { background: #eef0f7; }
+.light .pbar { border: 0; border-radius: 999px; background: #e6e9f3; overflow: hidden; }
+.light .pbar > span { background: var(--ov-accent); border-radius: 999px; }
+.light .pdlink { border-color: var(--ov-accent) !important; border-width: 1px !important; }
