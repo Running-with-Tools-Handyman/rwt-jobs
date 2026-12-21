@@ -105,3 +105,44 @@ export function PinsMap({ pins, height = 260 }) {
   }, [pins, map]);
   return (<div className="mapbox" style={{ height }}><div ref={ref} className="mapfill" /><LayerToggle sat={sat} setSat={setSat} /></div>);
 }
+
+// The office overview's job map: a labelled pin for every open job (and crew on the way), zoomed to fit.
+// pins: [{ id, lat, lng, label, color, href, selected }]. Tapping a pin opens the job.
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export function JobsMap({ pins, height = 420, onPick }) {
+  const ref = useRef(null);
+  const [sat, setSat] = useState(false);
+  const map = useMap(ref, LAKE_WYLIE, 12, sat);
+  const fitted = useRef('');
+  useEffect(() => {
+    if (!map.current) return undefined;
+    const ms = pins.map((p) => {
+      const icon = L.divIcon({
+        className: 'ovpin' + (p.selected ? ' sel' : ''),
+        html: `<span class="ovpin-lbl"><i style="background:${esc(p.color)}"></i>${esc(p.label)}</span><span class="ovpin-stem" style="background:${esc(p.color)}"></span><span class="ovpin-dot" style="background:${esc(p.color)}"></span>`,
+        iconSize: null, iconAnchor: [0, 0],
+      });
+      const m = L.marker([p.lat, p.lng], { icon, title: p.title || p.label, zIndexOffset: p.selected ? 1000 : 0, keyboard: true }).addTo(map.current);
+      m.on('click', () => { if (onPick) onPick(p); else if (p.href) window.location.hash = p.href.replace(/^#/, ''); });
+      return m;
+    });
+    const key = pins.map((p) => p.id).join(',');
+    if (pins.length && fitted.current !== key) { // zoom to fit when the set of pins changes, not when one is picked
+      fitted.current = key;
+      if (pins.length > 1) { // leave room for the count chips on top and the labels to the right; less on a small phone map
+        const big = map.current.getSize().x > 500;
+        map.current.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])),
+          big ? { paddingTopLeft: [50, 110], paddingBottomRight: [110, 40], maxZoom: 15 } : { paddingTopLeft: [20, 40], paddingBottomRight: [70, 20], maxZoom: 15 });
+      }
+      else map.current.setView([pins[0].lat, pins[0].lng], 15);
+    }
+    return () => ms.forEach((m) => m.remove());
+  }, [pins, map]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // the card can change size (phone turned, sidebar folded)
+    if (!ref.current || !window.ResizeObserver) return undefined;
+    const ro = new ResizeObserver(() => map.current?.invalidateSize());
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, [map]);
+  return (<div className="mapbox ovmap" style={{ height }}><div ref={ref} className="mapfill" /><LayerToggle sat={sat} setSat={setSat} /></div>);
+}

@@ -691,3 +691,198 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
   .doclist li { grid-template-columns: 1fr; }
   .doclist .docbtns { grid-column: 1; grid-row: auto; margin-top: 6px; }
 }
+
+/* ---------- office overview (the Today screen): light command center ----------
+   White floating cards on a soft blue-grey page, dark blue accent, a live street map in the middle.
+   Only the Today screen uses it (Page overview); every other office screen keeps its own look. */
+.overview {
+  --ov-bg: #eef0f7; --ov-card: #fff; --ov-line: rgba(20,30,80,.09); --ov-text: #0d1020; --ov-muted: #6b7187;
+  --ov-accent: #2747d8; --ov-accent2: #1d3fa8; --ov-shadow: 0 14px 36px rgba(30,40,110,.10);
+  min-height: 100vh; background: var(--ov-bg); color: var(--ov-text);
+}
+.overview .wrap.owner { max-width: 1480px; padding-top: 14px; }
+.overview .navrow { background: transparent; border-bottom: 0; padding-top: 10px; }
+.overview .backbtn { border: 1px solid var(--ov-line); border-radius: 12px; background: #fff; box-shadow: var(--ov-shadow); }
+.overview .backbtn:hover { background: var(--ov-accent); color: #fff; }
+.overview .btn { border-radius: 12px; border: 1.5px solid var(--ov-accent); background: var(--ov-accent); color: #fff; box-shadow: 0 8px 20px rgba(39,71,216,.25); }
+.overview .btn.alt { background: #fff; color: var(--ov-accent); box-shadow: none; }
+.overview .card, .overview .list a.req { background: #fff; border: 1px solid var(--ov-line); border-radius: 16px; box-shadow: var(--ov-shadow); }
+.overview input { border-radius: 12px; border: 1px solid var(--ov-line); }
+.overview .badge { border-radius: 6px; }
+
+/* the sidebar turns light here too */
+.overview .side .sidein { color: var(--ov-text); background: radial-gradient(120% 40% at 30% 0%, rgba(39,71,216,.10), transparent 70%), #fff;
+  box-shadow: inset 0 0 0 1px var(--ov-line), var(--ov-shadow); }
+.overview .side .sidein::before { display: none; }
+.overview .sbname span, .overview .sbwho span, .overview .sbcardtext span, .overview .sbcount, .overview .sbmore { color: var(--ov-muted) !important; }
+.overview .sbsearch { background: var(--ov-bg); box-shadow: inset 0 0 0 1px var(--ov-line); color: var(--ov-muted); }
+.overview .sbsearch input { color: var(--ov-text); }
+.overview .sbsearch input::placeholder { color: var(--ov-muted); }
+.overview .sbsearch kbd { color: var(--ov-muted); background: #fff; }
+.overview .sbitem { color: var(--ov-text); background: transparent; box-shadow: none; }
+.overview .sbitem:hover { background: var(--ov-bg); }
+.overview .sbitem.on { background: var(--ov-accent); color: #fff; box-shadow: 0 8px 20px rgba(39,71,216,.35); border-radius: 15px; margin-right: var(--sb-pad); }
+.overview .sbitem.on::before, .overview .sbitem.on::after { display: none; }
+.overview .sbsechead { color: var(--ov-muted) !important; }
+.overview .sbstage { color: var(--ov-text); }
+.overview .sbstage:hover, .overview .sbstage.on { background: var(--ov-bg); box-shadow: none; }
+.overview .sbdot { border-color: rgba(13,16,32,.35); }
+.overview .sbcard { background: var(--ov-bg); box-shadow: none; }
+.overview .sbring { color: var(--ov-accent); }
+.overview .sbring::before { background: #fff; }
+.overview .sbuser { border-top-color: var(--ov-line); }
+.overview .sbavatar { background: var(--ov-accent); color: #fff !important; box-shadow: none; }
+.overview .sbavatar i { border-color: #fff; }
+.overview .sbfold { background: var(--ov-bg); box-shadow: none; }
+.overview .sbrule { background: var(--ov-line); }
+.overview .sbsearchbtn { color: var(--ov-text); }
+
+/* header */
+.ovhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 16px; }
+.ovhead h1 { margin: 2px 0 2px; font-size: 2rem; letter-spacing: -.03em; }
+.ovcrumb { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--ov-muted); }
+.ovlive { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding: 4px 9px; border-radius: 9px; font-weight: 800; color: #12805c; background: rgba(22,163,74,.12); }
+.ovlive i { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.2); animation: ovpulse 2s infinite; }
+@keyframes ovpulse { 50% { box-shadow: 0 0 0 6px rgba(22,163,74,0); } }
+.ovhello { margin: 0; color: var(--ov-muted); font-size: .95rem; }
+.ovhello b { color: var(--ov-text); }
+
+/* grid: money / map / to-do across the top, small charts down the left, crew on the right, tracker under the map */
+.ovgrid { display: grid; gap: 14px; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-areas: "money map do" "two map do" "week map crew" "track track track"; align-items: stretch; }
+.ovcard { background: var(--ov-card); border: 1px solid var(--ov-line); border-radius: 20px; box-shadow: var(--ov-shadow); padding: 16px; min-width: 0; }
+.ovcard h2, .ovcard h3 { margin: 0; font-size: .98rem; color: var(--ov-text); text-transform: none; letter-spacing: 0; }
+.ovft { font-size: .74rem; color: var(--ov-muted); }
+.ovhd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.ovempty { padding: 14px; border: 1px dashed var(--ov-line); border-radius: 14px; color: var(--ov-muted); font-size: .88rem; }
+
+/* money card (medium) */
+.ovmoney { color: #fff; border: 0; background: linear-gradient(150deg, #3159f2, var(--ov-accent2)); box-shadow: 0 16px 40px rgba(39,71,216,.32); position: relative; overflow: hidden; }
+.ovmoney::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(300px 140px at 95% 0, rgba(255,255,255,.25), transparent 60%); }
+.ovk { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .8rem; font-weight: 700; opacity: .95; }
+.ovchg { font-size: .68rem; background: rgba(255,255,255,.2); border-radius: 8px; padding: 2px 7px; white-space: nowrap; }
+.ovbig { font-size: 2.1rem; font-weight: 850; letter-spacing: -.03em; margin-top: 6px; line-height: 1.1; }
+.ovsub { font-size: .78rem; opacity: .85; }
+.ovspark { display: block; width: 100%; height: 44px; margin: 8px 0 6px; }
+.ovrow { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(255,255,255,.25); padding-top: 9px; font-size: .72rem; opacity: .92; }
+.ovrow b { display: block; font-size: .98rem; }
+
+/* small cards */
+.ovtwo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; }
+.ovmini { padding: 14px; }
+.ovlab { display: flex; align-items: center; gap: 5px; font-size: .74rem; font-weight: 700; color: var(--ov-muted); }
+.ovnum { font-size: 1.6rem; font-weight: 850; letter-spacing: -.02em; margin-top: 4px; }
+.ovnum small { font-size: .75rem; color: var(--ov-muted); }
+.ovbars { display: flex; align-items: flex-end; gap: 4px; height: 40px; margin: 6px 0 4px; }
+.ovbars i { flex: 1; background: var(--ov-accent); border-radius: 3px 3px 1px 1px; opacity: .85; }
+.ovring { display: block; margin: 4px auto 2px; }
+.ovweek .ovdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 120px; margin-top: 10px; }
+.ovdays div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; font-size: .7rem; color: var(--ov-muted); }
+.ovdays i { width: 100%; border-radius: 6px; background: var(--ov-accent); opacity: .85; }
+.ovdays .today i { background: #16a34a; }
+.ovdays .today { color: var(--ov-text); font-weight: 800; }
+.ovdn { font-weight: 800; color: var(--ov-text); min-height: 1em; }
+
+/* map card */
+.ovmapcard { grid-area: map; position: relative; padding: 0; overflow: hidden; min-height: 520px; display: flex; flex-direction: column; }
+.ovmapcard .mapbox.ovmap { flex: 1; margin: 0; border: 0; border-radius: 0; min-height: 360px; }
+.ovmapcard .leaflet-tile-pane { filter: saturate(.55) brightness(1.04) contrast(.95); }
+.ovmapcard .leaflet-top.leaflet-left { top: auto; bottom: 0; }
+.ovmapcard .maptoggle { top: auto; bottom: 12px; right: 12px; border: 1px solid var(--ov-line); border-radius: 10px; box-shadow: var(--ov-shadow); }
+.ovmapcard .maptoggle button.on { background: var(--ov-accent); }
+.ovmapcard .leaflet-bar { border: 1px solid var(--ov-line); border-radius: 10px; box-shadow: var(--ov-shadow); overflow: hidden; }
+.ovchips { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 600; display: flex; gap: 10px; flex-wrap: wrap; pointer-events: none; }
+.ovchip { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 8px 13px 8px 9px; border-radius: 14px; border: 1px solid var(--ov-line);
+  background: rgba(255,255,255,.95); box-shadow: var(--ov-shadow); font: inherit; color: var(--ov-text); text-align: left; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.ovchip:hover { transform: translateY(-1px); }
+.ovchip.on { box-shadow: 0 0 0 2px var(--ov-accent), var(--ov-shadow); }
+.ovchip small { display: block; font-size: .68rem; font-weight: 700; color: var(--ov-muted); }
+.ovchip b { font-size: 1.15rem; }
+.ovchip em { font-style: normal; font-size: .7rem; font-weight: 800; color: #16a34a; margin-left: 6px; }
+.ovic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: rgba(39,71,216,.12); color: var(--ov-accent); }
+.ovic.r { background: rgba(229,72,77,.12); color: #e5484d; }
+.ovic.g { background: rgba(22,163,74,.12); color: #16a34a; }
+.ovmapfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--ov-line); }
+.ovmaptitle { font-size: .74rem; color: var(--ov-muted); }
+.ovmaptitle b { display: block; font-size: .9rem; color: var(--ov-text); }
+.ovlegend { display: flex; gap: 12px; flex-wrap: wrap; font-size: .72rem; color: var(--ov-muted); }
+.ovlegend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+/* job pins: a label chip on a stem */
+.ovpin { width: 0 !important; height: 0 !important; background: none; border: 0; }
+.ovpin > span { position: absolute; left: 0; transform: translateX(-50%); }
+.ovpin-lbl { bottom: 22px; display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 10px; white-space: nowrap; font-size: 11.5px; font-weight: 700;
+  color: var(--ov-text); background: #fff; border: 1px solid var(--ov-line); box-shadow: 0 6px 16px rgba(20,30,80,.18); cursor: pointer; }
+.ovpin-lbl i { width: 7px; height: 7px; border-radius: 50%; }
+.ovpin-stem { bottom: 6px; width: 2px; height: 16px; }
+.ovpin-dot { bottom: -5px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 5px rgba(39,71,216,.18); }
+.ovpin.sel .ovpin-lbl { background: var(--ov-accent); color: #fff; border-color: transparent; }
+.ovpin.sel .ovpin-lbl i { background: #fff !important; }
+
+/* to-do panel */
+.ovdo { display: flex; flex-direction: column; min-height: 0; }
+.ovtabs { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: var(--ov-bg); }
+.ovtabs button { border: 0; background: none; font: inherit; font-size: .72rem; font-weight: 700; color: var(--ov-muted); padding: 5px 8px; border-radius: 7px; cursor: pointer; }
+.ovtabs button.on { background: #fff; color: var(--ov-text); box-shadow: 0 1px 3px rgba(20,30,80,.15); }
+.ovlist { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 460px; padding-right: 2px; }
+.ovjob { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: #f7f8fc; border: 1px solid var(--ov-line); text-decoration: none; color: var(--ov-text); transition: border-color .15s, transform .15s; }
+.ovjob:hover { border-color: var(--ov-accent); transform: translateY(-1px); }
+.ovst { flex: 0 0 4px; align-self: stretch; border-radius: 3px; }
+.ovtx { flex: 1; min-width: 0; }
+.ovtx b { display: block; font-size: .85rem; line-height: 1.3; }
+.ovtx > span { display: block; font-size: .74rem; color: var(--ov-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ovem { margin-left: 6px; padding: 1px 6px; border-radius: 5px; font-size: .62rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: #e5484d; background: rgba(229,72,77,.12); vertical-align: 1px; }
+.ovgo { flex: 0 0 auto; padding: 7px 10px; border-radius: 10px; background: var(--ov-accent); color: #fff !important; font-size: .74rem; font-weight: 800; white-space: nowrap; text-decoration: none; }
+
+/* crew */
+.ovperson { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.ovav { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: .72rem; font-weight: 800; color: #fff; background: #94a3b8; }
+.ovav.on { background: #16a34a; } .ovav.drv { background: var(--ov-accent); }
+.ovnm { flex: 1; min-width: 0; font-size: .85rem; }
+.ovnm b { display: block; }
+.ovnm span { display: block; font-size: .72rem; color: var(--ov-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ovtag { font-size: .68rem; font-weight: 800; padding: 3px 7px; border-radius: 7px; white-space: nowrap; color: var(--ov-muted); background: var(--ov-bg); }
+.ovtag.on { color: #12805c; background: rgba(22,163,74,.12); } .ovtag.drv { color: var(--ov-accent); background: rgba(39,71,216,.12); }
+.ovmore { font-size: .8rem; font-weight: 700; }
+
+/* tracker */
+.ovtrack { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: 16px; align-items: center; }
+.ovtrack select { width: auto; max-width: 220px; padding: 6px 10px; font-size: .8rem; border-radius: 10px; border: 1px solid var(--ov-line); background: #fff; }
+.ovsteps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); position: relative; }
+.ovsteps::before, .ovsteps::after { content: ''; position: absolute; left: 6.25%; top: 9px; height: 3px; border-radius: 2px; }
+.ovsteps::before { right: 6.25%; background: var(--ov-line); }
+.ovsteps::after { width: calc(var(--pct) * .875); background: var(--ov-accent); }
+.ovsteps li { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: .72rem; font-weight: 700; text-align: center; }
+.ovsteps li i { width: 21px; height: 21px; border-radius: 50%; background: #fff; border: 3px solid #dfe3ef; }
+.ovsteps li.done i { background: var(--ov-accent); border-color: var(--ov-accent); }
+.ovsteps li.now i { border-color: var(--ov-accent); box-shadow: 0 0 0 5px rgba(39,71,216,.2); }
+.ovsteps li span { font-size: .66rem; font-weight: 600; color: var(--ov-muted); }
+.ovnext { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: #f7f8fc; border: 1px solid var(--ov-line); }
+.ovnexti { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #3159f2, var(--ov-accent2)); }
+
+/* in between a computer and a phone: map full width on top */
+@media (max-width: 1100px) {
+  .ovgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "map map" "money do" "two do" "week crew" "track track"; }
+}
+/* phone: one column, in the order the screen is read */
+@media (max-width: 700px) {
+  .overview .owner-top { background: #fff; color: var(--ov-text); border-bottom: 1px solid var(--ov-line); }
+  .overview .owner-top a, .overview .owner-top small { color: var(--ov-text); }
+  .overview .tabbar { background: rgba(255,255,255,.96); border-top: 1px solid var(--ov-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .overview .tab { color: var(--ov-muted); }
+  .overview .tab.on { color: var(--ov-accent); }
+  .overview .tabmore { background: #fff; border-color: var(--ov-line); }
+  .overview .tabmore a, .overview .tabmore button { color: var(--ov-text); border-bottom-color: var(--ov-line); }
+  .ovhead h1 { font-size: 1.6rem; }
+  .ovhead .btns { width: 100%; }
+  .ovhead .btns .btn { flex: 1; text-align: center; }
+  .ovgrid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "money" "map" "do" "crew" "two" "week" "track"; gap: 12px; }
+  .ovmapcard { min-height: 0; }
+  .ovmapcard .mapbox.ovmap { min-height: 300px; height: 300px !important; flex: none; }
+  .ovchips { position: static; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; pointer-events: auto; }
+  .ovchip { flex-direction: column; align-items: flex-start; gap: 6px; padding: 9px; box-shadow: none; }
+  .ovlist { max-height: none; }
+  .ovtrack { grid-template-columns: minmax(0, 1fr); }
+  .ovsteps { grid-template-columns: repeat(4, 1fr); row-gap: 14px; }
+  .ovsteps::before, .ovsteps::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ovlive i { animation: none; } .ovchip, .ovjob { transition: none; } }

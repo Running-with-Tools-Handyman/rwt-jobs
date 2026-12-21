@@ -14,6 +14,7 @@ import { Sidebar } from './sidebar.jsx';
 import { CLIENT_ROLES, CLIENT_ROLE_LABEL, clientRole, agreementFor, COMMERCIAL_AGREEMENT } from './agreements.js';
 import { SubPacketNew, SubPacketPanel, SubTrainingsPanel } from './subs_onboard.jsx';
 import { AccessList } from './access.jsx';
+import { OverviewHead, MoneyCard, SpeedWin, WeekCard, MapCard, DoPanel, CrewCard, Tracker, useCrew } from './overview.jsx';
 
 // ---------------- shared bits ----------------
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
@@ -50,10 +51,10 @@ function TabBar({ onMore, moreOpen }) {
     </nav>
   );
 }
-export function Page({ children, glassy = false }) {
+export function Page({ children, glassy = false, overview = false }) {
   const [drawer, setDrawer] = useState(false);
   return (
-    <div className={'shell' + (glassy ? ' glassy' : '')}>
+    <div className={'shell' + (glassy ? ' glassy' : '') + (overview ? ' overview' : '')}>
       <Sidebar open={drawer} onClose={() => setDrawer(false)} />
       <div className="shellmain">
         <OwnerBar /><NavRow /><div className="wrap owner">{children}</div>
@@ -176,6 +177,11 @@ export function Dashboard() {
   const [search, setSearch] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [jump, setJump] = useState(0); // bumped when the sidebar asks for the job list, to scroll down to it
+  const [tab, setTab] = useState('now');   // which list the right-hand panel shows
+  const [picked, setPicked] = useState(null); // the job in the tracker
+  const crew = useCrew();
+  // a count chip on the map picks the list; on a phone the list is further down, so go to it
+  const pickTab = (k) => { setTab(k); if (window.matchMedia('(max-width: 1100px)').matches) document.getElementById('do')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // The sidebar's stage links and search box open the job list here: #/?f=pricing or #/?f=open&q=smith
   useEffect(() => {
     const read = () => {
@@ -191,11 +197,13 @@ export function Dashboard() {
   useEffect(() => {
     (async () => {
       try {
-        const data = await q(sb.from('requests').select(`id, number, status, urgency, work_types, description, created_at, updated_at, customers(name, phone), properties(address, town),
+        const data = await q(sb.from('requests').select(`id, number, status, urgency, work_types, description, created_at, updated_at, customers(name, phone),
+          properties(address, town, lat, lng, pin_lat, pin_lng),
           assignments(id, status, visit_status, visit_date, visit_window, subcontractors(name)),
           request_questions(answer, assignment_id),
-          jobs(id, status, scheduled_start, sub_amount, payout_status, subcontractors(name)),
-          invoices(status, invoice_totals(total, paid))`).order('created_at', { ascending: false }).limit(500));
+          estimates(status, sent_at, signed_at),
+          jobs(id, status, scheduled_start, completed_at, sub_amount, payout_status, subcontractors(name)),
+          invoices(status, sent_at, created_at, invoice_totals(total, paid), payments(amount, paid_at))`).order('created_at', { ascending: false }).limit(500));
         setRows(data);
         // keep the app address current so links in owner emails work
         const s = await q(sb.from('settings').select('app_url').eq('id', 1).single());
@@ -206,44 +214,27 @@ export function Dashboard() {
   useEffect(() => { if (jump && rows) document.getElementById('alljobs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [jump, !!rows]);
   const counts = useMemo(() => Object.fromEntries(FILTERS.map(([k, , st]) => [k, (rows || []).filter((r) => st.includes(r.status)).length])), [rows]);
   const board = useMemo(() => buildBoard(rows || []), [rows]);
+  const pickedId = picked || board.doNow[0]?.r.id || (rows || []).find((r) => FILTERS[0][2].includes(r.status))?.id || null;
   const shown = (rows || []).filter((r) => FILTERS.find((f) => f[0] === filter)[2].includes(r.status))
     .filter((r) => !search || JSON.stringify([r.number, r.customers?.name, r.customers?.phone, r.properties?.address, r.description]).toLowerCase().includes(search.toLowerCase()));
   const where = (r) => `${r.properties?.address || ''}${r.properties?.town ? ', ' + r.properties.town : ''}`;
   return (
-    <Page glassy>
-      <div className="spread"><h1 style={{ margin: 0 }}>Today</h1><div className="btns" style={{ margin: 0 }}><a className="btn alt" href="#/new-project">+ Add project</a><a className="btn" href="#/new">+ New request</a></div></div>
+    <Page overview>
+      <OverviewHead board={board} onCount={crew.crew.filter((c) => c.state === 'on').length}>
+        <div className="btns" style={{ margin: 0 }}><a className="btn alt" href="#/new-project">+ Add project</a><a className="btn" href="#/new">+ New request</a></div>
+      </OverviewHead>
       {err && <div className="err">{err}</div>}
       {!rows ? <p>Loading…</p> : (<>
-        <div className="tiles">
-          <a className="tile dark" href="#/" onClick={(e) => { e.preventDefault(); document.getElementById('do')?.scrollIntoView({ behavior: 'smooth' }); }}><span className="tnum"><CountUp value={board.doNow.length} /></span><span className="tcap">Do now</span></a>
-          <a className="tile" href="#/" onClick={(e) => { e.preventDefault(); document.getElementById('waiting')?.scrollIntoView({ behavior: 'smooth' }); }}><span className="tnum"><CountUp value={board.waiting.length} /></span><span className="tcap">Waiting on others</span></a>
-          <a className="tile" href="#/" onClick={(e) => { e.preventDefault(); document.getElementById('coming')?.scrollIntoView({ behavior: 'smooth' }); }}><span className="tnum"><CountUp value={board.coming.length} /></span><span className="tcap">Next 7 days</span></a>
-          <a className="tile" href="#/" onClick={(e) => { e.preventDefault(); document.getElementById('waiting')?.scrollIntoView({ behavior: 'smooth' }); }}><span className="tnum"><CountUp value={Math.round(board.owed)} format={(n) => fmt$(n).replace('.00', '')} /></span><span className="tcap">Money owed</span></a>
+        <div className="ovgrid">
+          <MoneyCard rows={rows} />
+          <MapCard rows={rows} board={board} crew={crew.crew} tab={tab} setTab={pickTab} picked={pickedId} setPicked={setPicked} />
+          <DoPanel board={board} tab={tab} setTab={setTab} />
+          <CrewCard crew={crew.crew} ready={crew.ready} rows={rows} />
+          <SpeedWin rows={rows} />
+          <WeekCard rows={rows} />
+          <Tracker rows={rows} board={board} picked={pickedId} setPicked={setPicked} />
         </div>
         <ReviewQueue />
-        <h2 id="do" className="bighead">Do now</h2>
-        {!board.doNow.length && <div className="bigcard quiet">You're all caught up.</div>}
-        {board.doNow.map(({ r, what, btn }) => (
-          <a key={r.id + what} className="bigcard" href={jobHref(r)}>
-            <div className="bigmain">
-              <div className="bigwhat">{what}{/emergency/i.test(r.urgency || '') && <span className="badge urgent" style={{ marginLeft: 8 }}>Emergency</span>}</div>
-              <div className="bigwho">#{r.number} · {r.customers?.name}</div>
-              <div className="small muted">{where(r)}{(r.work_types || []).length ? ' · ' + r.work_types.join(', ') : ''}</div>
-            </div>
-            <span className="btn bigbtn">{btn} →</span>
-          </a>))}
-        <h2 id="coming" className="bighead">Next 7 days</h2>
-        {!board.coming.length && <div className="bigcard quiet">Nothing scheduled this week.</div>}
-        {board.coming.map((c, k) => (
-          <a key={k} className="bigcard thin" href={jobHref(c.r)}>
-            <div className="bigmain"><div className="bigwho">{c.when}</div><div>{c.label} · #{c.r.number} {c.r.customers?.name} · {where(c.r)}</div></div>
-          </a>))}
-        <h2 id="waiting" className="bighead">Waiting on others</h2>
-        {!board.waiting.length && <div className="bigcard quiet">Nothing waiting.</div>}
-        {board.waiting.map(({ r, what }) => (
-          <a key={r.id} className="bigcard thin" href={jobHref(r)}>
-            <div className="bigmain"><div><strong>{what}</strong></div><div className="small muted">#{r.number} · {r.customers?.name} · {where(r)}</div></div>
-          </a>))}
         <div className="btns" style={{ marginTop: 28 }}><button className="btn alt" onClick={() => setShowAll(!showAll)}>{showAll ? 'Hide all jobs' : `All jobs (${rows.length})`}</button></div>
         {showAll && (<div id="alljobs" style={{ marginTop: 14, scrollMarginTop: 16 }}>
           <div className="tabs">{FILTERS.map(([k, label]) => <button key={k} className={'btn sm' + (filter === k ? '' : ' alt')} onClick={() => setFilter(k)}>{label} ({counts[k] || 0})</button>)}</div>
