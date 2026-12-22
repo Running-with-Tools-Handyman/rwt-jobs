@@ -54,7 +54,7 @@ function TabBar({ onMore, moreOpen }) {
 export function Page({ children, glassy = false, overview = false }) {
   const [drawer, setDrawer] = useState(false);
   return (
-    <div className={'shell' + (glassy ? ' glassy' : '') + (overview ? ' overview' : '')}>
+    <div className={'shell' + (glassy ? ' glassy' : ' light') + (overview ? ' overview' : '')}>
       <Sidebar open={drawer} onClose={() => setDrawer(false)} />
       <div className="shellmain">
         <OwnerBar /><NavRow /><div className="wrap owner">{children}</div>
