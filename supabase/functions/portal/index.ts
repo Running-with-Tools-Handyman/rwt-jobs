@@ -405,7 +405,7 @@ async function estimateView(token: string, req: Request, preview = false) {
   const { data: sig } = await db.from("signatures").select("signer_name, signed_at, signature_png").eq("estimate_id", e.id).order("signed_at", { ascending: false }).limit(1).maybeSingle();
   const { data: props } = await db.from("time_proposals").select("proposed_date, window_label, chosen").eq("estimate_id", e.id).order("proposed_date");
   const { data: dep } = await db.from("invoices").select("token, status").eq("estimate_id", e.id).eq("kind", "deposit").neq("status", "void").maybeSingle();
-  const { data: job } = await db.from("jobs").select("scheduled_start, scheduled_end, status").eq("estimate_id", e.id).neq("status", "cancelled").maybeSingle();
+  const { data: job } = await db.from("jobs").select("scheduled_start, scheduled_end, status").eq("estimate_id", e.id).neq("status", "cancelled").order("scheduled_start").limit(1).maybeSingle();
   const s = await settings();
   const expired = e.valid_until && e.status !== "signed" && new Date(e.valid_until + "T23:59:59") < new Date();
   void req;
@@ -548,30 +548,59 @@ async function invoiceCheckout(token: string) {
 }
 
 async function getJob(token: string) {
-  const { data } = await db.from("jobs").select("*, subcontractors(name), requests(id, number, description, work_types, parts, customers(name, phone), properties(*))").eq("token", token).single();
+  const { data } = await db.from("jobs").select("*, subcontractors(name), employees(first_name, preferred_name, last_name), requests(id, number, description, work_types, parts, scope, customers(name, phone), properties(*))").eq("token", token).single();
   return data;
+}
+
+// Who a work order is for. Nobody picked means the owner is doing it.
+// deno-lint-ignore no-explicit-any
+function jobPerson(j: any): { name: string; kind: "sub" | "employee" | "owner" } {
+  if (j.sub_id) return { name: j.subcontractors?.name ?? "The sub", kind: "sub" };
+  if (j.employee_id) return { name: `${j.employees?.preferred_name || j.employees?.first_name || "An employee"} ${j.employees?.last_name ?? ""}`.trim(), kind: "employee" };
+  return { name: "", kind: "owner" };
+}
+
+// The tick-off list. Work orders sent before it existed show the job's task list, or the labor lines of the
+// estimate. Hours, materials and prices never go out with it.
+// deno-lint-ignore no-explicit-any
+function jobTasks(j: any, items: any[]) {
+  const from = Array.isArray(j.tasks) ? j.tasks : Array.isArray(j.requests?.scope) && j.requests.scope.length ? j.requests.scope
+    : items.filter((i) => i.kind === "labor").map((i, k) => ({ id: `e${k}`, title: i.description, qty: i.qty, unit: i.unit }));
+  // deno-lint-ignore no-explicit-any
+  return from.filter((t: any) => t?.title).map((t: any, k: number) => ({ id: String(t.id ?? k), title: t.title, detail: t.detail || "", qty: t.qty ?? null, unit: t.unit || "", done_at: t.done_at ?? null }));
+}
+// deno-lint-ignore no-explicit-any
+function jobBring(j: any) {
+  const from = Array.isArray(j.bring) ? j.bring : Array.isArray(j.requests?.parts) ? j.requests.parts : [];
+  // deno-lint-ignore no-explicit-any
+  return from.filter((x: any) => x?.item).map((x: any, k: number) => ({ id: String(x.id ?? k), item: x.item, model: x.model || "", qty: x.qty || 1, loaded: !!x.loaded }));
+}
+async function estimateLines(id: string | null) {
+  if (!id) return [];
+  const { data } = await db.from("estimate_items").select("kind, description, qty, unit").eq("estimate_id", id).order("sort");
+  return data ?? [];
 }
 
 async function jobView(token: string) {
   const j = await getJob(token);
   if (!j || j.status === "cancelled") return fail("This work order is no longer active.", 404);
-  let scope: unknown[] = [];
+  const scope = await estimateLines(j.estimate_id);
   let scopeText = null;
   if (j.estimate_id) {
-    const { data } = await db.from("estimate_items").select("kind, description, qty, unit").eq("estimate_id", j.estimate_id).order("sort");
-    scope = data ?? [];
     const { data: e } = await db.from("estimates").select("scope_text, number").eq("id", j.estimate_id).single();
     scopeText = e?.scope_text ?? null;
   }
   const s = await settings();
   const r = j.requests;
   const photos = await jobPhotos(j.id);
+  const { data: way } = await db.from("on_my_way").select("sent_at, eta_at").eq("job_id", j.id).order("sent_at", { ascending: false }).limit(1).maybeSingle();
   const location = await propertySpot(r.properties);
   const { tenant_token: _t, lat: _a, lng: _b, place_id: _c, pin_lat: _d, pin_lng: _e, records: _f, owner_occupied: _g, ...p } = r.properties ?? {};
   return json({
     location,
     business: { name: s.business_name, phone: s.business_phone },
     parts: r.parts ?? [], photos,
+    tasks: jobTasks(j, scope), bring: jobBring(j), assigned: jobPerson(j), on_way: way ?? null, media: await requestMedia(r.id), request_id: r.id,
     payout: j.sub_id ? { status: j.payout_status, amount: j.sub_amount ?? (await subAmountFor(j)), paid_at: j.payout_paid_at, method: j.payout_method } : null,
     job: { status: j.status, scheduled_start: j.scheduled_start, scheduled_end: j.scheduled_end, instructions: j.instructions, completion_notes: j.completion_notes },
     sub: j.subcontractors, request_number: r.number, work_types: r.work_types, description: r.description,
@@ -592,6 +621,7 @@ async function jobUpdate(token: string, b: Record<string, unknown>) {
   if (status === "completed") {
     const { count } = await db.from("documents").select("id", { count: "exact", head: true }).eq("job_id", j.id).eq("phase", "after");
     if (!count) return fail("Add at least one After photo of the finished work first.", 409);
+    if (Array.isArray(j.tasks) && jobTasks(j, []).some((t) => !t.done_at)) return fail("Tick off every task first. If one can't be done, tell the office from this page.", 409);
     patch.completed_at = new Date().toISOString();
     if (j.sub_id) {
       patch.payout_status = "submitted";
@@ -600,14 +630,78 @@ async function jobUpdate(token: string, b: Record<string, unknown>) {
     }
   }
   await db.from("jobs").update(patch).eq("id", j.id);
+  // A job with another visit still to come stays under way.
+  const { count: more } = await db.from("jobs").select("id", { count: "exact", head: true }).eq("request_id", j.request_id).neq("id", j.id).in("status", ["scheduled", "in_progress"]);
+  const who = jobPerson(j);
   // never move the request backwards (for example an invoiced or paid job)
-  await db.from("requests").update({ status: status === "completed" ? "completed" : "in_progress" }).eq("id", j.request_id)
+  if (status === "in_progress" || !more) await db.from("requests").update({ status: status === "completed" ? "completed" : "in_progress" }).eq("id", j.request_id)
     .not("status", "in", status === "completed" ? "(completed,invoiced,paid,closed,cancelled)" : "(in_progress,completed,invoiced,paid,closed,cancelled)");
-  await log(j.request_id, "sub", status === "completed" ? "Job marked complete" : "Job started", `${j.subcontractors?.name ?? ""} ${str(b.notes, 300)}`);
+  await log(j.request_id, who.kind, status === "completed" ? (more ? "Visit finished" : "Job marked complete") : "Job started", `${who.name} ${str(b.notes, 300)}`.trim());
   if (status === "completed") {
     const s = await settings();
-    await emailOwner(`Job complete: request #${j.requests.number}`, `${j.subcontractors?.name ?? "The sub"} marked request #${j.requests.number} complete.\n${str(b.notes)}\n\nSend the final invoice: ${appLink(s, `/request/${j.request_id}`)}`);
+    const name = who.name || "You";
+    if (more) await emailOwner(`Visit finished: request #${j.requests.number}`, `${name} finished this visit on request #${j.requests.number}. ${more === 1 ? "One more visit is" : `${more} more visits are`} on the schedule.\n${str(b.notes)}\n\nOpen: ${appLink(s, `/request/${j.request_id}`)}`);
+    else await emailOwner(`Job complete: request #${j.requests.number}`, `${name} marked request #${j.requests.number} complete.\n${str(b.notes)}\n\nSend the final invoice: ${appLink(s, `/request/${j.request_id}`)}`);
   }
+  return json({ ok: true });
+}
+
+// Tick a task done or an item loaded (and back). The first tick on an older work order saves its list.
+async function jobTick(token: string, b: Record<string, unknown>) {
+  const j = await getJob(token);
+  if (!j || j.status === "cancelled") return fail("This work order is no longer active.", 404);
+  if (j.status === "completed") return fail("This job is already marked complete.", 409);
+  const id = str(b.id, 60), done = b.done === true;
+  if (b.list === "bring") {
+    const bring = jobBring(j);
+    const x = bring.find((y: { id: string }) => y.id === id);
+    if (!x) return fail("The office changed this list. Reload the page to see it.", 409);
+    x.loaded = done;
+    const { error } = await db.from("jobs").update({ bring }).eq("id", j.id);
+    return error ? fail("Couldn't save that. Please try again.", 500) : json({ ok: true, bring });
+  }
+  const tasks = jobTasks(j, Array.isArray(j.tasks) ? [] : await estimateLines(j.estimate_id));
+  const t = tasks.find((y: { id: string }) => y.id === id);
+  if (!t) return fail("The office changed this list. Reload the page to see it.", 409);
+  t.done_at = done ? new Date().toISOString() : null;
+  const { error } = await db.from("jobs").update({ tasks }).eq("id", j.id);
+  return error ? fail("Couldn't save that. Please try again.", 500) : json({ ok: true, tasks });
+}
+
+// "On my way" from the work order link. Emails the customer the arrival time, and the office who is coming.
+// (An employee signed in on their phone goes through the on_my_way database function instead.)
+async function jobOnWay(token: string, b: Record<string, unknown>) {
+  const j = await getJob(token);
+  if (!j || j.status !== "scheduled") return fail("This job already started or is no longer active.", 409);
+  const eta = Math.round(Number(b.eta_minutes));
+  if (!(eta >= 1 && eta <= 240)) return fail("Pick how many minutes until you get there.");
+  const { data: last } = await db.from("on_my_way").select("sent_at, eta_at").eq("job_id", j.id).order("sent_at", { ascending: false }).limit(1).maybeSingle();
+  if (last && Date.now() - Date.parse(last.sent_at) < 180000) return fail("You just sent this. Wait a few minutes before sending a new time.", 429);
+  const { data: o, error } = await db.from("on_my_way").insert({
+    employee_id: j.employee_id, request_id: j.request_id, job_id: j.id, eta_minutes: eta, eta_at: new Date(Date.now() + eta * 60000).toISOString(),
+  }).select("id, sent_at, eta_at").single();
+  if (error) return fail("Couldn't send that. Please try again or call the office.", 500);
+  const who = jobPerson(j);
+  const at = new Date(o.eta_at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+  await log(j.request_id, who.kind, "On my way", `${who.name ? who.name + " · " : ""}arriving about ${at}`);
+  await db.rpc("notify_customer", { rid: j.request_id, kind: "omw_customer", ref: o.id });
+  if (who.kind !== "owner") await db.rpc("notify_customer", { rid: j.request_id, kind: "omw_owner", ref: o.id });
+  return json({ ok: true, on_way: { sent_at: o.sent_at, eta_at: o.eta_at } });
+}
+
+// "Found something extra, or can't finish something?" goes to the office before any extra work is done.
+async function jobExtra(token: string, b: Record<string, unknown>) {
+  const j = await getJob(token);
+  if (!j || j.status === "cancelled") return fail("This work order is no longer active.", 404);
+  const text = str(b.text, 1000);
+  if (!text) return fail("Write what you found first.");
+  const { count } = await db.from("activity").select("id", { count: "exact", head: true }).eq("request_id", j.request_id).eq("event", "Message from the job")
+    .gte("created_at", new Date(Date.now() - 864e5).toISOString());
+  if ((count ?? 0) >= 20) return fail("That's a lot of messages for one day. Please call the office.", 429);
+  const who = jobPerson(j);
+  await log(j.request_id, who.kind, "Message from the job", `${who.name ? who.name + ": " : ""}${text}`);
+  const s = await settings();
+  await emailOwner(`From the job: request #${j.requests.number}`, `${who.name || "You"} wrote from ${j.requests.properties?.address ?? "the job"}:\n\n${text}\n\nThey were told to wait for your OK before doing anything extra.\n\nOpen: ${appLink(s, `/request/${j.request_id}`)}`);
   return json({ ok: true });
 }
 
@@ -949,6 +1043,9 @@ Deno.serve(async (req) => {
       case "invoice_checkout": return await invoiceCheckout(token);
       case "job_view": return await jobView(token);
       case "job_update": return await jobUpdate(token, b);
+      case "job_tick": return await jobTick(token, b);
+      case "job_on_way": return await jobOnWay(token, b);
+      case "job_extra": return await jobExtra(token, b);
       case "tenant_view": return await tenantView(token);
       case "tenant_submit": return await tenantSubmit(token, b);
       case "sub_visit": return await subVisit(token, b);

@@ -394,7 +394,7 @@ def test_work_order_waits_for_a_yes_which_can_be_given_by_hand(open_app):
     expect(job.heading('The estimate comes first')).to_be_visible()
     job.page.once('dialog', lambda d: d.accept())
     job.button('Dana already said yes, go ahead').click()
-    expect(job.button('Schedule job')).to_be_visible()
+    expect(job.heading('Bring')).to_be_visible()
     assert job.row['status'] == 'approved'
 
 
@@ -402,7 +402,7 @@ def test_signed_job_opens_on_the_work_order(open_app):
     signed = estimate('signed', estimate_items=[line('Install pole', 500)], time_proposals=[{'id': 't1', 'proposed_date': '2027-01-05', 'window_label': 'Morning', 'note': ''}])
     job = Job(open_app, status='approved', scope=TASKS, estimates=[signed])
     job.on('Work order')
-    expect(job.button('Tue, Jan 5, 2027 · Morning')).to_be_visible()
+    expect(job.page.get_by_role('radio', name='Tue, Jan 5')).to_be_checked()
     job.step('Estimate').click()
     expect(job.heading('Dana signed')).to_be_visible()
     expect(job.button('Change the price')).to_have_count(0)

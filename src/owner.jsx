@@ -4,7 +4,6 @@ import {
   sb, link, appBase, fmt$, fmtDate, fmtDateTime, telHref, smsHref, mailHref, round2, totalsFor, STATUS_LABEL, CUSTOMER_STAGE, fmtVisit, FILTERS, jobHref,
 } from './lib.js';
 import { AddressBlock, AddressInput, NameFields, joinAddress, splitAddress } from './address.jsx';
-import { suggestParts, partsSearchUrl } from './parts.js';
 import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { MediaGrid } from './public.jsx';
 import { SpotMap, navUrl } from './map.jsx';
@@ -607,51 +606,6 @@ export function TrackerBox({ req, c, settings }) {
   </>);
 }
 
-// ----- Right part, first trip -----
-export function PartsSection({ req, property, reload }) {
-  const [list, setList] = useState(Array.isArray(req.parts) ? req.parts : []);
-  const [item, setItem] = useState('');
-  const [saved, setSaved] = useState('');
-  useEffect(() => setList(Array.isArray(req.parts) ? req.parts : []), [req.parts]);
-  const sugg = suggestParts(property, req);
-  const save = async (next) => {
-    setList(next);
-    const { error } = await sb.from('requests').update({ parts: next }).eq('id', req.id);
-    setSaved(error ? error.message : 'Saved — shows on the work order.');
-  };
-  const add = (p) => save([...list, { item: p.item, model: p.model || '', qty: p.qty || 1, have: false }]);
-  const has = (label) => list.some((x) => x.item === label);
-  return (
-    <div className="card">
-      <h2>Parts to bring</h2>
-      {sugg.length > 0 ? (<>
-        <p className="small muted">Matched from this {words(req).place}'s profile and the job description:</p>
-        {sugg.map((g, k) => (
-          <div key={k} className="spread" style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
-            <span><strong>{g.label}</strong> <span className="small">{g.detail}</span></span>
-            <span className="btns" style={{ marginTop: 0 }}>
-              {g.search && <a className="btn sm alt" href={g.search} target="_blank" rel="noreferrer">Find parts</a>}
-              <button className="btn sm alt" disabled={has(g.label)} onClick={() => add({ item: g.label, model: [g.brand, g.model || g.detail].filter(Boolean).join(' ') })}>{has(g.label) ? 'Added' : '+ List'}</button>
-            </span>
-          </div>))}
-      </>) : <p className="small muted">No appliance, filter or paint details on file match this job yet. Add model numbers in the {words(req).place} profile (or ask the {words(req).who} to add them in their portal) and matches show up here.</p>}
-      <h3 style={{ marginTop: 14 }}>Parts list</h3>
-      {list.length ? (<table className="items"><tbody>{list.map((x, k) => (
-        <tr key={k}>
-          <td><input type="checkbox" checked={!!x.have} onChange={(e) => save(list.map((y, j) => (j === k ? { ...y, have: e.target.checked } : y)))} title="Have it / picked up" /></td>
-          <td style={{ textDecoration: x.have ? 'line-through' : 'none' }}>{x.item}{x.model ? <div className="small muted">{x.model}</div> : null}</td>
-          <td style={{ width: 70 }}><input type="number" min="1" value={x.qty} onChange={(e) => setList(list.map((y, j) => (j === k ? { ...y, qty: e.target.value } : y)))} onBlur={() => save(list)} /></td>
-          <td className="num">{x.model && <a className="small" href={partsSearchUrl('', x.model, x.item)} target="_blank" rel="noreferrer">find</a>} <button className="link small" onClick={() => save(list.filter((_, j) => j !== k))}>remove</button></td>
-        </tr>))}</tbody></table>) : <p className="small muted">Nothing on the list yet.</p>}
-      <div className="row" style={{ marginTop: 8 }}>
-        <input placeholder="Add a part (e.g. Moen 1225 cartridge)" value={item} onChange={(e) => setItem(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && item.trim()) { add({ item: item.trim() }); setItem(''); } }} />
-        <button className="btn sm" style={{ flex: '0 0 auto' }} disabled={!item.trim()} onClick={() => { add({ item: item.trim() }); setItem(''); }}>Add</button>
-      </div>
-      {saved && <div className="small muted" style={{ marginTop: 6 }}>{saved}</div>}
-    </div>
-  );
-}
-
 const PROFILE_FIELDS = [['home_type', 'Home type'], ['stories', 'Stories'], ['year_built', 'Year built'], ['features', 'Basement / crawl / attic / garage'],
   ['water_heater', 'Water heater (type / age)'], ['hvac', 'HVAC (age)'], ['filter_size', 'HVAC filter size'], ['roof_age', 'Roof age'],
   ['water_sewer', 'Water / sewer'], ['shutoffs', 'Shutoffs & panel location'], ['landlord_contact', 'Landlord contact'], ['access_notes', 'Access notes']];
@@ -765,81 +719,6 @@ export function VisitBox({ a, req, settings, reload }) {
           <button className="btn sm alt" onClick={() => set({ visit_status: 'requested', visit_date: null, visit_window: null }, 'Estimate visit reopened')}>Change time</button>
         </div>
       </>)}
-    </div>
-  );
-}
-
-// ----- schedule & work order -----
-const WINDOW_START = { Morning: '08:00', Afternoon: '12:00', Evening: '17:00', 'Any time': '09:00' };
-
-export function JobsSection({ req, subs, settings, reload }) {
-  const W = words(req);
-  const signed = req.estimates.find((e) => e.status === 'signed');
-  const proposals = signed?.time_proposals || [];
-  const defaultSub = req.assignments.find((a) => a.id === signed?.assignment_id)?.sub_id || '';
-  const [f, setF] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const pick = (p) => setF({ date: p?.proposed_date || '', time: WINDOW_START[p?.window_label] || '09:00', hours: 4, sub_id: defaultSub, instructions: '', proposal_id: p?.id || null });
-  const create = async () => {
-    if (!f.date) return;
-    setBusy(true);
-    const start = new Date(`${f.date}T${f.time}:00`);
-    const end = new Date(start.getTime() + Number(f.hours || 0) * 3600000);
-    await q(sb.from('jobs').insert({ request_id: req.id, estimate_id: signed?.id || null, sub_id: f.sub_id || null, scheduled_start: start.toISOString(), scheduled_end: end.toISOString(), instructions: f.instructions || null }));
-    if (f.proposal_id) await sb.from('time_proposals').update({ chosen: true }).eq('id', f.proposal_id);
-    await sb.from('requests').update({ status: 'scheduled' }).eq('id', req.id);
-    await logActivity(req.id, 'Job scheduled', fmtDateTime(start.toISOString()));
-    setF(null); setBusy(false); reload();
-  };
-  const c = req.customers;
-  const active = req.jobs.filter((j) => j.status !== 'cancelled');
-  if (!signed && !active.length && req.status !== 'approved') return null; // agreed projects have no estimate but still need a date
-  return (
-    <div className="card" id="step-job">
-      <h2>Schedule &amp; work order</h2>
-      {proposals.length > 0 && !active.length && (<>
-        <p>{W.Who} suggested:</p>
-        <div className="btns">{proposals.map((p) => <button key={p.id} className="btn sm alt" onClick={() => pick(p)}>{fmtDate(p.proposed_date)} · {p.window_label}</button>)}
-          <button className="btn sm alt" onClick={() => pick(null)}>Other time</button></div>
-        {proposals[0]?.note && <p className="small muted">{W.Who} note: {proposals[0].note}</p>}
-      </>)}
-      {!proposals.length && !active.length && <div className="btns"><button className="btn sm" onClick={() => pick(null)}>Schedule job</button></div>}
-      {f && (
-        <div className="card soft" style={{ marginTop: 10 }}>
-          <div className="row">
-            <div><label>Date</label><input type="date" value={f.date} onChange={(e) => setF((x) => ({ ...x, date: e.target.value }))} /></div>
-            <div><label>Start time</label><input type="time" value={f.time} onChange={(e) => setF((x) => ({ ...x, time: e.target.value }))} /></div>
-            <div><label>Hours</label><input type="number" step="0.5" value={f.hours} onChange={(e) => setF((x) => ({ ...x, hours: e.target.value }))} /></div>
-            <div><label>Who's doing it</label><select value={f.sub_id} onChange={(e) => setF((x) => ({ ...x, sub_id: e.target.value }))}><option value="">Me</option>{subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-          </div>
-          <label>Instructions for the work order</label>
-          <textarea value={f.instructions} onChange={(e) => setF((x) => ({ ...x, instructions: e.target.value }))} />
-          <div className="btns"><button className="btn sm" disabled={busy || !f.date} onClick={create}>Confirm &amp; create work order</button><button className="btn sm alt" onClick={() => setF(null)}>Cancel</button></div>
-        </div>)}
-      {req.jobs.map((j) => {
-        const wo = link(`/w/${j.token}`);
-        const when = fmtDateTime(j.scheduled_start);
-        const custText = `Hi ${first(c.name)}, you're confirmed with ${settings.business_name} for ${when}. We'll text when we're on the way. Questions? ${settings.business_phone}`;
-        const subText = `You're booked: Job #${req.number} on ${when} at ${req.properties?.address}${req.properties?.town ? ', ' + req.properties.town : ''}. Work order: ${wo}`;
-        return (
-          <div key={j.id} style={{ borderTop: '1px solid #ddd', paddingTop: 10, marginTop: 10 }}>
-            <div className="spread"><strong>{when}{j.subcontractors ? ` · ${j.subcontractors.name}` : ' · You'}</strong><span className="badge">{j.status.replace('_', ' ')}</span></div>
-            {j.status !== 'cancelled' && (<>
-              <p className="small" style={{ margin: '8px 0 0' }}><strong>Confirm with the {W.who}:</strong></p>
-              <div className="btns">{c.phone && <a className="btn sm" href={smsHref(c.phone, custText)}>Text {W.who}</a>}{c.email && <a className="btn sm alt" href={mailHref(c.email, `You're scheduled: ${when}`, custText)}>Email {W.who}</a>}</div>
-              <p className="small" style={{ margin: '8px 0 0' }}><strong>Work order for {j.subcontractors?.name || 'you'}:</strong>{j.sub_id && (j.subcontractors?.email
-                ? <span className="muted"> emailed automatically to {j.subcontractors.email} when scheduled or rescheduled. Text it too if you like:</span>
-                : <span className="muted"> add an email for this sub on the Subs page and work orders will email automatically.</span>)}</p>
-              <SendBox url={wo} phone={j.subcontractors?.phone} email={j.subcontractors?.email} smsText={subText} subject={`Work order: Job #${req.number}, ${when}`} />
-            </>)}
-            {j.completion_notes && <div className="small" style={{ whiteSpace: 'pre-wrap' }}>Completion notes: {j.completion_notes}</div>}
-            <JobPhotosPayout j={j} req={req} reload={reload} show="photos" />
-            <div className="btns">
-              {['scheduled', 'in_progress'].includes(j.status) && <button className="btn sm alt" title="Subs normally finish from their work order with photos" onClick={async () => { await sb.from('jobs').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', j.id); await sb.from('requests').update({ status: 'completed' }).eq('id', req.id); await logActivity(req.id, 'Job marked complete'); reload(); }}>Mark complete</button>}
-              {j.status === 'scheduled' && <button className="btn sm danger" onClick={async () => { if (window.confirm('Cancel this scheduled job?')) { await sb.from('jobs').update({ status: 'cancelled' }).eq('id', j.id); await sb.from('requests').update({ status: 'approved' }).eq('id', req.id); await logActivity(req.id, 'Job cancelled', when); reload(); } }}>Cancel / reschedule</button>}
-            </div>
-          </div>);
-      })}
     </div>
   );
 }

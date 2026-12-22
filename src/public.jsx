@@ -1,4 +1,3 @@
-import { suggestParts, homeEquipment, partsSearchUrl } from './parts.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { sb, portal, fmt$, fmtDate, fmtDateTime, telHref, mapHref, round2, CUSTOMER_STAGE, fmtVisit, isPreview, endPreview, todayET } from './lib.js';
 import { AddressBlock, NameFields, joinAddress, splitAddress } from './address.jsx';
@@ -20,7 +19,7 @@ export function PublicBar({ title, phone = BIZ_PHONE }) {
   );
 }
 
-function useLoad(fn, deps) {
+export function useLoad(fn, deps) {
   const [s, setS] = useState({ loading: true, data: null, error: '' });
   const reload = () => {
     setS((x) => ({ ...x, loading: true }));
@@ -31,14 +30,14 @@ function useLoad(fn, deps) {
 }
 
 const PREVIEW_WHO = [[/^#\/track\//, 'the homeowner sees on their job tracker'], [/^#\/e\//, 'the homeowner sees on their estimate'], [/^#\/i\//, 'the homeowner sees on their invoice'],
-  [/^#\/s\//, 'the sub sees on their pricing page'], [/^#\/w\//, 'the sub sees on their work order'], [/^#\/sub\//, 'the sub sees on their job board'], [/^#\/t\//, 'the tenant sees']];
-function PreviewBanner() {
+  [/^#\/s\//, 'the sub sees on their pricing page'], [/^#\/w\//, 'they see on their work order'], [/^#\/sub\//, 'the sub sees on their job board'], [/^#\/t\//, 'the tenant sees']];
+export function PreviewBanner() {
   if (!isPreview()) return null;
   const who = (PREVIEW_WHO.find(([re]) => re.test(window.location.hash)) || [0, 'they see'])[1];
   return (<div className="previewbar noprint"><span><strong>Preview:</strong> exactly what {who}. Nothing is marked as seen, and buttons are turned off.</span>
     <button className="link" onClick={() => { endPreview(); window.close(); }}>Close preview</button></div>);
 }
-function Shell({ title, children, narrow = true }) {
+export function Shell({ title, children, narrow = true }) {
   return (<><PreviewBanner /><PublicBar title={title} /><NavRow /><div className={'wrap' + (narrow ? ' narrow' : '')}>{children}</div></>);
 }
 
@@ -545,65 +544,6 @@ function SubVisitCard({ token, d, reload }) {
 }
 
 // ================= Job photos & sub payment =================
-function JobPhotos({ token, d, reload }) {
-  const [photos, setPhotos] = useState(d.photos || []);
-  const [busy, setBusy] = useState('');
-  const [err, setErr] = useState('');
-  useEffect(() => setPhotos(d.photos || []), [d.photos]);
-  const locked = d.job.status === 'completed';
-  const upload = async (phase, files) => {
-    setErr('');
-    const list = [...(files || [])];
-    for (let i = 0; i < list.length; i++) {
-      const f = list[i];
-      setBusy(`Uploading ${phase} photo ${i + 1} of ${list.length}…`);
-      try {
-        const mime = f.type || 'image/jpeg';
-        const u = await portal('job_photo_url', { token, phase, mime });
-        const { error } = await sb.storage.from('docs').uploadToSignedUrl(u.path, u.upload_token, f, { contentType: mime });
-        if (error) throw new Error(error.message);
-        const r = await portal('job_photo_saved', { token, path: u.path, filename: f.name, mime, size: f.size });
-        setPhotos(r.photos);
-      } catch (x) { setErr(x.message); break; }
-    }
-    setBusy(''); reload();
-  };
-  const remove = async (id) => {
-    if (!window.confirm('Remove this photo?')) return;
-    try { const r = await portal('job_photo_delete', { token, id }); setPhotos(r.photos); } catch (x) { setErr(x.message); }
-  };
-  const Group = ({ phase, title, hint }) => {
-    const mine = photos.filter((x) => x.phase === phase);
-    return (
-      <div style={{ marginBottom: 16 }}>
-        <div className="spread"><h3 style={{ margin: 0 }}>{title} ({mine.length})</h3>
-          {!locked && <label className="btn bigbtn" style={{ margin: 0 }}>+ {title} photo<input type="file" accept="image/*" capture="environment" multiple hidden disabled={!!busy} onChange={(e) => { upload(phase, e.target.files); e.target.value = ''; }} /></label>}</div>
-        {hint && !mine.length && <p className="small muted">{hint}</p>}
-        <div className="photogrid">{mine.map((x) => (
-          <div key={x.id} className="ph">{x.url ? <a href={x.url} target="_blank" rel="noreferrer"><img src={x.url} alt={`${phase} photo`} loading="lazy" /></a> : <span className="small">photo</span>}
-            {!locked && <button className="phx" onClick={() => remove(x.id)} aria-label="Remove photo">✕</button>}</div>))}</div>
-      </div>);
-  };
-  return (
-    <div className="card noprint" style={{ borderColor: '#000', borderWidth: 2 }}>
-      <h2>Photos</h2>
-      <Group phase="before" title="Before" hint="Snap the problem before you start." />
-      <Group phase="after" title="After" hint="Required: show the finished work. These go to the office and the homeowner." />
-      {busy && <p className="small"><strong>{busy}</strong></p>}
-      {err && <div className="err">{err}</div>}
-    </div>
-  );
-}
-
-const PAYOUT_LABEL = { submitted: 'Waiting for office approval', approved: 'Approved — payment coming', paid: 'Paid', on_hold: 'On hold — call the office', not_ready: 'Not submitted yet' };
-function PayoutBox({ p }) {
-  return (
-    <div className={p.status === 'paid' ? 'ok' : 'card soft'}>
-      <strong>Your payment{p.amount != null ? `: ${fmt$(p.amount)}` : ''}</strong> — {PAYOUT_LABEL[p.status] || p.status}
-      {p.status === 'paid' && <> on {fmtDate(p.paid_at)}{p.method ? ` (${p.method})` : ''}</>}
-    </div>);
-}
-
 // ================= Sub dashboard (one permanent link per sub) =================
 export function SubHome({ token }) {
   const [s, reload] = useLoad(() => portal('sub_home', { token }), [token]);
@@ -1103,82 +1043,6 @@ export function InvoicePage({ token }) {
         </div>)}
       <div className="btns noprint"><button className="btn alt" onClick={() => window.print()}>Print / save as PDF</button></div>
       <p className="small muted">Questions? Call <a href={telHref(d.business.phone)}>{d.business.phone}</a>.</p>
-    </Shell>
-  );
-}
-
-// ================= Work order page (sub) =================
-export function WorkOrderPage({ token }) {
-  const [s, reload] = useLoad(() => portal('job_view', { token }), [token]);
-  const [notes, setNotes] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  if (s.loading && !s.data) return <Shell title="Work order">Loading…</Shell>;
-  if (s.error) return <Shell title="Work order"><div className="err">{s.error}</div></Shell>;
-  const d = s.data, j = d.job, p = d.property || {};
-  const update = async (status) => {
-    if (status === 'completed' && !window.confirm('Mark this job complete?')) return;
-    setErr(''); setBusy(true);
-    try { await portal('job_update', { token, status, notes }); setNotes(''); reload(); } catch (x) { setErr(x.message); } finally { setBusy(false); }
-  };
-  const addr = `${p.address || ''}${p.town ? ', ' + p.town : ''}`;
-  return (
-    <Shell title={`Work order · Job #${d.request_number}`}>
-      <div className="spread"><h1>Work order: Job #{d.request_number}</h1><span className="badge solid">{j.status.replace('_', ' ')}</span></div>
-      <div className="card">
-        <div className="grid2">
-          <div><label>Scheduled</label><strong>{fmtDateTime(j.scheduled_start) || 'TBD'}</strong>{j.scheduled_end ? <div className="small muted">until {fmtDateTime(j.scheduled_end)}</div> : null}</div>
-          <div><label>Assigned to</label>{d.sub?.name || '—'}</div>
-          <div><label>Homeowner</label>{d.customer?.name}<br /><a href={telHref(d.customer?.phone)}>{d.customer?.phone}</a></div>
-          <div><label>Address</label><a href={d.location ? navUrl(d.location.lat, d.location.lng) : mapHref(addr)} target="_blank" rel="noreferrer">{addr}</a></div>
-        </div>
-        {d.location?.pinned && (<div className="noprint"><label>Homeowner's spot</label><SpotMap lat={d.location.lat} lng={d.location.lng} height={200} />
-          {d.location.note && <div className="small"><strong>Note:</strong> {d.location.note}</div>}
-          <div className="btns"><a className="btn sm" href={navUrl(d.location.lat, d.location.lng)} target="_blank" rel="noreferrer">Navigate →</a></div></div>)}
-        {p.access_notes && <><label>Access notes</label><div style={{ whiteSpace: 'pre-wrap' }}>{p.access_notes}</div></>}
-        {j.instructions && <><label>Instructions from the office</label><div style={{ whiteSpace: 'pre-wrap' }}>{j.instructions}</div></>}
-      </div>
-      <div className="card">
-        <h2>Scope of work</h2>
-        {d.scope_text && <p style={{ whiteSpace: 'pre-wrap' }}>{d.scope_text}</p>}
-        {d.scope?.length ? (<table><tbody>{d.scope.map((i, k) => <tr key={k}><td>{i.description}</td><td className="num">{Number(i.qty)}{i.unit ? ' ' + i.unit : ''}</td></tr>)}</tbody></table>) : <p style={{ whiteSpace: 'pre-wrap' }}>{d.description}</p>}
-        <p className="small muted">Do only the work listed. Any change must be approved by the office first.</p>
-      </div>
-      {(() => {
-        const list = Array.isArray(d.parts) ? d.parts : [];
-        const sugg = suggestParts(p, { description: d.description, work_types: d.work_types }).filter((g) => !list.some((x) => x.item === g.label));
-        if (!list.length && !sugg.length) return null;
-        return (
-          <div className="card" style={{ borderColor: '#000', borderWidth: 2 }}>
-            <h2>Bring this — right part, first trip</h2>
-            {list.length > 0 && <table><tbody>{list.map((x, k) => <tr key={k}><td style={{ width: 28 }}>☐</td><td><strong>{x.item}</strong>{x.model ? <div className="small">{x.model}</div> : null}</td><td className="num">×{x.qty || 1}</td><td className="num noprint">{x.model ? <a className="small" href={partsSearchUrl('', x.model, x.item)} target="_blank" rel="noreferrer">find</a> : null}</td></tr>)}</tbody></table>}
-            {sugg.length > 0 && (<>
-              <p className="small muted" style={{ marginTop: 10 }}>From this home's profile, likely related to this job:</p>
-              {sugg.map((g, k) => <div key={k} className="small" style={{ padding: '3px 0' }}><strong>{g.label}:</strong> {g.detail} {g.search && <a className="noprint" href={g.search} target="_blank" rel="noreferrer">(find parts)</a>}</div>)}
-            </>)}
-          </div>);
-      })()}
-      <div className="card">
-        <h2>Home profile (fill in while on site)</h2>
-        <table><tbody>
-          {[['Home type', p.home_type], ['Year built', p.year_built], ['Size', [Number(p.sqft) && `${Number(p.sqft).toLocaleString()} sq ft`, p.stories && `${p.stories} stor${String(p.stories) === '1' ? 'y' : 'ies'}`, Number(p.baths) && `${Number(p.baths)} full bath`].filter(Boolean).join(' · ')], ['Water heater', p.water_heater], ['HVAC / filter size', [p.hvac, p.filter_size].filter(Boolean).join(' / ')], ['Roof age', p.roof_age], ['Water / sewer', p.water_sewer], ['Shutoffs & panel', p.shutoffs], ...homeEquipment(p)].map(([k, v], i) => <tr key={k + i}><th style={{ width: '40%' }}>{k}</th><td>{v || ''}</td></tr>)}
-        </tbody></table>
-        <p className="small muted">Add anything missing to your completion notes below.</p>
-      </div>
-      <JobPhotos token={token} d={d} reload={reload} />
-      {d.payout && j.status === 'completed' && <PayoutBox p={d.payout} />}
-      {j.status !== 'completed' ? (
-        <div className="card noprint">
-          <label>Notes (work done, materials used, home profile details, anything the office should know)</label>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
-          {err && <div className="err">{err}</div>}
-          {!(d.photos || []).some((x) => x.phase === 'after') && <p className="small"><strong>Add at least one After photo above to finish the job{d.payout ? ' and release your payment' : ''}.</strong></p>}
-          <div className="btns">
-            {j.status === 'scheduled' && <button className="btn alt" disabled={busy} onClick={() => update('in_progress')}>Start job</button>}
-            <button className="btn" disabled={busy || !(d.photos || []).some((x) => x.phase === 'after')} onClick={() => update('completed')}>{d.payout ? 'Mark complete & submit for payment' : 'Mark complete'}</button>
-          </div>
-        </div>) : <div className="ok">Marked complete. Thanks!{j.completion_notes ? <><br /><span className="small">{j.completion_notes}</span></> : null}</div>}
-      <div className="btns noprint"><button className="btn alt" onClick={() => window.print()}>Print</button></div>
     </Shell>
   );
 }

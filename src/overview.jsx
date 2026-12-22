@@ -224,7 +224,7 @@ export function useCrew() {
     Promise.all([
       safe(sb.from('employees').select('id, first_name, last_name, preferred_name, status').neq('status', 'terminated')),
       safe(sb.from('time_punches').select('id, employee_id, request_id, clock_in, clock_out').is('clock_out', null)),
-      safe(sb.from('on_my_way').select('id, employee_id, request_id, sent_at, eta_at, lat, lng, arrived_at').gte('sent_at', since.toISOString())),
+      safe(sb.from('on_my_way').select('id, employee_id, request_id, sent_at, eta_at, lat, lng, arrived_at').not('employee_id', 'is', null).gte('sent_at', since.toISOString())),
     ]).then(([emps, punches, omw]) => { if (live) setState({ crew: crewNow(emps, punches, omw), ready: true }); });
     return () => { live = false; };
   }, []);

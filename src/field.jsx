@@ -98,6 +98,7 @@ function JobRow({ j, clock, reload, limit }) {
         {addressOf(j) || j.lat != null ? <a className="btn sm" href={directionsHref(j)} target="_blank" rel="noreferrer">Directions</a> : null}
         {addressOf(j) || j.lat != null ? <a className="btn sm alt" href={appleHref(j)} target="_blank" rel="noreferrer">Apple Maps</a> : null}
         {j.phone && <a className="btn sm alt" href={telHref(j.phone)}>Call {first || 'customer'}</a>}
+        {j.work_order && <a className="btn sm" href={`#/w/${j.work_order}`}>Open work order</a>}
         <a className="btn sm alt" href={`#/job/${j.id}`}>Project tracker</a>
       </div>
       {(j.pin_note || j.access_notes || j.instructions || j.description) && (
@@ -173,6 +174,7 @@ export function MySchedule() {
             {v.instructions && <div className="small muted">{v.instructions}</div>}
             <div className="btns" style={{ marginTop: 6 }}>
               {(addressOf(v) || v.lat != null) && <a className="btn sm" href={directionsHref(v)} target="_blank" rel="noreferrer">Directions</a>}
+              {v.work_order && <a className="btn sm" href={`#/w/${v.work_order}`}>Open work order</a>}
               <a className="btn sm alt" href={`#/job/${v.request_id}`}>Project tracker</a>
             </div>
           </div>))}

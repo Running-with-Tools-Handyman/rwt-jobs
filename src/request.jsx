@@ -7,8 +7,10 @@ import {
 } from './lib.js';
 import {
   Page, q, logActivity, first, words, propertyLabel, hw, SendBox, DeleteJob, JobSpot, CustomerInfo, SubQuestions, TrackerBox,
-  PartsSection, HomeProfile, ViewAs, VisitBox, JobsSection, InvoicesSection, JobPhotosPayout, payDue,
+  HomeProfile, ViewAs, VisitBox, InvoicesSection, JobPhotosPayout, payDue,
 } from './owner.jsx';
+import { Icon, Layout, Back } from './job_ui.jsx';
+import { WorkStep } from './workorder.jsx';
 import { UNITS, UNIT_LABEL, lineHours } from './pricing.js';
 import { newTask, tasksFromWords, cleanTasks, withHours, taskListText, defaultRates, priceTasks, taskPrice, ratesBehind } from './scope.js';
 import { CLIENT_ROLE_LABEL, clientRole, agreementFor } from './agreements.js';
@@ -308,21 +310,6 @@ function JobPage({ d, load }) {
     </div>);
 }
 
-const ICONS = {
-  call: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
-  text: 'M4 5h16v11H9l-5 4z', pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
-  more: 'M5 12h.01M12 12h.01M19 12h.01', check: 'M5 12.5l4.5 4.5L19 7.5',
-};
-const Icon = ({ name }) => <svg className={'rqi i-' + name} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
-
-// Two columns (work on the left, facts on the right) and the bar with Back and the next step.
-function Layout({ main, side, foot, note }) {
-  return (<>
-    <div className={'rqgrid' + (side ? '' : ' one')}><div>{main}</div>{side && <aside>{side}</aside>}</div>
-    <div className="rqfoot noprint">{note}<div className="rqfootin">{foot}</div></div>
-  </>);
-}
-const Back = ({ to, go }) => <button className="btn alt" onClick={() => go(to)}>Back</button>;
 const Choice = ({ name, on, pick, title, children }) => (
   <label className={'rqchoice' + (on ? ' on' : '')}><input type="radio" name={name} checked={on} onChange={pick} /><span><strong>{title}</strong><span className="small muted">{children}</span></span></label>);
 
@@ -766,20 +753,6 @@ function EstimateDraft({ req, c, W, who, w, settings, draft, load, go, setMsg, n
       <TotalsCard who={who} items={w.items} form={f} />
     </>}
     foot={<><Back to="price" go={go} />{saved}<span className="small muted wide">After {who} signs: the work order</span><button className="btn go slim" disabled={busy} onClick={() => send(main[0])}>{main[1]}</button></>} />;
-}
-
-// ---------------- 4. Work order ----------------
-function WorkStep({ req, W, who, subs, settings, load, go, setStatus, open, activeJobs, saidYes, note }) {
-  const ready = open?.status === 'signed' || activeJobs.length > 0 || req.status === 'approved';
-  return <Layout note={note}
-    main={ready ? <><JobsSection req={req} subs={subs} settings={settings} reload={load} /><PartsSection req={req} property={req.properties || {}} reload={load} /></> : (
-      <div className="card"><h2>{saidYes ? 'No work order on this job' : open ? `Waiting for ${who} to sign` : 'The estimate comes first'}</h2>
-        <p className="muted">{saidYes ? 'It was finished without one.' : open ? `Once ${who} signs, pick the day and who's doing it here.` : `Send ${who} an estimate. Once it's signed, pick the day and who's doing it here.`}</p>
-        {BEFORE_YES.includes(req.status) && <div className="btns"><button className="btn alt" onClick={() => { if (window.confirm(`Skip the signature? Use this only if ${who} already agreed some other way.`)) setStatus('approved'); }}>{who} already said yes, go ahead</button></div>}
-      </div>)}
-    side={[...UNDER_WAY, 'completed', 'invoiced'].includes(req.status) && (
-      <a className="card rqdash" href={`#/project/${req.id}`}><strong>Project dashboard</strong><span className="small muted">Crew, materials, change orders, daily reports, photos, receipts and the money for this job</span><span className="rqlink">Open it</span></a>)}
-    foot={<><Back to="estimate" go={go} /><button className={'btn go' + (ready ? '' : ' alt')} onClick={() => go('bill')}>Next: bill</button></>} />;
 }
 
 // ---------------- 5. Bill ----------------

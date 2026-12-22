@@ -271,7 +271,7 @@ function OnTheWay({ who }) {
   useEffect(() => {
     const since = new Date(); since.setHours(0, 0, 0, 0);
     sb.from('on_my_way').select('id, employee_id, request_id, sent_at, eta_at, lat, lng, arrived_at, requests(number, properties(address))')
-      .gte('sent_at', since.toISOString()).order('sent_at', { ascending: false })
+      .not('employee_id', 'is', null).gte('sent_at', since.toISOString()).order('sent_at', { ascending: false })
       .then(({ data, error }) => setRows(error ? null : data || []));
   }, []);
   if (!rows || !rows.length) return null;
