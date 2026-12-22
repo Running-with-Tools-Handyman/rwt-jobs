@@ -1,17 +1,16 @@
 import { CountUp } from './motion.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  sb, link, appBase, fmt$, fmtDate, fmtDateTime, telHref, smsHref, mailHref, mapHref, round2, lineTotal, totalsFor, STATUS_LABEL, CUSTOMER_STAGE, fmtVisit, FILTERS, jobHref,
+  sb, link, appBase, fmt$, fmtDate, fmtDateTime, telHref, smsHref, mailHref, round2, totalsFor, STATUS_LABEL, CUSTOMER_STAGE, fmtVisit, FILTERS, jobHref,
 } from './lib.js';
 import { AddressBlock, AddressInput, NameFields, joinAddress, splitAddress } from './address.jsx';
-import { UNITS, TIME_UNITS, buildFromScope, driveFor, lineHours } from './pricing.js';
 import { suggestParts, partsSearchUrl } from './parts.js';
 import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { MediaGrid } from './public.jsx';
-import { SpotMap, navUrl, crowMiles } from './map.jsx';
+import { SpotMap, navUrl } from './map.jsx';
 import { NavRow } from './nav.jsx';
 import { Sidebar } from './sidebar.jsx';
-import { CLIENT_ROLES, CLIENT_ROLE_LABEL, clientRole, agreementFor, COMMERCIAL_AGREEMENT } from './agreements.js';
+import { CLIENT_ROLES, COMMERCIAL_AGREEMENT } from './agreements.js';
 import { SubPacketNew, SubPacketPanel, SubTrainingsPanel } from './subs_onboard.jsx';
 import { AccessList } from './access.jsx';
 import { OverviewHead, MoneyCard, SpeedWin, WeekCard, MapCard, DoPanel, CrewCard, Tracker, useCrew } from './overview.jsx';
@@ -69,12 +68,12 @@ export async function q(promise) {
   if (error) throw new Error(error.message);
   return data;
 }
-async function logActivity(request_id, event, detail) {
+export async function logActivity(request_id, event, detail) {
   await sb.from('activity').insert({ request_id, actor: 'owner', event, detail: detail || null });
 }
-const first = (n) => String(n || '').split(' ')[0] || 'there';
+export const first = (n) => String(n || '').split(' ')[0] || 'there';
 
-function SendBox({ url, phone, email, smsText, subject, emailText }) {
+export function SendBox({ url, phone, email, smsText, subject, emailText }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } };
   return (
@@ -467,278 +466,11 @@ export function NewRequest({ project = false }) {
   );
 }
 
-// ---------------- Request detail (the whole job lifecycle) ----------------
-const blankEstItem = () => ({ kind: 'labor', description: '', qty: 1, unit: '', unit_cost: 0, unit_price: 0, taxable: false });
-
-export function RequestDetail({ id }) {
-  const [d, setD] = useState(null);
-  const [err, setErr] = useState('');
-  const load = async () => {
-    try {
-      const [req, subs, settings] = await Promise.all([
-        q(sb.from('requests').select(`*, customers(*), properties(*),
-          assignments(*, subcontractors(*), sub_price_items(*)),
-          estimates(*, estimate_items(*), signatures(signer_name, signed_at, signature_png, doc_hash, ip), time_proposals(*)),
-          jobs(*, subcontractors(name, phone, email)),
-          invoices(*, invoice_items(*), payments(*)),
-          request_questions(*),
-          activity(*)`).eq('id', id).single()),
-        q(sb.from('subcontractors').select('*').eq('active', true).order('name')),
-        q(sb.from('settings').select('*').eq('id', 1).single()),
-      ]);
-      req.assignments.sort((a, b) => a.created_at.localeCompare(b.created_at));
-      req.estimates.sort((a, b) => a.created_at.localeCompare(b.created_at));
-      req.invoices.sort((a, b) => a.created_at.localeCompare(b.created_at));
-      req.activity.sort((a, b) => b.created_at.localeCompare(a.created_at));
-      req.estimates.forEach((e) => e.estimate_items.sort((a, b) => a.sort - b.sort));
-      req.invoices.forEach((v) => v.invoice_items.sort((a, b) => a.sort - b.sort));
-      setD({ req, subs, settings });
-    } catch (e) { setErr(e.message); }
-  };
-  useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (err) return <Page><div className="err">{err}</div></Page>;
-  if (!d) return <Page>Loading…</Page>;
-  const { req, subs, settings } = d;
-  const c = req.customers, p = req.properties || {};
-  const setStatus = async (status) => { await sb.from('requests').update({ status }).eq('id', req.id); await logActivity(req.id, 'Status changed', STATUS_LABEL[status]); load(); };
-
-  return (
-    <Page>
-      <div className="spread" style={{ marginTop: 6 }}>
-        <h1>#{req.number} · {req.property_kind === 'commercial' && req.business_name ? <>{req.business_name} <span className="muted" style={{ fontWeight: 400 }}>({c.name})</span></> : c.name}{req.source === 'tenant report' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Tenant report</span> : null}{req.property_kind === 'commercial' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Commercial</span> : null}</h1>
-        <select value={req.status} onChange={(e) => setStatus(e.target.value)} style={{ width: 'auto' }}>
-          {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-      </div>
-      {!['cancelled'].includes(req.status) && <JobSteps req={req} />}
-      <div className="card">
-        <div className="grid2">
-          <div><label>Phone</label><a href={telHref(c.phone)}>{c.phone}</a> {c.phone && <a className="small" href={smsHref(c.phone, `Hi ${first(c.name)}, this is ${settings.business_name}. `)}>(text)</a>} {c.ok_to_text ? <span className="small muted">· OK to text</span> : null}</div>
-          <div><label>Email</label>{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : '—'}</div>
-          <div><label>Address</label><a href={mapHref(`${p.address}, ${p.town || ''}`)} target="_blank" rel="noreferrer">{p.address}{p.town ? ', ' + p.town : ''}{p.state ? ', ' + p.state : ''}</a> <span className="small muted">{p.zip || ''} {p.own_rent || ''}{p.place_id || p.records?.status === 'found' ? ' · ✓ verified' : ''}</span></div>
-          <div><label>Prefers</label>{c.contact_method || '—'}</div>
-          <div><label>Property</label>{propertyLabel(req) || '—'}</div>
-          <div><label>Client is</label>{CLIENT_ROLE_LABEL[clientRole(req)]}{req.client_role ? '' : <span className="small muted"> (guessed)</span>}</div>
-          <div><label>Type of work</label>{(req.work_types || []).join(', ') || '—'}</div>
-          <div><label>Urgency</label>{/emergency/i.test(req.urgency || '') ? <span className="badge urgent">{req.urgency}</span> : req.urgency || '—'}</div>
-        </div>
-        <label>Description</label><div style={{ whiteSpace: 'pre-wrap' }}>{req.description}</div>
-        <JobSpot req={req} c={c} p={p} settings={settings} />
-        <CustomerInfo req={req} c={c} settings={settings} reload={load} />
-        <TrackerBox req={req} c={c} settings={settings} />
-        <InternalNotes req={req} reload={load} />
-      </div>
-      {['approved', 'scheduled', 'in_progress', 'completed', 'invoiced'].includes(req.status) && (
-        <a className="bigcard thin pdlink" href={`#/project/${req.id}`}>
-          <div className="bigmain"><strong>Project dashboard</strong><div className="small muted">Crew, materials, change orders, daily reports, photos, receipts and the money for this job</div></div>
-          <span className="btn bigbtn">Open →</span>
-        </a>)}
-      <ViewAs req={req} />
-      <HomeProfile property={p} reload={load} req={req} />
-      <PartsSection req={req} property={p} reload={load} />
-      <PrepSteps req={req} subs={subs} settings={settings} reload={load} />
-      <EstimatesSection req={req} settings={settings} reload={load} />
-      <JobsSection req={req} subs={subs} settings={settings} reload={load} />
-      <InvoicesSection req={req} settings={settings} reload={load} />
-      <details className="card"><summary><h2 style={{ display: 'inline' }}>Activity ({req.activity.length})</h2></summary>
-        <div className="timeline">{req.activity.map((a) => <div key={a.id}><strong>{hw(a.event, words(req))}</strong> <span className="muted">· {hw(a.actor, words(req))} · {fmtDateTime(a.created_at)}</span>{a.detail ? <div className="muted">{hw(a.detail, words(req))}</div> : null}</div>)}</div>
-      </details>
-      <DeleteJob req={req} />
-      <PhoneActions req={req} c={c} p={p} />
-    </Page>
-  );
-}
-
-// ---------------- Scope of work (the lines the sub prices) ----------------
-const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())).slice(0, 8);
-const SCOPE_PRI = { 1: 'P1 Safety', 2: 'P2 Active damage', 3: 'P3 Code', 4: 'P4 Preventive', 5: 'P5 Cosmetic' };
-function splitDescription(text) {
-  return String(text || '').split(/\n|;|(?:^|\s)\d+[.)]\s|•/).map((x) => x.replace(/^(\d+[.)]\s+|[-*\s]+)/, '').trim()).filter((x) => x.length > 2).slice(0, 30);
-}
-function ScopeEditor({ req, reload, bare, saveRef }) {
-  const [lines, setLines] = useState(Array.isArray(req.scope) ? req.scope : []);
-  const [dirty, setDirty] = useState(false);
-  const [msg, setMsg] = useState('');
-  useEffect(() => { setLines(Array.isArray(req.scope) ? req.scope : []); setDirty(false); }, [req.scope]);
-  const change = (next) => { setLines(next); setDirty(true); setMsg(''); };
-  const upd = (i, k, v) => change(lines.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
-  const save = async () => {
-    const num = (v) => (v === '' || v == null ? null : Number(v));
-    const clean = lines.map((l) => ({ ...l, title: String(l.title || '').trim(), qty: num(l.qty), hours: TIME_UNITS[l.unit] ? null : num(l.hours), materials: num(l.materials), priority: l.priority ? Number(l.priority) : null })).filter((l) => l.title);
-    const { error } = await sb.from('requests').update({ scope: clean }).eq('id', req.id);
-    if (error) return setMsg(error.message);
-    await logActivity(req.id, 'Scope of work updated', `${clean.length} lines`);
-    setMsg('Saved. Subs see these lines on their pricing link.'); setDirty(false); reload();
-    return true;
-  };
-  if (saveRef) saveRef.current = dirty ? save : null;
-  const fromDescription = () => {
-    const parts = splitDescription(req.description);
-    if (!parts.length) return setMsg('Nothing to split in the description.');
-    change([...lines, ...parts.map((t) => ({ id: newId(), title: t.slice(0, 200), detail: '', qty: null, unit: '', priority: null }))]);
-  };
-  const fromInspection = async () => {
-    const { data } = await sb.from('inspections').select('ai_items').eq('property_id', req.property_id).in('status', ['ready', 'converted']).order('created_at', { ascending: false }).limit(1);
-    const items = data?.[0]?.ai_items?.items || [];
-    const pick = items.filter((i) => i.include ?? (!i.licensed_trade_required && (Number(i.priority) || 4) <= 4));
-    if (!pick.length) return setMsg(`No inspection work order found for this ${words(req).place}.`);
-    change([...lines, ...pick.map((i) => ({ id: newId(), title: `${i.title}${i.location ? ' (' + i.location + ')' : ''}`.slice(0, 200), detail: i.scope_of_work || i.description || '', qty: Number(i.labor_hours) || null, unit: i.labor_hours ? 'hr' : '', priority: Number(i.priority) || null, code_refs: i.code_refs || [] }))]);
-  };
-  return (
-    <div className={bare ? '' : 'card'} id={bare ? undefined : 'step-scope'}>
-      <div className="spread">{bare ? <span className="small muted">{lines.length} line{lines.length === 1 ? '' : 's'}</span> : <h2 style={{ margin: 0 }}>Scope of work <span className="small muted" style={{ fontWeight: 400 }}>({lines.length} line{lines.length === 1 ? '' : 's'})</span></h2>}
-        {dirty && <button className="btn sm" onClick={save}>Save scope</button>}</div>
-      <p className="small muted">Each line shows up on the sub's pricing link with a labor line ready to price and its own "Ask about this line" button. Hours and materials are only for your own estimate. Subs and {words(req).who}s never see them.</p>
-      {lines.map((l, i) => (
-        <div key={l.id || i} className="scopeblock" style={{ borderWidth: 1 }}>
-          <div className="row" style={{ alignItems: 'center' }}>
-            <div style={{ flex: '0 0 auto', fontWeight: 800 }}>{i + 1}.</div>
-            <div style={{ flex: '5 1 220px' }}><input value={l.title || ''} onChange={(e) => upd(i, 'title', e.target.value)} placeholder="What needs doing" /></div>
-            <div style={{ flex: '0 0 40px' }}><button className="link" aria-label="Remove line" onClick={() => change(lines.filter((_, j) => j !== i))}>✕</button></div>
-          </div>
-          <textarea value={l.detail || ''} onChange={(e) => upd(i, 'detail', e.target.value)} placeholder="Details for the sub (optional): what to do, materials, finish" style={{ minHeight: 50, marginTop: 6 }} />
-          <div className="row" style={{ marginTop: 4 }}>
-            <div><label>Est. qty</label><input type="number" inputMode="decimal" step="0.25" value={l.qty ?? ''} onChange={(e) => upd(i, 'qty', e.target.value)} /></div>
-            <div><label>Unit</label><select aria-label="Unit" value={l.unit || ''} onChange={(e) => upd(i, 'unit', e.target.value)}>
-              <option value="">Choose…</option>{UNITS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-              {l.unit && !UNITS.some(([v]) => v === l.unit) && <option value={l.unit}>{l.unit}</option>}</select></div>
-            {!TIME_UNITS[l.unit] && <div><label>Labor hours</label><input aria-label="Labor hours" type="number" inputMode="decimal" step="0.25" value={l.hours ?? ''} onChange={(e) => upd(i, 'hours', e.target.value)} placeholder="total" /></div>}
-            <div><label>Materials $</label><input aria-label="Materials $" type="number" inputMode="decimal" step="1" value={l.materials ?? ''} onChange={(e) => upd(i, 'materials', e.target.value)} placeholder="your cost" /></div>
-            <div><label>Priority</label><select value={l.priority || ''} onChange={(e) => upd(i, 'priority', e.target.value)}><option value="">—</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{SCOPE_PRI[n]}</option>)}</select></div>
-          </div>
-          {(l.code_refs || []).length > 0 && <div className="small muted" style={{ marginTop: 4 }}>Code: {l.code_refs.map((c) => c.authority).join(' · ')}</div>}
-        </div>))}
-      <div className="btns">
-        <button className="btn sm alt" onClick={() => change([...lines, { id: newId(), title: '', detail: '', qty: null, unit: '', priority: null }])}>+ Add line</button>
-        <button className="btn sm alt" onClick={fromDescription}>Fill from description</button>
-        <button className="btn sm alt" onClick={fromInspection}>Fill from inspection</button>
-        {dirty && <button className="btn sm" onClick={save}>Save scope</button>}
-      </div>
-      {msg && <div className={/Saved/.test(msg) ? 'ok' : 'small muted'}>{msg}</div>}
-    </div>);
-}
-
-// Where this job is on the way from request to a signed estimate. Each step jumps to its section.
-function JobSteps({ req }) {
-  const est = (req.estimates || []).filter((e) => e.status !== 'void');
-  const sent = est.some((e) => ['sent', 'viewed', 'signed', 'declined'].includes(e.status));
-  const signed = est.some((e) => e.status === 'signed') || ['approved', 'scheduled', 'in_progress', 'completed', 'invoiced', 'paid', 'closed'].includes(req.status);
-  const steps = [
-    { label: 'Request', to: 'top', done: true },
-    { label: 'Scope', to: 'step-scope', done: (req.scope || []).length > 0 || est.length > 0 },
-    { label: 'Sub price', to: 'step-sub', done: (req.assignments || []).some((a) => a.status === 'priced') || est.length > 0 },
-    { label: 'Estimate', to: 'step-est', done: sent || signed },
-    { label: `${words(req).Who} signs`, to: 'step-est', done: signed },
-  ];
-  const now = steps.findIndex((x) => !x.done);
-  const go = jumpTo;
-  return (
-    <nav className="jobsteps noprint" aria-label="Job progress">
-      {steps.map((x, i) => <button key={x.label} className={x.done ? 'done' : i === now ? 'now' : ''} aria-current={i === now ? 'step' : undefined} onClick={() => go(x.to)}>{x.done ? '✓' : `${i + 1}.`} {x.label}</button>)}
-    </nav>);
-}
-
-// Jump to a part of the job page. Step cards listen for this so they can open the right step first.
-function jumpTo(id) {
-  if (id === 'top') return window.scrollTo({ top: 0, behavior: 'smooth' });
-  window.dispatchEvent(new CustomEvent('rwt-jobstep', { detail: id }));
-  setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
-}
-
-// Before the estimate: write the scope, then get a price (a sub's, or your own rates). One step at a time.
-const PREP_STEPS = ['Scope of work', 'Get a price'];
-function PrepSteps({ req, subs, settings, reload }) {
-  const W = words(req);
-  const [step, setStep] = useState((req.scope || []).length ? 1 : 0);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  const saveRef = React.useRef(null);
-  useEffect(() => {
-    const on = (e) => { if (e.detail === 'step-scope') setStep(0); if (e.detail === 'step-sub') setStep(1); };
-    window.addEventListener('rwt-jobstep', on);
-    return () => window.removeEventListener('rwt-jobstep', on);
-  }, []);
-  const go = async (to) => {
-    setMsg('');
-    if (to > step && saveRef.current) { setBusy(true); const ok = await saveRef.current(); setBusy(false); if (!ok) return; }
-    if (to > step && !(req.scope || []).length && !saveRef.current) return setMsg('Add at least one scope line first, or skip straight to the estimate below.');
-    setStep(to);
-  };
-  const hasEstimate = req.estimates.some((e) => ['draft', 'sent', 'viewed', 'signed'].includes(e.status));
-  const ownPrice = async () => {
-    setBusy(true);
-    try { await createEstimate(req, settings, null, true); reload(); jumpTo('step-est'); } catch (x) { setMsg(x.message); }
-    setBusy(false);
-  };
-  const lines = req.scope || [];
-  const hrs = lines.reduce((t, l) => t + lineHours(l), 0);
-  const mat = lines.reduce((t, l) => t + (Number(l.materials) || 0), 0);
-  const d = driveFor(settings, req.properties);
-  return (
-    <div className="card wizard" id="step-scope">
-      <span id="step-sub" />
-      <h2 style={{ margin: 0 }}>1 · Scope and price</h2>
-      <ol className="wizsteps" aria-label="Scope and price steps">
-        {PREP_STEPS.map((x, i) => (
-          <li key={x}><button type="button" className={'wizstep' + (i === step ? ' on' : '') + (i < step ? ' done' : '')} aria-current={i === step ? 'step' : undefined}
-            disabled={busy} onClick={() => go(i)}><span className="n">{i < step ? '✓' : i + 1}</span><span className="t">{x}</span></button></li>))}
-      </ol>
-      <div className="small muted">Step {step + 1} of {PREP_STEPS.length}</div>
-      <h3 style={{ margin: '6px 0 4px' }}>{PREP_STEPS[step]}</h3>
-      {step === 0 && <ScopeEditor req={req} reload={reload} bare saveRef={saveRef} />}
-      {step === 1 && (<>
-        <div className="card soft" style={{ margin: '6px 0 12px' }}>
-          <strong>Price it yourself</strong>
-          <div className="small" style={{ margin: '4px 0' }}>{lines.length} scope line{lines.length === 1 ? '' : 's'} · {Math.round(hrs * 100) / 100} hr labor · {fmt$(mat)} materials{d ? ` · ${d.miles} mi round trip` : ''}</div>
-          <p className="small muted" style={{ margin: '4px 0' }}>Fills the estimate from your Settings: hourly rate, materials markup, trip charge, cost per mile{settings.bill_drive_time ? ', drive time' : ''} and minimum job charge.</p>
-          {hasEstimate
-            ? <p className="small muted">There's already an estimate below. Use "Fill from scope & my rates" on its first step to redo the lines.</p>
-            : <button className="btn sm" disabled={busy || !lines.length} onClick={ownPrice}>Build estimate from scope & my rates →</button>}
-        </div>
-        <strong>Or get a price from a sub</strong>
-        <SubsSection req={req} subs={subs} settings={settings} reload={reload} bare />
-      </>)}
-      {msg && <div className="err small">{msg}</div>}
-      <div className="wiznav">
-        {step > 0 ? <button className="btn alt" disabled={busy} onClick={() => go(step - 1)}>← Back</button> : <span />}
-        {step < PREP_STEPS.length - 1
-          ? <button className="btn" disabled={busy} onClick={() => go(step + 1)}>Next: {PREP_STEPS[step + 1]} →</button>
-          : <button className="btn alt" onClick={() => jumpTo('step-est')}>Go to the estimate ↓</button>}
-      </div>
-    </div>);
-}
-
-// What the office should do next on this job, for the phone action bar.
-function nextStep(req) {
-  const jobs = (req.jobs || []).filter((j) => j.status !== 'cancelled');
-  if (jobs.some((j) => j.payout_status === 'submitted')) return { label: 'Check photos & pay sub', to: 'step-job' };
-  const open = (req.request_questions || []).filter((x) => !x.answer).length;
-  switch (req.status) {
-    case 'new': return (req.scope || []).length ? { label: 'Send to a sub', to: 'step-sub' } : { label: 'Write the scope', to: 'step-scope' };
-    case 'assigned': return (req.assignments || []).some((a) => a.visit_status === 'requested') ? { label: 'Set visit time', to: 'step-sub' } : open ? { label: 'Answer sub question', to: 'top' } : { label: 'Waiting on sub', to: 'step-sub', quiet: true };
-    case 'priced': return { label: 'Send the estimate', to: 'step-est' };
-    case 'estimate_sent': return { label: `Waiting on ${words(req).who}`, to: 'step-est', quiet: true };
-    case 'approved': return { label: 'Schedule the job', to: 'step-job' };
-    case 'scheduled': case 'in_progress': return { label: 'Work order', to: 'step-job', quiet: true };
-    case 'completed': return { label: 'Send the invoice', to: 'step-inv' };
-    case 'invoiced': return { label: 'Record payment', to: 'step-inv' };
-    default: return null;
-  }
-}
-function PhoneActions({ req, c, p }) {
-  const n = nextStep(req);
-  const go = jumpTo;
-  const nav = p.pin_lat != null ? navUrl(p.pin_lat, p.pin_lng) : mapHref(`${p.address || ''}, ${p.town || ''}`);
-  return (
-    <div className="actionbar noprint">
-      {c.phone && <a className="ab" href={telHref(c.phone)}>📞<span>Call</span></a>}
-      {c.phone && <a className="ab" href={smsHref(c.phone, `Hi ${first(c.name)}, it's Running With Tools. `)}>💬<span>Text</span></a>}
-      <a className="ab" href={nav} target="_blank" rel="noreferrer">📍<span>Go</span></a>
-      {n && <button className={'abnext' + (n.quiet ? ' quiet' : '')} onClick={() => go(n.to)}>{n.label} →</button>}
-    </div>);
-}
+// ---------------- Parts of the job page ----------------
+// The page itself, and its five steps, are in request.jsx.
 
 // Permanently delete a job and everything attached to it.
-function DeleteJob({ req }) {
+export function DeleteJob({ req }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
@@ -779,7 +511,7 @@ function DeleteJob({ req }) {
     </div>);
 }
 
-function JobSpot({ req, c, p, settings }) {
+export function JobSpot({ req, c, p, settings }) {
   const [show, setShow] = useState(p.pin_lat != null);
   const pt = p.pin_lat != null ? { lat: p.pin_lat, lng: p.pin_lng } : p.lat != null ? { lat: p.lat, lng: p.lng } : null;
   const url = req.track_token ? link(`/track/${req.track_token}`) : '';
@@ -796,13 +528,12 @@ function JobSpot({ req, c, p, settings }) {
   </>);
 }
 
-// Photos, job-type answers and sub questions that came in from the homeowner.
-function CustomerInfo({ req, c, settings, reload }) {
+// Photos and job-type answers that came in from the homeowner.
+export function CustomerInfo({ req, reload }) {
   const W = words(req);
   const [media, setMedia] = useState([]);
   const [editing, setEditing] = useState(false);
   const [answers, setAnswers] = useState(req.answers || {});
-  const [reply, setReply] = useState({});
   useEffect(() => {
     (async () => {
       const { data: docs } = await sb.from('documents').select('id, storage_path, mime, created_at').eq('request_id', req.id).is('job_id', null).like('storage_path', '%/req-%').order('created_at');
@@ -811,6 +542,27 @@ function CustomerInfo({ req, c, settings, reload }) {
       setMedia(docs.map((x, i) => ({ id: x.id, mime: x.mime, url: data?.[i]?.signedUrl })));
     })();
   }, [req.id]);
+  const saveAnswers = async () => {
+    await sb.from('requests').update({ answers }).eq('id', req.id);
+    await logActivity(req.id, 'Job questions updated by office');
+    setEditing(false); reload();
+  };
+  const hasAnswers = Object.values(req.answers || {}).some(Boolean);
+  return (<>
+    <label>{W.Who} photos &amp; videos ({media.length})</label>
+    {media.length ? <MediaGrid media={media} /> : <div className="small muted">None yet. They can add them from their tracker link.</div>}
+    <label>Job questions {!editing && <button className="link small" onClick={() => { setAnswers(req.answers || {}); setEditing(true); }}>{hasAnswers ? 'edit' : 'fill in (phone/website requests)'}</button>}</label>
+    {!editing ? (hasAnswers ? <AnswerList answers={req.answers} /> : <div className="small muted">No answers yet. The {W.who} can answer from their tracker.</div>) : (<>
+      <QuestionBlock sets={questionsFor(req.work_types, req.description)} answers={answers} onChange={setAnswers} />
+      <div className="btns"><button className="btn sm" onClick={saveAnswers}>Save answers</button><button className="btn sm alt" onClick={() => setEditing(false)}>Cancel</button></div>
+    </>)}
+  </>);
+}
+
+// Questions subs asked about this job, with a box to answer for the client.
+export function SubQuestions({ req, c, settings, reload }) {
+  const W = words(req);
+  const [reply, setReply] = useState({});
   const qs = [...(req.request_questions || [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const open = qs.filter((x) => !x.answer);
   const subName = (aid) => (req.assignments || []).find((a) => a.id === aid)?.subcontractors?.name || 'Sub';
@@ -823,22 +575,10 @@ function CustomerInfo({ req, c, settings, reload }) {
     await logActivity(req.id, `Office answered a question for the ${W.who}`, `${x.question.slice(0, 80)} → ${a.slice(0, 120)}`);
     reload();
   };
-  const saveAnswers = async () => {
-    await sb.from('requests').update({ answers }).eq('id', req.id);
-    await logActivity(req.id, 'Job questions updated by office');
-    setEditing(false); reload();
-  };
-  const hasAnswers = Object.values(req.answers || {}).some(Boolean);
-  return (<>
-    <label>Job questions {!editing && <button className="link small" onClick={() => { setAnswers(req.answers || {}); setEditing(true); }}>{hasAnswers ? 'edit' : 'fill in (phone/website requests)'}</button>}</label>
-    {!editing ? (hasAnswers ? <AnswerList answers={req.answers} /> : <div className="small muted">No answers yet. The {W.who} can answer from their tracker.</div>) : (<>
-      <QuestionBlock sets={questionsFor(req.work_types, req.description)} answers={answers} onChange={setAnswers} />
-      <div className="btns"><button className="btn sm" onClick={saveAnswers}>Save answers</button><button className="btn sm alt" onClick={() => setEditing(false)}>Cancel</button></div>
-    </>)}
-    <label>{W.Who} photos &amp; videos ({media.length})</label>
-    {media.length ? <MediaGrid media={media} /> : <div className="small muted">None yet. They can add them from their tracker link.</div>}
-    {qs.length > 0 && (<>
-      <label>Questions from the sub {open.length > 0 && <span className="badge urgent">{open.length} waiting</span>}</label>
+  if (!qs.length) return null;
+  return (
+    <div className="card">
+      <h2>Questions from the sub {open.length > 0 && <span className="badge urgent">{open.length} waiting</span>}</h2>
       {qs.map((x) => (
         <div key={x.id} style={{ borderTop: '1px solid #eee', padding: '6px 0' }}>
           <div><strong>{subName(x.assignment_id)}:</strong> {x.question}</div>
@@ -849,11 +589,10 @@ function CustomerInfo({ req, c, settings, reload }) {
             </div>)}
         </div>))}
       {open.length > 0 && c.phone && trackUrl && <div className="btns"><a className="btn sm" href={smsHref(c.phone, nudge)}>Text {first(c.name)} a nudge</a><a className="btn sm alt" href={telHref(c.phone)}>Call</a></div>}
-    </>)}
-  </>);
+    </div>);
 }
 
-function TrackerBox({ req, c, settings }) {
+export function TrackerBox({ req, c, settings }) {
   const [open, setOpen] = useState(false);
   if (!req.track_token) return null;
   const url = link(`/track/${req.track_token}`);
@@ -868,18 +607,8 @@ function TrackerBox({ req, c, settings }) {
   </>);
 }
 
-function InternalNotes({ req, reload }) {
-  const [v, setV] = useState(req.internal_notes || '');
-  const [saved, setSaved] = useState(false);
-  return (<>
-    <label>Internal notes (only you see these)</label>
-    <textarea value={v} onChange={(e) => { setV(e.target.value); setSaved(false); }} />
-    <div className="btns"><button className="btn sm alt" onClick={async () => { await sb.from('requests').update({ internal_notes: v }).eq('id', req.id); setSaved(true); reload(); }}>{saved ? 'Saved' : 'Save notes'}</button></div>
-  </>);
-}
-
 // ----- Right part, first trip -----
-function PartsSection({ req, property, reload }) {
+export function PartsSection({ req, property, reload }) {
   const [list, setList] = useState(Array.isArray(req.parts) ? req.parts : []);
   const [item, setItem] = useState('');
   const [saved, setSaved] = useState('');
@@ -927,7 +656,7 @@ const PROFILE_FIELDS = [['home_type', 'Home type'], ['stories', 'Stories'], ['ye
   ['water_heater', 'Water heater (type / age)'], ['hvac', 'HVAC (age)'], ['filter_size', 'HVAC filter size'], ['roof_age', 'Roof age'],
   ['water_sewer', 'Water / sewer'], ['shutoffs', 'Shutoffs & panel location'], ['landlord_contact', 'Landlord contact'], ['access_notes', 'Access notes']];
 
-function HomeProfile({ property, reload, req }) {
+export function HomeProfile({ property, reload, req }) {
   const W = words(req);
   const fields = W.commercial ? PROFILE_FIELDS.map(([k, l]) => [k, k === 'home_type' ? 'Building type' : k === 'features' ? 'Basement / crawl / attic / loading dock' : l]) : PROFILE_FIELDS;
   const [open, setOpen] = useState(false);
@@ -954,7 +683,7 @@ function HomeProfile({ property, reload, req }) {
 }
 
 // Open the homeowner's and sub's pages exactly as they see them (preview mode: read-only, nothing marked seen)
-function ViewAs({ req }) {
+export function ViewAs({ req }) {
   const pv = (path) => `${appBase()}#${path}?preview=1`;
   const cust = [], sub = [];
   const tenant = req.source === 'tenant report';
@@ -1003,76 +732,8 @@ function CountyFacts({ property: p, reload }) {
   );
 }
 
-// ----- Step 2: send to a sub -----
-function SubsSection({ req, subs, settings, reload, bare }) {
-  const [subId, setSubId] = useState('');
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-  const p = req.properties || {};
-  const spot = p.pin_lat != null ? { lat: p.pin_lat, lng: p.pin_lng } : p.lat != null ? { lat: p.lat, lng: p.lng } : null;
-  const picked = subs.find((s) => s.id === subId);
-  const pitch = (s, url) => `Hi ${first(s.name)}, new job for pricing from ${settings.business_name}: #${req.number}, ${(req.work_types || []).join(', ') || 'handyman work'} in ${req.properties?.town || 'the area'}.${msg ? ' Note: ' + msg : ''} Details and price form: ${url}`;
-  // Create the sub's link, then open a text or email to them right away.
-  const assign = async (how) => {
-    if (!picked) return;
-    setBusy(true);
-    try {
-      const existing = req.assignments.find((x) => x.sub_id === picked.id && !['withdrawn', 'declined'].includes(x.status));
-      const a = existing || await q(sb.from('assignments').insert({ request_id: req.id, sub_id: picked.id, message: msg || null }).select('id, token').single());
-      if (!existing) {
-        if (req.status === 'new') await sb.from('requests').update({ status: 'assigned' }).eq('id', req.id);
-        await logActivity(req.id, 'Sent to sub for pricing', `${picked.name}${how ? ' by ' + how : ''}`);
-      }
-      const url = link(`/s/${a.token}`);
-      if (how === 'text') window.location.href = smsHref(picked.phone, pitch(picked, url));
-      if (how === 'email') window.location.href = mailHref(picked.email, `Job #${req.number} for pricing`, pitch(picked, url));
-      setSubId(''); setMsg('');
-    } catch (x) { window.alert(x.message); }
-    setBusy(false); reload();
-  };
-  return (
-    <div className={bare ? '' : 'card'} id={bare ? undefined : 'step-sub'}>
-      {!bare && <h2>1 · Get a price from a sub</h2>}
-      {req.assignments.map((a) => {
-        const url = link(`/s/${a.token}`);
-        const total = lineTotal(a.sub_price_items, 'unit_cost');
-        const s = a.subcontractors;
-        const text = `Hi ${first(s.name)}, new job for pricing from ${settings.business_name}: #${req.number}, ${(req.work_types || []).join(', ') || 'handyman work'} in ${req.properties?.town || 'the area'}. Details and price form: ${url}`;
-        return (
-          <div key={a.id} style={{ borderTop: '1px solid #ddd', paddingTop: 10, marginTop: 10 }}>
-            <div className="spread"><strong>{s.name}{s.company ? ` (${s.company})` : ''}</strong><span className="badge">{a.status}</span></div>
-            {a.travel_miles != null && <div className="small muted">🚗 {Number(a.travel_miles)} mi · {a.travel_minutes} min each way from {first(s.name)}'s start</div>}
-            {a.status === 'priced' && (<>
-              <table className="small"><tbody>{a.sub_price_items.sort((x, y) => x.sort - y.sort).map((i) => <tr key={i.id}><td>{i.kind}</td><td>{i.description}</td><td className="num">{Number(i.qty)} {i.unit || ''}</td><td className="num">{fmt$(i.qty * i.unit_cost)}</td></tr>)}</tbody></table>
-              <div className="spread"><span className="small muted">{a.sub_days_estimate ? `Time: ${a.sub_days_estimate}` : ''}</span><strong>Sub cost: {fmt$(total)}</strong></div>
-              {a.sub_notes && <div className="small" style={{ whiteSpace: 'pre-wrap' }}>Notes: {a.sub_notes}</div>}
-            </>)}
-            {a.status === 'declined' && a.sub_notes && <div className="small muted">Reason: {a.sub_notes}</div>}
-            <VisitBox a={a} req={req} settings={settings} reload={reload} />
-            {['sent', 'viewed'].includes(a.status) && <SendBox url={url} phone={s.phone} email={s.email} smsText={text} subject={`Job #${req.number} for pricing`} />}
-            {a.status !== 'withdrawn' && <div className="btns"><button className="btn sm alt" onClick={async () => { if (window.confirm('Withdraw this job from the sub? Their link will stop working.')) { await sb.from('assignments').update({ status: 'withdrawn' }).eq('id', a.id); reload(); } }}>Withdraw</button></div>}
-          </div>);
-      })}
-      {subs.length ? (
-        <div style={{ marginTop: 12 }}>
-          <div className="row">
-            <div><label>Send to</label><select value={subId} onChange={(e) => setSubId(e.target.value)}><option value="">Choose a sub…</option>{[...subs].map((s) => ({ s, mi: crowMiles(s.home_lat != null ? { lat: s.home_lat, lng: s.home_lng } : null, spot) })).sort((x, y) => (x.mi ?? 1e9) - (y.mi ?? 1e9)).map(({ s, mi }) => <option key={s.id} value={s.id}>{s.name}{s.trades ? ` (${s.trades})` : ''}{mi != null ? ` · ~${Math.round(mi * 1.25)} mi away` : ''}</option>)}</select></div>
-            <div style={{ flex: '2 1 260px' }}><label>Note to the sub (optional)</label><input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`e.g. ${words(req).Who} is ${words(req).onsite} after 3pm`} /></div>
-          </div>
-          <div className="btns">
-            {picked?.phone && <button className="btn" disabled={busy} onClick={() => assign('text')}>Text it to {first(picked.name)} →</button>}
-            {picked?.email && <button className={'btn' + (picked?.phone ? ' alt' : '')} disabled={busy} onClick={() => assign('email')}>Email it</button>}
-            <button className="btn sm alt" disabled={!subId || busy} onClick={() => assign(null)}>Just create the link</button>
-          </div>
-          {picked && !picked.phone && !picked.email && <p className="small muted">No phone or email on file for {picked.name}. Add one on the <a href="#/subs">Subs page</a>, or create the link and copy it.</p>}
-        </div>) : <p className="muted">Add your subs on the <a href="#/subs">Subs page</a> first.</p>}
-      {!bare && <p className="small muted">Or skip this and write the estimate yourself below.</p>}
-    </div>
-  );
-}
-
 // ----- estimate visit (sub wants to see the job before pricing) -----
-function VisitBox({ a, req, settings, reload }) {
+export function VisitBox({ a, req, settings, reload }) {
   if (!a.visit_status || ['cancelled', 'done'].includes(a.visit_status) || ['declined', 'withdrawn'].includes(a.status)) return null;
   const c = req.customers, s = a.subcontractors;
   const opts = Array.isArray(a.visit_options) ? a.visit_options : [];
@@ -1108,275 +769,10 @@ function VisitBox({ a, req, settings, reload }) {
   );
 }
 
-// ----- Step 3: estimate -----
-// Make a draft estimate: from a sub's price, from the scope and your rates, or blank.
-async function createEstimate(req, settings, assignment, fromScope) {
-  const valid = new Date(); valid.setDate(valid.getDate() + Number(settings.estimate_valid_days || 30));
-  const e = await q(sb.from('estimates').insert({
-    request_id: req.id, assignment_id: assignment?.id || null,
-    scope_text: Array.isArray(req.scope) && req.scope.length ? req.scope.map((l, i) => `${i + 1}. ${l.title}`).join('\n') : req.description,
-    markup_pct: settings.default_markup_pct, tax_rate_pct: settings.tax_rate_pct, deposit_pct: settings.default_deposit_pct,
-    agreement_text: agreementFor(req, settings), valid_until: valid.toISOString().slice(0, 10),
-  }).select('id').single());
-  const m = 1 + Number(settings.default_markup_pct) / 100;
-  let items;
-  if (assignment) {
-    items = assignment.sub_price_items.sort((x, y) => x.sort - y.sort).map((i, k) => ({
-      estimate_id: e.id, sort: k, kind: i.kind, description: i.description, qty: i.qty, unit: i.unit, unit_cost: i.unit_cost, unit_price: round2(i.unit_cost * m),
-    }));
-  } else if (fromScope) {
-    items = buildFromScope(req.scope, settings, req.properties).items.map((i, k) => ({ estimate_id: e.id, sort: k, ...i }));
-  }
-  if (!items?.length) items = [{ estimate_id: e.id, sort: 0, ...blankEstItem() }];
-  await q(sb.from('estimate_items').insert(items));
-  await logActivity(req.id, 'Estimate drafted', assignment ? `from ${assignment.subcontractors.name}'s price` : fromScope ? 'from scope and your rates' : 'blank');
-}
-
-function EstimatesSection({ req, settings, reload }) {
-  const [busy, setBusy] = useState(false);
-  const priced = req.assignments.filter((a) => a.status === 'priced');
-  const create = async (assignment, fromScope) => {
-    setBusy(true);
-    try { await createEstimate(req, settings, assignment, fromScope); } catch (x) { window.alert(x.message); }
-    setBusy(false); reload();
-  };
-  const hasScope = (req.scope || []).length > 0;
-  return (
-    <div className="card" id="step-est">
-      <h2>2 · Estimate to {words(req).who}</h2>
-      {req.estimates.map((e) => <EstimateEditor key={e.id} est={e} req={req} settings={settings} reload={reload} />)}
-      {!req.estimates.some((e) => ['draft', 'sent', 'viewed', 'signed'].includes(e.status)) && (<>
-        <p className="small muted">Pick where the price comes from. Then go step by step: price lines, tax and deposit, scope, agreement, review and send.</p>
-        <div className="btns">
-          {hasScope && <button className="btn sm" disabled={busy} onClick={() => create(null, true)}>Build from scope & my rates</button>}
-          {priced.map((a) => <button key={a.id} className="btn sm" disabled={busy} onClick={() => create(a)}>Build from {a.subcontractors.name}'s price ({fmt$(lineTotal(a.sub_price_items, 'unit_cost'))})</button>)}
-          <button className="btn sm alt" disabled={busy} onClick={() => create(null)}>Start a blank estimate</button>
-        </div></>)}
-    </div>
-  );
-}
-
-// The steps of building a draft estimate. Next saves the draft, so nothing is lost between steps.
-const EST_STEPS = ['Price lines', 'Tax & deposit', 'Scope', 'Agreement', 'Review & send'];
-
-function EstimateEditor({ est, req, settings, reload }) {
-  const W = words(req);
-  const locked = !['draft'].includes(est.status);
-  const [f, setF] = useState(est);
-  const [items, setItems] = useState(est.estimate_items.length ? est.estimate_items : [blankEstItem()]);
-  const [busy, setBusy] = useState(false);
-  const [showAgreement, setShowAgreement] = useState(false);
-  const [msg, setMsg] = useState('');
-  const [step, setStep] = useState(0);
-  useEffect(() => { setF(est); setItems(est.estimate_items.length ? est.estimate_items : [blankEstItem()]); }, [est]);
-  const upd = (i, k, v) => setItems((x) => x.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
-  const cost = lineTotal(items, 'unit_cost');
-  const t = totalsFor(items, f.tax_rate_pct);
-  const profit = round2(t.subtotal - cost);
-  const applyMarkup = () => { const m = 1 + Number(f.markup_pct) / 100; setItems((x) => x.map((i) => ({ ...i, unit_price: round2(Number(i.unit_cost) * m) }))); };
-  const priced = items.filter((i) => i.description && Number(i.unit_price) > 0);
-  const [notes, setNotes] = useState([]);
-  const refill = () => {
-    const hasLines = items.some((i) => i.description);
-    if (hasLines && !window.confirm('Replace these price lines with ones worked out from the scope and your rates?')) return;
-    const b = buildFromScope(req.scope, settings, req.properties);
-    setItems(b.items.length ? b.items : [blankEstItem()]);
-    setNotes(b.notes);
-  };
-
-  const save = async () => {
-    await q(sb.from('estimates').update({
-      scope_text: f.scope_text, markup_pct: f.markup_pct || 0, tax_rate_pct: f.tax_rate_pct || 0, deposit_pct: f.deposit_pct || 0,
-      valid_until: f.valid_until || null, agreement_text: f.agreement_text,
-    }).eq('id', est.id));
-    await q(sb.from('estimate_items').delete().eq('estimate_id', est.id));
-    const rows = items.filter((i) => i.description).map((i, k) => ({
-      estimate_id: est.id, sort: k, kind: i.kind, description: i.description, qty: Number(i.qty) || 1, unit: i.unit || null,
-      unit_cost: Number(i.unit_cost) || 0, unit_price: Number(i.unit_price) || 0, taxable: !!i.taxable,
-    }));
-    if (rows.length) await q(sb.from('estimate_items').insert(rows));
-  };
-  const doSave = async () => { setBusy(true); try { await save(); setMsg('Saved.'); reload(); } catch (e) { setMsg(e.message); } setBusy(false); };
-  // Move between steps. Going forward saves the draft first; the first step needs a priced line.
-  const go = async (to) => {
-    setMsg('');
-    if (to > step && step === 0 && !priced.length) return setMsg('Add at least one line with a description and a price first.');
-    if (to > step) {
-      setBusy(true);
-      try { await save(); } catch (e) { setBusy(false); return setMsg(e.message); }
-      setBusy(false);
-    }
-    setStep(to);
-  };
-  const send = async () => {
-    if (!priced.length) return setMsg('Add at least one priced line first.');
-    if (!window.confirm(`Send estimate for ${fmt$(t.total)}? After sending it's locked. You can void it and make a new one if needed.`)) return;
-    setBusy(true);
-    try {
-      await save();
-      await q(sb.from('estimates').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', est.id));
-      if (['new', 'assigned', 'priced'].includes(req.status)) await sb.from('requests').update({ status: 'estimate_sent' }).eq('id', req.id);
-      await logActivity(req.id, 'Estimate sent', `#${est.number} · ${fmt$(t.total)}`);
-      reload();
-    } catch (e) { setMsg(e.message); }
-    setBusy(false);
-  };
-  const voidIt = async () => {
-    if (!window.confirm(`Void this estimate? The ${W.who} link will stop working.`)) return;
-    await sb.from('estimates').update({ status: 'void' }).eq('id', est.id);
-    await logActivity(req.id, 'Estimate voided', `#${est.number}`); reload();
-  };
-
-  const c = req.customers;
-  const url = link(`/e/${est.token}`);
-  const text = `Hi ${first(c.name)}, here's your estimate from ${settings.business_name}: ${url}\nYou can review it, sign, and pick a time right from your phone. Questions? Call ${settings.business_phone}.`;
-  const sig = est.signatures?.[0];
-  const deposit = round2(t.total * (Number(f.deposit_pct) || 0) / 100);
-  const agreementFits = (f.agreement_text || '').trim() === agreementFor(req, settings).trim();
-  const agreementTitle = (f.agreement_text || '').trim().split('\n')[0] || 'No agreement';
-  const extras = (f.agreement_text || '').match(/ADDITIONAL TERMS: [^\n]+/g) || [];
-
-  const linesTable = (
-    <div style={{ overflowX: 'auto' }}>
-      <table className="items stack"><thead><tr><th>Type</th><th style={{ minWidth: 180 }}>Description</th><th>Qty</th><th>Unit</th><th>Your cost</th><th>Price</th><th>Tax</th><th className="num">Amount</th><th></th></tr></thead>
-        <tbody>{items.map((it, i) => (
-          <tr key={i}>
-            <td data-l="Type"><select disabled={locked} value={it.kind} onChange={(e) => upd(i, 'kind', e.target.value)}><option value="labor">Labor</option><option value="material">Material</option><option value="other">Other</option></select></td>
-            <td data-l="Description"><input disabled={locked} value={it.description} onChange={(e) => upd(i, 'description', e.target.value)} /></td>
-            <td data-l="Qty" style={{ width: 64 }}><input disabled={locked} type="number" step="0.25" value={it.qty} onChange={(e) => upd(i, 'qty', e.target.value)} /></td>
-            <td data-l="Unit" style={{ width: 64 }}><input disabled={locked} value={it.unit || ''} onChange={(e) => upd(i, 'unit', e.target.value)} /></td>
-            <td data-l="Your cost" style={{ width: 90 }}><input disabled={locked} type="number" step="0.01" value={it.unit_cost} onChange={(e) => upd(i, 'unit_cost', e.target.value)} /></td>
-            <td data-l="Price" style={{ width: 90 }}><input disabled={locked} type="number" step="0.01" value={it.unit_price} onChange={(e) => upd(i, 'unit_price', e.target.value)} /></td>
-            <td data-l="Tax"><input disabled={locked} type="checkbox" checked={!!it.taxable} onChange={(e) => upd(i, 'taxable', e.target.checked)} /></td>
-            <td data-l="Amount" className="num">{fmt$((Number(it.qty) || 0) * (Number(it.unit_price) || 0))}</td>
-            <td data-l="">{!locked && <button className="link" aria-label="Remove line" onClick={() => setItems((x) => x.filter((_, j) => j !== i))}>✕</button>}</td>
-          </tr>))}</tbody></table>
-    </div>);
-  const totalsBox = (
-    <div className="totals" style={{ marginTop: 10 }}>
-      <div className="muted"><span>Your cost</span><span>{fmt$(cost)}</span></div>
-      <div className="muted"><span>Your profit</span><span>{fmt$(profit)}{t.subtotal > 0 ? ` (${Math.round((profit / t.subtotal) * 100)}%)` : ''}</span></div>
-      <div><span>Subtotal</span><span>{fmt$(t.subtotal)}</span></div>
-      {t.tax > 0 && <div><span>Tax</span><span>{fmt$(t.tax)}</span></div>}
-      <div className="grand"><span>{W.Who} total</span><span>{fmt$(t.total)}</span></div>
-      {deposit > 0 && <div className="muted"><span>Deposit to start ({Number(f.deposit_pct)}%)</span><span>{fmt$(deposit)}</span></div>}
-    </div>);
-  const setField = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-
-  // ----- draft: one step at a time -----
-  if (!locked) return (
-    <div className="wizard" style={{ borderTop: '1px solid #ddd', paddingTop: 10, marginTop: 10 }}>
-      <div className="spread"><strong>Estimate #{est.number}</strong><span className="badge">draft</span></div>
-      <ol className="wizsteps" aria-label="Estimate steps">
-        {EST_STEPS.map((s, i) => (
-          <li key={s}><button type="button" className={'wizstep' + (i === step ? ' on' : '') + (i < step ? ' done' : '')} aria-current={i === step ? 'step' : undefined}
-            disabled={busy || (i > step && !priced.length)} onClick={() => go(i)}><span className="n">{i < step ? '✓' : i + 1}</span><span className="t">{s}</span></button></li>))}
-      </ol>
-      <div className="small muted">Step {step + 1} of {EST_STEPS.length}</div>
-      <h3 style={{ margin: '6px 0 4px' }}>{EST_STEPS[step]}</h3>
-
-      {step === 0 && (<>
-        <p className="small muted">What the job costs you and what you charge. Use "Apply markup" to fill every price from your cost.</p>
-        {linesTable}
-        <div className="btns">
-          <button className="btn sm alt" onClick={() => setItems((x) => [...x, blankEstItem()])}>+ Add line</button>
-          {(req.scope || []).length > 0 && <button className="btn sm alt" onClick={refill}>Fill from scope & my rates</button>}
-          <span className="linkbox"><span className="small" style={{ fontWeight: 700 }}>Markup</span><input aria-label="Markup %" type="number" style={{ width: 64 }} value={f.markup_pct} onChange={setField('markup_pct')} /><span className="small">%</span><button className="btn sm alt" style={{ whiteSpace: 'nowrap' }} onClick={applyMarkup}>Apply {Number(f.markup_pct) || 0}% markup</button></span>
-        </div>
-        {notes.length > 0 && <ul className="small muted" style={{ margin: '8px 0 0 18px' }}>{notes.map((x) => <li key={x}>{x}</li>)}</ul>}
-        <div className="spread" style={{ marginTop: 8 }}><span className="small muted">{priced.length} priced line{priced.length === 1 ? '' : 's'}</span><strong>Subtotal {fmt$(t.subtotal)}</strong></div>
-      </>)}
-
-      {step === 1 && (<>
-        <p className="small muted">How much tax, how much down to start, and how long the price holds.</p>
-        <div className="row">
-          <div><label>Tax %</label><input type="number" step="0.001" value={f.tax_rate_pct} onChange={setField('tax_rate_pct')} /></div>
-          <div><label>Deposit %</label><input type="number" value={f.deposit_pct} onChange={setField('deposit_pct')} /></div>
-          <div><label>Valid until</label><input type="date" value={f.valid_until || ''} onChange={setField('valid_until')} /></div>
-        </div>
-        {totalsBox}
-      </>)}
-
-      {step === 2 && (<>
-        <p className="small muted">The {W.who} reads this on the estimate. Keep it plain: what you'll do and where.</p>
-        <label htmlFor={`scope-${est.id}`}>Scope of work ({W.who} sees this)</label>
-        <textarea id={`scope-${est.id}`} style={{ minHeight: 160 }} value={f.scope_text || ''} onChange={setField('scope_text')} />
-      </>)}
-
-      {step === 3 && (<>
-        <p className="small muted">Picked for this job: <strong>{propertyLabel(req) || (req.property_kind === 'commercial' ? 'Commercial' : 'Homeowner')}</strong> · client is <strong>{CLIENT_ROLE_LABEL[clientRole(req)]}</strong>.</p>
-        <div className="card soft" style={{ margin: '6px 0' }}>
-          <strong>{agreementTitle}</strong>
-          {extras.length > 0 && <ul className="small" style={{ margin: '6px 0 0 18px' }}>{extras.map((x) => <li key={x}>{x.replace('ADDITIONAL TERMS: ', 'Extra terms: ')}</li>)}</ul>}
-          {!agreementFits && <div className="small" style={{ marginTop: 6 }}>This has been changed from the standard agreement for this job.{' '}
-            <button className="link small" onClick={() => setF((x) => ({ ...x, agreement_text: agreementFor(req, settings) }))}>Put the standard one back</button></div>}
-        </div>
-        <button className="link small" onClick={() => setShowAgreement((v) => !v)}>{showAgreement ? 'Hide agreement' : 'Read / edit the full agreement'}</button>
-        {showAgreement && <textarea aria-label="Agreement" style={{ minHeight: 260, fontSize: '.85rem' }} value={f.agreement_text || ''} onChange={setField('agreement_text')} />}
-      </>)}
-
-      {step === 4 && (<>
-        <p className="small muted">Check it over. Once sent it's locked (you can void it and start a new one).</p>
-        <div className="review">
-          <div><span>Sending to</span><span>{c.name}{c.phone ? ` · ${c.phone}` : ''}{c.email ? ` · ${c.email}` : ''}</span></div>
-          <div><span>Price lines</span><span>{priced.map((i) => i.description).join(', ')} <button className="link small" onClick={() => go(0)}>Change</button></span></div>
-          <div><span>Total</span><span><strong>{fmt$(t.total)}</strong>{t.tax > 0 ? ` incl. ${fmt$(t.tax)} tax` : ''}{deposit > 0 ? ` · ${fmt$(deposit)} deposit` : ''} <button className="link small" onClick={() => go(1)}>Change</button></span></div>
-          <div><span>Good until</span><span>{f.valid_until ? fmtDate(f.valid_until) : '—'}</span></div>
-          <div><span>Scope</span><span style={{ whiteSpace: 'pre-wrap' }}>{(f.scope_text || '—').slice(0, 400)} <button className="link small" onClick={() => go(2)}>Change</button></span></div>
-          <div><span>Agreement</span><span>{agreementTitle}{extras.length ? ` + ${extras.length} extra section${extras.length > 1 ? 's' : ''}` : ''} <button className="link small" onClick={() => go(3)}>Change</button></span></div>
-          <div><span>Your profit</span><span>{fmt$(profit)}{t.subtotal > 0 ? ` (${Math.round((profit / t.subtotal) * 100)}%)` : ''}</span></div>
-        </div>
-        <div className="btns"><a className="btn sm alt" href={url} target="_blank" rel="noreferrer">Preview what the {W.who} sees</a></div>
-      </>)}
-
-      {msg && <div className={msg === 'Saved.' ? 'ok small' : 'err small'} style={{ marginTop: 6 }}>{msg}</div>}
-      <div className="wiznav">
-        {step > 0 ? <button className="btn alt" disabled={busy} onClick={() => go(step - 1)}>← Back</button> : <span />}
-        <button className="link small" disabled={busy} onClick={doSave}>Save draft</button>
-        {step < EST_STEPS.length - 1
-          ? <button className="btn" disabled={busy} onClick={() => go(step + 1)}>Next: {EST_STEPS[step + 1]} →</button>
-          : <button className="btn" disabled={busy} onClick={send}>Send to {W.who} →</button>}
-      </div>
-    </div>);
-
-  // ----- sent, signed, declined or void: read-only -----
-  return (
-    <div style={{ borderTop: '1px solid #ddd', paddingTop: 10, marginTop: 10 }}>
-      <div className="spread"><strong>Estimate #{est.number}</strong><span className={'badge' + (est.status === 'signed' ? ' solid' : '')}>{est.status}</span></div>
-      {est.status === 'void' ? <p className="small muted">Voided.</p> : (<>
-        {linesTable}
-        <div className="row">
-          <div><label>Markup %</label><input disabled type="number" value={f.markup_pct} /></div>
-          <div><label>Tax %</label><input disabled type="number" value={f.tax_rate_pct} /></div>
-          <div><label>Deposit %</label><input disabled type="number" value={f.deposit_pct} /></div>
-          <div><label>Valid until</label><input disabled type="date" value={f.valid_until || ''} /></div>
-        </div>
-        {totalsBox}
-        <label>Scope of work ({W.who} sees this)</label>
-        <textarea disabled value={f.scope_text || ''} />
-        <button className="link small" onClick={() => setShowAgreement((v) => !v)}>{showAgreement ? 'Hide agreement' : 'View agreement for this estimate'}</button>
-        {showAgreement && <textarea disabled style={{ minHeight: 260, fontSize: '.85rem' }} value={f.agreement_text || ''} />}
-        <div className="btns">
-          {['sent', 'viewed', 'declined'].includes(est.status) && <button className="btn sm danger" onClick={voidIt}>Void</button>}
-          <a className="btn sm alt" href={url} target="_blank" rel="noreferrer">View {W.who} page</a>
-        </div>
-        {est.status !== 'signed' && est.status !== 'declined' && <SendBox url={url} phone={c.phone} email={c.email} smsText={text} subject={`Your estimate from ${settings.business_name}`} />}
-        <div className="small muted">{est.sent_at && `Sent ${fmtDateTime(est.sent_at)}`}{est.viewed_at && ` · Opened ${fmtDateTime(est.viewed_at)}`}</div>
-        {est.status === 'declined' && <div className="err small">Declined{est.declined_reason ? `: ${est.declined_reason}` : ''}</div>}
-        {sig && (<div className="card soft" style={{ marginTop: 10 }}>
-          <strong>Signed by {sig.signer_name}</strong> · {fmtDateTime(sig.signed_at)}<br />
-          <img className="sigimg" src={sig.signature_png} alt="signature" />
-          <div className="small muted">Fingerprint {sig.doc_hash.slice(0, 16)}… · IP {sig.ip || 'n/a'}</div>
-        </div>)}
-      </>)}
-    </div>
-  );
-}
-
-// ----- Step 4: schedule & work order -----
+// ----- schedule & work order -----
 const WINDOW_START = { Morning: '08:00', Afternoon: '12:00', Evening: '17:00', 'Any time': '09:00' };
 
-function JobsSection({ req, subs, settings, reload }) {
+export function JobsSection({ req, subs, settings, reload }) {
   const W = words(req);
   const signed = req.estimates.find((e) => e.status === 'signed');
   const proposals = signed?.time_proposals || [];
@@ -1400,7 +796,7 @@ function JobsSection({ req, subs, settings, reload }) {
   if (!signed && !active.length && req.status !== 'approved') return null; // agreed projects have no estimate but still need a date
   return (
     <div className="card" id="step-job">
-      <h2>3 · Schedule &amp; work order</h2>
+      <h2>Schedule &amp; work order</h2>
       {proposals.length > 0 && !active.length && (<>
         <p>{W.Who} suggested:</p>
         <div className="btns">{proposals.map((p) => <button key={p.id} className="btn sm alt" onClick={() => pick(p)}>{fmtDate(p.proposed_date)} · {p.window_label}</button>)}
@@ -1437,7 +833,7 @@ function JobsSection({ req, subs, settings, reload }) {
               <SendBox url={wo} phone={j.subcontractors?.phone} email={j.subcontractors?.email} smsText={subText} subject={`Work order: Job #${req.number}, ${when}`} />
             </>)}
             {j.completion_notes && <div className="small" style={{ whiteSpace: 'pre-wrap' }}>Completion notes: {j.completion_notes}</div>}
-            <JobPhotosPayout j={j} req={req} reload={reload} />
+            <JobPhotosPayout j={j} req={req} reload={reload} show="photos" />
             <div className="btns">
               {['scheduled', 'in_progress'].includes(j.status) && <button className="btn sm alt" title="Subs normally finish from their work order with photos" onClick={async () => { await sb.from('jobs').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', j.id); await sb.from('requests').update({ status: 'completed' }).eq('id', req.id); await logActivity(req.id, 'Job marked complete'); reload(); }}>Mark complete</button>}
               {j.status === 'scheduled' && <button className="btn sm danger" onClick={async () => { if (window.confirm('Cancel this scheduled job?')) { await sb.from('jobs').update({ status: 'cancelled' }).eq('id', j.id); await sb.from('requests').update({ status: 'approved' }).eq('id', req.id); await logActivity(req.id, 'Job cancelled', when); reload(); } }}>Cancel / reschedule</button>}
@@ -1449,8 +845,11 @@ function JobsSection({ req, subs, settings, reload }) {
 }
 
 // ----- job photos + releasing the sub's payment -----
+// A sub's pay has something to show once the job is done or they sent it in.
+export const payDue = (j) => !!j.subcontractors && j.status !== 'cancelled' && (j.status === 'completed' || (j.payout_status || 'not_ready') !== 'not_ready');
 const PAY_METHODS = ['Zelle', 'Venmo', 'Cash App', 'Check', 'Cash', 'Other'];
-function JobPhotosPayout({ j, req, reload }) {
+// show: "photos" on the work order step; everything (photos to check, then pay) on the bill step
+export function JobPhotosPayout({ j, req, reload, show = 'all' }) {
   const [photos, setPhotos] = useState(null);
   const [amt, setAmt] = useState(j.sub_amount ?? '');
   const [method, setMethod] = useState(j.payout_method || 'Zelle');
@@ -1479,7 +878,7 @@ function JobPhotosPayout({ j, req, reload }) {
         {['before', 'after'].map((ph) => (photos.some((x) => x.phase === ph) && <div key={ph}><strong className="small">{ph === 'before' ? 'Before' : 'After'}</strong>
           <div className="photogrid">{photos.filter((x) => x.phase === ph).map((x) => <div key={x.id} className="ph">{x.url && <a href={x.url} target="_blank" rel="noreferrer"><img src={x.url} alt={ph} loading="lazy" /></a>}</div>)}</div></div>))}
       </div>)}
-    {sub && (j.status === 'completed' || j.payout_status !== 'not_ready') && (
+    {show === 'all' && payDue(j) && (
       <div className={j.payout_status === 'paid' ? 'ok' : 'card soft'} style={{ marginTop: 10 }}>
         <strong>{sub.name}'s pay</strong>
         {j.payout_status === 'paid' ? (
@@ -1502,8 +901,8 @@ function JobPhotosPayout({ j, req, reload }) {
   </>);
 }
 
-// ----- Step 5: invoice & payment -----
-function InvoicesSection({ req, settings, reload }) {
+// ----- invoice & payment -----
+export function InvoicesSection({ req, settings, reload }) {
   const [busy, setBusy] = useState(false);
   const signed = req.estimates.find((e) => e.status === 'signed');
   const hasFinal = req.invoices.some((v) => v.kind === 'final' && v.status !== 'void');
@@ -1530,7 +929,7 @@ function InvoicesSection({ req, settings, reload }) {
   if (!signed && !req.invoices.length && !['completed', 'invoiced'].includes(req.status)) return null;
   return (
     <div className="card" id="step-inv">
-      <h2>4 · Invoice &amp; payment</h2>
+      <h2>Invoice &amp; payment</h2>
       {req.invoices.map((v) => <InvoiceEditor key={v.id} inv={v} req={req} settings={settings} reload={reload} />)}
       {!hasFinal && <div className="btns"><button className="btn sm" disabled={busy} onClick={createFinal}>Create final invoice{signed ? ' from estimate' : ''}</button></div>}
     </div>
@@ -1699,7 +1098,7 @@ export function Subs() {
 }
 
 // Older log lines say "customer"; show them as "homeowner" (or "client" on commercial jobs).
-const hw = (t, W = words(null)) => (t == null ? t : String(t).replace(/\bcustomer(s?)\b/g, W.who + '$1').replace(/\bCustomer(s?)\b/g, W.Who + '$1')
+export const hw = (t, W = words(null)) => (t == null ? t : String(t).replace(/\bcustomer(s?)\b/g, W.who + '$1').replace(/\bCustomer(s?)\b/g, W.Who + '$1')
   .replace(/\bhomeowner(s?)\b/g, W.who + '$1').replace(/\bHomeowner(s?)\b/g, W.Who + '$1'));
 
 // ---------------- Settings ----------------

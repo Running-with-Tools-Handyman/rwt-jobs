@@ -106,26 +106,35 @@ def test_job_shows_commercial_type(open_app):
 def open_job(open_app, **extra):
     app = open_app(**OWNER, tables={'requests': [{**JOB, **extra}], 'settings': [{'id': 1, 'business_name': 'RWT'}]})
     app.open(f'/request/{REQ_ID}')
-    expect(app.page.get_by_text('Leaking sink')).to_be_visible()
+    expect(app.page.locator('.rqquote')).to_have_text('Leaking sink')
     return app.page
+
+
+def words_on_every_step(page):
+    """What the job page says on all five steps and behind More (the job, not the sidebar)."""
+    seen = []
+    for step in ('Review', 'Price', 'Estimate', 'Work order', 'Bill'):
+        page.get_by_role('navigation', name='Job steps').get_by_role('button', name=step).click()
+        expect(page.locator('.rqsteps [aria-current=step]')).to_contain_text(step)
+        seen.append(page.locator('.rq').inner_text())
+    page.get_by_role('button', name='More', exact=True).click()
+    seen.append(page.get_by_role('dialog').inner_text())
+    return ' '.join(seen).lower()
 
 
 def test_commercial_job_says_client_and_building(open_app):
     # Catches: homeowner wording left on a commercial job.
     page = open_job(open_app)
     expect(page.get_by_role('heading', name='Main St Dental')).to_be_visible()
-    expect(page.get_by_text('Client job tracker')).to_be_visible()
-    expect(page.get_by_role('heading', name='Property profile')).to_be_visible()
-    expect(page.get_by_role('heading', name='2 · Estimate to client')).to_be_visible()
-    job_text = ' '.join(page.locator('.card, h1').all_inner_texts()).lower()     # the job, not the sidebar
-    assert 'homeowner' not in job_text
+    said = words_on_every_step(page)
+    assert 'client job tracker' in said and 'property profile' in said
+    assert 'homeowner' not in said
 
 
 def test_homeowner_job_keeps_homeowner_words(open_app):
     page = open_job(open_app, property_kind='homeowner', commercial_type=None, business_name=None)
-    expect(page.get_by_text('Homeowner job tracker')).to_be_visible()
-    expect(page.get_by_role('heading', name='Home profile')).to_be_visible()
-    expect(page.get_by_role('heading', name='2 · Estimate to homeowner')).to_be_visible()
+    said = words_on_every_step(page)
+    assert 'homeowner job tracker' in said and 'home profile' in said
 
 
 def test_client_choices_follow_property_kind(open_app):
