@@ -9,6 +9,7 @@
 // SQL: supabase/migrations/20261216_field_app.sql, 20261216_field_app_schedule.sql and 20261219_crew_hours.sql.
 import React, { useEffect, useState } from 'react';
 import { sb, telHref, smsHref, fmtDate, fmtDateTime, STATUS_LABEL } from './lib.js';
+import { isApple } from './platform.jsx';
 import { NavRow } from './nav.jsx';
 import { crowMiles } from './map.jsx';
 import { TimeClock, where } from './payroll.jsx';
@@ -97,7 +98,7 @@ function JobRow({ j, clock, reload, limit }) {
       <div className="fieldaddr">{addressOf(j) || 'No address on file. Call the office.'}</div>
       <div className="btns" style={{ marginTop: 6 }}>
         {addressOf(j) || j.lat != null ? <a className="btn sm" href={directionsHref(j)} target="_blank" rel="noreferrer">Directions</a> : null}
-        {addressOf(j) || j.lat != null ? <a className="btn sm alt" href={appleHref(j)} target="_blank" rel="noreferrer">Apple Maps</a> : null}
+        {isApple && (addressOf(j) || j.lat != null) ? <a className="btn sm alt" href={appleHref(j)} target="_blank" rel="noreferrer">Apple Maps</a> : null}
         {j.phone && <a className="btn sm alt" href={telHref(j.phone)}>Call {first || 'customer'}</a>}
         {j.work_order && <a className="btn sm" href={`#/w/${j.work_order}`}>Open work order</a>}
         <a className="btn sm alt" href={`#/job/${j.id}`}>Project tracker</a>

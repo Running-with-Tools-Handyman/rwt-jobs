@@ -20,8 +20,8 @@ export function SignaturePad({ onChange }) {
     const move = (e) => { if (!drawing.current) return; e.preventDefault(); const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); dirty.current = true; };
     const up = () => { if (!drawing.current) return; drawing.current = false; if (dirty.current) changed.current(c.toDataURL('image/png')); };
     c.addEventListener('pointerdown', down); c.addEventListener('pointermove', move);
-    c.addEventListener('pointerup', up); c.addEventListener('pointerleave', up);
-    return () => { c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointerleave', up); };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('pointerleave', up);
+    return () => { c.removeEventListener('pointerdown', down); c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); c.removeEventListener('pointerleave', up); };
   }, []);
   const clear = () => { const c = ref.current; c.getContext('2d').clearRect(0, 0, c.width, c.height); dirty.current = false; changed.current(''); };
   return (<div><canvas ref={ref} className="sigpad" /><div className="spread small"><span className="muted">Sign above with your finger or mouse</span><button type="button" className="link" onClick={clear}>Clear</button></div></div>);

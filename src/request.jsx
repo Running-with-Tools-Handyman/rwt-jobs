@@ -484,7 +484,7 @@ function LinePrices({ w, fromSub, who, setPricer }) {
             <td data-l="Description"><input aria-label="Description" value={it.description} onChange={(e) => upd(i, 'description', e.target.value)} /></td>
             <td data-l="Qty" style={{ width: 66 }}><input aria-label="Qty" type="number" step="0.25" value={it.qty} onChange={(e) => upd(i, 'qty', e.target.value)} /></td>
             <td data-l="Unit" style={{ width: 66 }}><input aria-label="Unit" value={it.unit || ''} onChange={(e) => upd(i, 'unit', e.target.value)} /></td>
-            <td data-l="Your cost" style={{ width: 92 }}><input aria-label="Your cost" type="number" step="0.01" value={it.unit_cost} onChange={(e) => upd(i, 'unit_cost', e.target.value)} /></td>
+            <td data-l="Your cost" style={{ width: 92 }}><input aria-label="Your cost" type="number" inputMode="decimal" step="0.01" value={it.unit_cost} onChange={(e) => upd(i, 'unit_cost', e.target.value)} /></td>
             <td data-l="Price" style={{ width: 92 }}><input aria-label="Price" type="number" step="0.01" value={it.unit_price} onChange={(e) => upd(i, 'unit_price', e.target.value)} /></td>
             <td data-l="Tax"><input aria-label="Taxed" type="checkbox" checked={!!it.taxable} onChange={(e) => upd(i, 'taxable', e.target.checked)} /></td>
             <td data-l="Amount" className="num">{fmt$((Number(it.qty) || 0) * (Number(it.unit_price) || 0))}</td>

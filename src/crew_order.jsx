@@ -4,6 +4,7 @@
 // Answers come from the portal function (job_view, job_tick, job_on_way, job_extra, job_update).
 import React, { useEffect, useRef, useState } from 'react';
 import { sb, portal, fmt$, fmtDate, fmtDateTime, telHref, smsHref, isPreview } from './lib.js';
+import { CameraButton, webPhoto } from './platform.jsx';
 import { Shell, PreviewBanner, useLoad } from './public.jsx';
 import { NavRow } from './nav.jsx';
 import { Icon } from './job_ui.jsx';
@@ -190,7 +191,7 @@ function Photos({ token, photos, setPhotos, locked }) {
     setErr('');
     const list = [...(files || [])];
     for (let i = 0; i < list.length; i++) {
-      const f = list[i], mime = f.type || 'image/jpeg';
+      const f = await webPhoto(list[i]), mime = f.type || 'image/jpeg';
       setBusy(`Uploading ${i + 1} of ${list.length}…`);
       try {
         const u = await portal('job_photo_url', { token, phase, mime });
@@ -211,7 +212,8 @@ function Photos({ token, photos, setPhotos, locked }) {
         const n = photos.filter((x) => x.phase === phase).length;
         return <label key={phase} className={n ? 'has' : ''}><Icon name="camera" /><strong>{n ? `${word[0].toUpperCase() + word.slice(1)}, ${n} added` : `Add ${word}`}</strong>
           <input type="file" className="sr" accept="image/*" multiple aria-label={`Add ${word} photos`} disabled={!!busy} onChange={(e) => { upload(phase, e.target.files); e.target.value = ''; }} /></label>;
-      })}</div>}
+      })}
+        {[['before', 'before'], ['after', 'after']].map(([phase, word]) => <CameraButton key={'cam-' + phase} className="cam" label={`Take ${word} photo`} disabled={!!busy} onFiles={(files) => upload(phase, files)} />)}</div>}
       {busy && <p className="small" role="status">{busy}</p>}
       {err && <div className="err small" role="alert">{err}</div>}
       {photos.length > 0 && <div className="photogrid">{photos.map((x) => (

@@ -2,6 +2,7 @@
 // used for permits, inspections, RFIs, submittals, safety, punch list, closeout, contacts, sub contracts and bids.
 import React, { useEffect, useState } from 'react';
 import { sb, fmtDate, todayET } from './lib.js';
+import { openStored, webPhoto } from './platform.jsx';
 import { q } from './owner.jsx';
 import { TRADES } from './commercial_calc.js';
 
@@ -10,17 +11,15 @@ export const note = (request_id, event, detail) => sb.from('activity').insert({ 
 export const fileSize = (b) => (!b ? '' : b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`);
 
 // Files live in the private "project" bucket. Returns what gets saved on the record.
-export async function uploadTo(prefix, file) {
+export async function uploadTo(prefix, picked) {
+  const file = await webPhoto(picked);
   const path = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${file.name.replace(/[^\w.-]+/g, '_').slice(-80)}`;
   const { error } = await sb.storage.from('project').upload(path, file, { contentType: file.type || 'application/octet-stream' });
   if (error) throw new Error(/exceeded|too large|413/i.test(error.message) ? `${file.name} is too big to upload (${fileSize(file.size)}). Try a smaller PDF, or split the set into parts.` : error.message);
   return { path, name: file.name, size: file.size };
 }
 export async function openFile(path, onErr) {
-  const w = window.open('', '_blank');   // opened first, or phones block it as a pop-up
-  const { data, error } = await sb.storage.from('project').createSignedUrl(path, 3600);
-  if (error || !data?.signedUrl) { if (w) w.close(); onErr?.(error?.message || 'Could not open the file.'); return; }
-  if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
+  try { await openStored(sb, 'project', path, 3600); } catch (e) { onErr?.(e.message); }
 }
 
 export function TradeSelect({ id, value, onChange, blank = 'Pick a department…' }) {

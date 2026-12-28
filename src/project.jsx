@@ -6,6 +6,7 @@
 // (supabase/migrations/20261216_project_dashboard.sql). Everything here is office-only.
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, fmt$, fmtDate, fmtDateTime, round2, totalsFor, telHref, smsHref, mapHref, STATUS_LABEL, link } from './lib.js';
+import { CameraButton, openStored, webPhoto } from './platform.jsx';
 import { Page, q } from './owner.jsx';
 import { ProjectEquipment, useJobAssets } from './assets.jsx';
 import { jobAssetCosts } from './assets_calc.js';
@@ -505,7 +506,7 @@ function MaterialsCard({ req, reload }) {
       <div className="card soft" style={{ marginTop: 10 }}>
         <div className="row">
           <div style={{ flex: '3 1 200px' }}><label htmlFor="mat-item">Add material</label><input id="mat-item" value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })} placeholder="2x6x12 PT board" onKeyDown={(e) => e.key === 'Enter' && addOne()} /></div>
-          <div><label htmlFor="mat-qty">Qty</label><input id="mat-qty" type="number" min="0" step="any" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} /></div>
+          <div><label htmlFor="mat-qty">Qty</label><input id="mat-qty" type="number" inputMode="decimal" min="0" step="any" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} /></div>
           <div><label htmlFor="mat-unit">Unit</label><input id="mat-unit" value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} placeholder="ea, box, gal" /></div>
           <div><label htmlFor="mat-cost">Cost each</label><input id="mat-cost" inputMode="decimal" value={f.unit_cost} onChange={(e) => setF({ ...f, unit_cost: e.target.value })} placeholder="$" /></div>
           <div><label htmlFor="mat-supplier">Supplier</label><input id="mat-supplier" value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} placeholder="Lowe's" /></div>
@@ -548,7 +549,7 @@ function DailyReports({ req, reload }) {
           {crew.length ? (<>
             <label>Hours on site</label>
             <div className="row">{crew.map((mem) => (
-              <div key={mem.id}><label htmlFor={`dr-h-${mem.id}`} className="small">{mem.name}</label><input id={`dr-h-${mem.id}`} type="number" min="0" step="0.25" value={f.hours[mem.id] ?? ''} onChange={(e) => setF({ ...f, hours: { ...f.hours, [mem.id]: e.target.value } })} placeholder="0" /></div>))}</div>
+              <div key={mem.id}><label htmlFor={`dr-h-${mem.id}`} className="small">{mem.name}</label><input id={`dr-h-${mem.id}`} type="number" inputMode="decimal" min="0" step="0.25" value={f.hours[mem.id] ?? ''} onChange={(e) => setF({ ...f, hours: { ...f.hours, [mem.id]: e.target.value } })} placeholder="0" /></div>))}</div>
           </>) : <p className="small muted">Assign people on the Overview tab to log their hours here.</p>}
           <label htmlFor="dr-done">Work done</label><textarea id="dr-done" value={f.work_done} onChange={(e) => setF({ ...f, work_done: e.target.value })} placeholder="Tore out old deck boards, replaced 3 joists" />
           <label htmlFor="dr-issues">Problems or delays (optional)</label><textarea id="dr-issues" value={f.issues} onChange={(e) => setF({ ...f, issues: e.target.value })} />
@@ -603,7 +604,8 @@ function PhotosCard({ req, reload }) {
     if (!files.length) return;
     setBusy(true); setErr('');
     try {
-      for (const file of files) {
+      for (const picked of files) {
+        const file = await webPhoto(picked);
         const path = `${req.id}/photo-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_').slice(-60)}`;
         const { error } = await sb.storage.from('project').upload(path, file, { contentType: file.type || 'image/jpeg' });
         if (error) throw error;
@@ -629,6 +631,7 @@ function PhotosCard({ req, reload }) {
         <div style={{ flex: '2 1 200px' }}><label htmlFor="ph-cap">Caption (optional)</label><input id="ph-cap" value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Framing done, ready for inspection" /></div>
         <label className={'btn sm' + (busy ? ' disabled' : '')} style={{ flex: '0 0 auto', margin: 0 }}>{busy ? 'Uploading…' : 'Add photos'}
           <input type="file" accept="image/*" multiple hidden disabled={busy} onChange={(e) => upload([...e.target.files])} aria-label="Add photos" /></label>
+        <CameraButton onFiles={upload} disabled={busy} style={{ flex: '0 0 auto', margin: 0 }} />
       </div>
       <p className="small muted">Progress photos are only seen by the office. The sub's before and after photos and the client's photos show here too.</p>
       {err && <div className="err">{err}</div>}
@@ -686,10 +689,7 @@ function DocumentsCard({ req, skip = '', onChanged = null }) {
     setBusy(false);
   };
   const open = async (d) => {
-    const w = window.open('', '_blank');
-    const { data, error } = await sb.storage.from('project').createSignedUrl(d.storage_path, 3600);
-    if (error || !data?.signedUrl) { if (w) w.close(); setErr(error?.message || 'Could not open the file.'); return; }
-    if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
+    try { await openStored(sb, 'project', d.storage_path, 3600); } catch (e) { setErr(e.message); }
   };
   const del = async (d) => {
     if (!window.confirm(`Delete "${d.name}"?`)) return;
@@ -756,9 +756,7 @@ function ReceiptsCard({ req, reload }) {
     setBusy(false);
   };
   const open = async (r) => {
-    const { data, error } = await sb.storage.from('project').createSignedUrl(r.storage_path, 300);
-    if (error) return setErr(error.message);
-    window.open(data.signedUrl, '_blank', 'noopener');
+    try { await openStored(sb, 'project', r.storage_path); } catch (e) { setErr(e.message); }
   };
   const del = async (r) => {
     if (!window.confirm(`Delete the ${r.vendor} receipt for ${fmt$(r.amount)}?`)) return;

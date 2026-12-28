@@ -144,7 +144,7 @@ label.btn input[hidden] { display: none; }
 .bugbtn { position: fixed; right: 16px; bottom: 16px; z-index: 880; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; font: inherit; font-size: .85rem; font-weight: 800; color: #fff; background: #000; border: 2px solid #fff; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer; opacity: .85; }
 .bugbtn:hover, .bugbtn:focus-visible { opacity: 1; }
 .bugback { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: flex-end; padding: 16px; }
-.bugsheet { width: 100%; max-width: 460px; max-height: calc(100vh - 32px); overflow: auto; background: #fff; border: 2px solid #000; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.bugsheet { width: 100%; max-width: 460px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; background: #fff; border: 2px solid #000; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .bughead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bughead h2 { margin: 0; }
 .bugx { font: inherit; font-size: 1.6rem; line-height: 1; width: 40px; height: 40px; background: #fff; border: 2px solid #000; cursor: pointer; }
@@ -169,7 +169,7 @@ label.btn input[hidden] { display: none; }
   .bugbtn { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); padding: 10px; }
   .bugbtn span { display: none; }
   .bugback { padding: 0; align-items: flex-end; }
-  .bugsheet { max-width: none; max-height: 92vh; border-width: 2px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .bugsheet { max-width: none; max-height: 92vh; max-height: 92dvh; border-width: 2px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
 @media print { .bugui { display: none !important; } }
 
@@ -257,7 +257,7 @@ button.tile.dark { color: #fff; }
 .pbar.big { height: 18px; border: 2px solid #000; background: #fff; }
 .pdtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0; }
 .pdgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-@media (max-width: 900px) { .pdgrid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .pdgrid { grid-template-columns: minmax(0, 1fr); } }
 .crewrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .crewrow:first-child { border-top: 0; }
 .crewtag { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; padding: 3px 7px; background: #000; color: #fff; flex: 0 0 auto; }
@@ -282,9 +282,9 @@ table.mats tr.done td { color: #0a5a22; }
 @media (max-width: 420px) { .row.addrrow { flex-wrap: wrap; } .addrrow .addrcity { flex: 1 1 100%; } .addrrow .addrstate, .addrrow .addrzip { flex: 1 1 0; } }
 
 /* ---------- office sidebar (glassy panel down the left, see src/sidebar.jsx) ---------- */
-.shell { display: flex; align-items: flex-start; min-height: 100vh; }
+.shell { display: flex; align-items: flex-start; min-height: 100vh; min-height: 100dvh; }
 .shellmain { flex: 1 1 auto; min-width: 0; }
-.side { --accent: #1e3a8a; --accent-hi: #3d5fd0; --sb-w: 268px; --sb-pad: 14px; position: sticky; top: 0; height: 100vh; padding: 12px 0 12px 12px; flex: 0 0 auto; z-index: 960; }
+.side { --accent: #1e3a8a; --accent-hi: #3d5fd0; --sb-w: 268px; --sb-pad: 14px; position: sticky; top: 0; height: 100vh; height: 100dvh; padding: 12px 0 12px 12px; flex: 0 0 auto; z-index: 960; }
 .side.folded { --sb-w: 78px; }
 .sidein {
   position: relative; width: var(--sb-w); height: 100%; display: flex; flex-direction: column; gap: 10px;
@@ -407,7 +407,7 @@ table.mats tr.done td { color: #0a5a22; }
   .side.open .sidein { width: min(300px, calc(100vw - 40px)); }
   .side .sbitem.on { margin-right: var(--sb-pad); border-radius: 16px; }
   .side .sbitem.on::before, .side .sbitem.on::after { display: none; }
-  .sbback { display: block; position: fixed; inset: 0; z-index: 955; background: rgba(0, 0, 0, .5); backdrop-filter: blur(2px); }
+  .sbback { display: block; position: fixed; inset: 0; z-index: 955; background: rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
   .sbsearch kbd { display: none; }
 }
 @media print { .side, .sbback { display: none !important; } }
@@ -424,7 +424,7 @@ table.mats tr.done td { color: #0a5a22; }
 .glassy {
   --glass: linear-gradient(150deg, rgba(18,18,18,.8), rgba(6,6,6,.72));
   --edge: rgba(255,255,255,.85);
-  min-height: 100vh; color: #fff; background-color: #000;
+  min-height: 100vh; min-height: 100dvh; color: #fff; background-color: #000;
   background-image:
     linear-gradient(rgba(0,0,0,.62), rgba(0,0,0,.62)),
     var(--bp-section, none), var(--bp-elev, none),
@@ -692,7 +692,7 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
 .light {
   --ov-bg: #eef0f7; --ov-card: #fff; --ov-line: rgba(20,30,80,.09); --ov-text: #0d1020; --ov-muted: #6b7187;
   --ov-accent: #2747d8; --ov-accent2: #1d3fa8; --ov-shadow: 0 14px 36px rgba(30,40,110,.10);
-  min-height: 100vh; background: var(--ov-bg); color: var(--ov-text);
+  min-height: 100vh; min-height: 100dvh; background: var(--ov-bg); color: var(--ov-text);
 }
 .light .wrap.owner { padding-top: 14px; }
 .overview .wrap.owner { max-width: 1480px; }
@@ -1272,3 +1272,62 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
   .dayrow { grid-template-columns: minmax(0, 1fr); } .dayrow h3 small { display: inline; margin-left: 8px; }
   .tl-toast { bottom: calc(74px + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- every device (see src/platform.jsx) ----------
+   Kept last so it wins. Widths: phone up to 700px, tablet and phone-on-its-side 701 to 1100px, computer above. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* a phone on its side: keep clear of the camera notch */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+a, button, label, select, summary, input { touch-action: manipulation; }   /* no zoom on a quick double tap */
+.bugsheet, .side .sbscroll, .tl-pop { overscroll-behavior: contain; }
+.offnote { position: sticky; top: 0; z-index: 970; padding: 8px 14px; padding-top: calc(8px + env(safe-area-inset-top)); background: #7a2e00; color: #fff; font-weight: 700; font-size: .9rem; text-align: center; }
+.getapp ol { margin: 0; padding-left: 20px; } .getapp li { margin: 4px 0; }
+.wophotos .cam { min-height: 48px; border-style: solid; font-weight: 700; } .wophotos .cam:focus-within, label.btn:focus-within { outline: 3px solid rgba(39,71,216,.45); }
+.light .sbsearch input, .light .sbsearch input:focus { border: 0; border-radius: 0; background: none; box-shadow: none; }
+
+/* wide content stays inside the screen: number tiles shrink, tables slide sideways in their own card */
+.tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tile { min-width: 0; } .tnum { overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+  .light .tnum, .light .pdtiles .tnum { font-size: clamp(1.25rem, 3vw, 2rem); } .light .tile { padding: 14px 12px; }
+  .slide, .light .card:has(> table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .rqsteps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .rqsteps button { min-width: 0; flex-direction: column; gap: 3px; padding: 7px 0; font-size: .8rem; text-align: center; }
+}
+@media (max-width: 700px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .light .tnum, .light .pdtiles .tnum { font-size: clamp(1.4rem, 7vw, 2rem); }
+  .light .badge { white-space: normal; }
+}
+/* a phone on its side is short: the menu scrolls as one piece so every screen can be reached */
+@media (min-width: 701px) and (max-height: 520px) {
+  .side .sidein { overflow-y: auto; } .side .sbscroll { flex: 0 0 auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+}
+
+/* fingers: big enough to hit, and 16px boxes so iPhones and iPads don't zoom in when you tap one */
+@media (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; min-height: 44px; }
+  .btn.sm, .sbsechead, .sbmore, .tabs .btn, .mkquick, .maptoggle button, .ovtabs button { min-height: 40px; }
+  .btn.sm { display: inline-flex; align-items: center; justify-content: center; }
+  button.link, .linkish { min-height: 36px; }
+  .sbmore { min-width: 40px; }
+}
+@media (hover: none) { /* a tap must not leave a button looking lifted or pressed */
+  .btn:hover, .glassy .btn:hover, .tile:hover, .bigcard:hover, .ovchip:hover, .ovjob:hover, .sidebtn:hover, .sbhandle:hover { transform: none !important; }
+  .light .backbtn:hover { background: #fff; color: #000; }
+}
+
+/* Safari sizes date and time boxes its own way: keep them in line with the rest */
+input[type=date], input[type=time], input[type=datetime-local], input[type=month] { min-width: 0; max-width: 100%; }
+.on-ios input[type=date], .on-ios input[type=time], .on-ios input[type=datetime-local], .on-ios input[type=month] { -webkit-appearance: none; appearance: none; }
+/* and draws drop-downs grey and glossy: same white box and arrow as everywhere else */
+.on-ios select, .on-mac select { -webkit-appearance: none; appearance: none; padding-right: 30px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23555' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 11px center; }
+input::-webkit-date-and-time-value { text-align: left; }
+
+/* Windows: slim scroll bars inside cards, and the picked tab still shows in high contrast mode */
+.on-pc .shell * { scrollbar-width: thin; } .on-pc .side .sbscroll { scrollbar-width: none; }
+@media (forced-colors: active) {
+  .on, .btn:not(.alt):not(.danger), .badge { border: 1px solid ButtonText; } .on { outline: 2px solid Highlight; outline-offset: -2px; }
+  .pbar > span { background: Highlight; forced-color-adjust: none; }
+}
+@media print { body { padding: 0; } .offnote { display: none; } }

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   sb, link, appBase, fmt$, fmtDate, fmtDateTime, telHref, smsHref, mailHref, round2, totalsFor, STATUS_LABEL, CUSTOMER_STAGE, fmtVisit, FILTERS, jobHref,
 } from './lib.js';
+import { GetApp } from './platform.jsx';
 import { AddressBlock, AddressInput, NameFields, joinAddress, splitAddress } from './address.jsx';
 import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { MediaGrid } from './public.jsx';
@@ -445,7 +446,7 @@ export function NewRequest({ project = false }) {
           <input id="business-name" value={f.business_name} onChange={set('business_name')} placeholder="Main St Dental" />
         </>}
         <NameFields required who={f.property_kind === 'commercial' ? 'Contact ' : 'Homeowner '} value={f.name} onChange={(v) => setF((x) => ({ ...x, name: v }))} />
-        <div className="row"><div><label>Phone</label><input required value={f.phone} onChange={set('phone')} /></div>
+        <div className="row"><div><label>Phone</label><input type="tel" required value={f.phone} onChange={set('phone')} /></div>
           <div><label>Email</label><input type="email" value={f.email} onChange={set('email')} /></div></div>
         <AddressBlock required label="Street address" value={f}
           onChange={(p) => setF((x) => ({ ...x, ...p, ...(p.address !== undefined && p.town === undefined ? { place_id: null, lat: null, lng: null } : {}) }))}
@@ -465,7 +466,7 @@ export function NewRequest({ project = false }) {
           {dated && <div className="row">
             <div><label htmlFor="start-date">{f.stage === 'in_progress' ? 'Started on' : 'Date'}</label><input id="start-date" type="date" required value={f.date} onChange={set('date')} /></div>
             <div><label htmlFor="start-time">Start time</label><input id="start-time" type="time" value={f.time} onChange={set('time')} /></div>
-            <div><label htmlFor="hours">Hours</label><input id="hours" type="number" step="0.5" value={f.hours} onChange={set('hours')} /></div>
+            <div><label htmlFor="hours">Hours</label><input id="hours" type="number" inputMode="decimal" step="0.5" value={f.hours} onChange={set('hours')} /></div>
             <div><label htmlFor="who">Who's doing it</label><select id="who" value={f.sub_id} onChange={set('sub_id')}><option value="">Me</option>{subs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
           </div>}
           <label htmlFor="notes">Notes for you (optional)</label><textarea id="notes" value={f.notes} onChange={set('notes')} placeholder="50% deposit on start, rest when done" />
@@ -779,7 +780,7 @@ export function JobPhotosPayout({ j, req, reload, show = 'all' }) {
         ) : (<>
           <div className="small">{j.payout_status === 'submitted' ? `Submitted with ${after.length} after photo${after.length === 1 ? '' : 's'} — check them, then release.` : j.payout_status === 'on_hold' ? 'On hold.' : 'Not submitted by the sub (marked complete from the office).'}</div>
           <div className="row">
-            <div><label>Amount</label><input type="number" step="0.01" value={amt} onChange={(e) => setAmt(e.target.value)} /></div>
+            <div><label>Amount</label><input type="number" inputMode="decimal" step="0.01" value={amt} onChange={(e) => setAmt(e.target.value)} /></div>
             <div><label>Paid by</label><select value={method} onChange={(e) => setMethod(e.target.value)}>{PAY_METHODS.map((m) => <option key={m}>{m}</option>)}</select></div>
             <div style={{ flex: '2 1 200px' }}><label>Note (check #, etc.)</label><input value={note} onChange={(e) => setNote(e.target.value)} /></div>
           </div>
@@ -902,7 +903,7 @@ function InvoiceEditor({ inv, req, settings, reload }) {
         {inv.payments.length > 0 && <div className="small">{inv.payments.map((p) => <div key={p.id}>{fmtDate(p.paid_at)} · {fmt$(p.amount)} · {p.method}{p.note ? ` · ${p.note}` : ''}</div>)}</div>}
         {locked && balance > 0 && (
           <div className="row" style={{ marginTop: 8 }}>
-            <div><label>Record payment</label><input type="number" step="0.01" placeholder={String(balance)} value={pay.amount} onChange={(e) => setPay((x) => ({ ...x, amount: e.target.value }))} /></div>
+            <div><label>Record payment</label><input type="number" inputMode="decimal" step="0.01" placeholder={String(balance)} value={pay.amount} onChange={(e) => setPay((x) => ({ ...x, amount: e.target.value }))} /></div>
             <div><label>Method</label><select value={pay.method} onChange={(e) => setPay((x) => ({ ...x, method: e.target.value }))}>{['check', 'cash', 'zelle', 'card', 'other'].map((m) => <option key={m}>{m}</option>)}</select></div>
             <div><label>Note</label><input value={pay.note} onChange={(e) => setPay((x) => ({ ...x, note: e.target.value }))} placeholder="Check #" /></div>
             <div style={{ flex: '0 0 auto' }}><button className="btn sm" disabled={busy} onClick={record}>Record</button></div>
@@ -954,10 +955,10 @@ export function Subs() {
         <form className="card" onSubmit={save}>
           <NameFields required value={f.name} onChange={(v) => setF((x) => ({ ...x, name: v }))} />
           <label>Company</label><input value={f.company || ''} onChange={set('company')} />
-          <div className="row"><div><label>Mobile</label><input value={f.phone || ''} onChange={set('phone')} /></div><div><label>Email</label><input type="email" value={f.email || ''} onChange={set('email')} /></div></div>
+          <div className="row"><div><label>Mobile</label><input type="tel" value={f.phone || ''} onChange={set('phone')} /></div><div><label>Email</label><input type="email" value={f.email || ''} onChange={set('email')} /></div></div>
           <label>Trades</label><input value={f.trades || ''} onChange={set('trades')} placeholder="Plumbing, drywall" />
           <AddressBlock label="Starts from (home or shop): street" value={f._addr || splitAddress(f.home_address)} onChange={(p) => setF((x) => { const a = { ...(x._addr || splitAddress(x.home_address)), ...p }; return { ...x, _addr: a, home_address: joinAddress(a) }; })} />
-          <div className="row"><div style={{ flex: '0 1 160px' }}><label>Cost per mile</label><input type="number" step="0.01" min="0" max="5" value={f.cost_per_mile ?? 0.7} onChange={set('cost_per_mile')} /></div></div>
+          <div className="row"><div style={{ flex: '0 1 160px' }}><label>Cost per mile</label><input type="number" inputMode="decimal" step="0.01" min="0" max="5" value={f.cost_per_mile ?? 0.7} onChange={set('cost_per_mile')} /></div></div>
           <p className="small muted" style={{ margin: 0 }}>Used for drive time and fuel cost on the sub's job links. The sub can also set it themselves. Never shown to homeowners.</p>
           <div className="row"><div><label>SC registration / license #</label><input value={f.sc_registration || ''} onChange={set('sc_registration')} /></div><div><label>Insurance expires</label><input type="date" value={f.insurance_expires || ''} onChange={set('insurance_expires')} /></div></div>
           <label>Notes</label><textarea value={f.notes || ''} onChange={set('notes')} />
@@ -1010,15 +1011,16 @@ export function Settings() {
     <Page>
       <h1>Settings</h1>
       <PasswordCard />
+      <GetApp />
       <AccessList />
       <div className="card">
-        <div className="row"><div><label>Business name</label><input value={f.business_name} onChange={set('business_name')} /></div><div><label>Phone</label><input value={f.business_phone} onChange={set('business_phone')} /></div><div><label>Email</label><input value={f.business_email} onChange={set('business_email')} /></div></div>
+        <div className="row"><div><label>Business name</label><input value={f.business_name} onChange={set('business_name')} /></div><div><label>Phone</label><input type="tel" value={f.business_phone} onChange={set('business_phone')} /></div><div><label>Email</label><input type="email" value={f.business_email} onChange={set('business_email')} /></div></div>
         <label>Service area</label><input value={f.service_area} onChange={set('service_area')} />
         <div className="row">
-          <div><label>Default markup %</label><input type="number" value={f.default_markup_pct} onChange={set('default_markup_pct')} /></div>
-          <div><label>Sales tax %</label><input type="number" step="0.001" value={f.tax_rate_pct} onChange={set('tax_rate_pct')} /></div>
-          <div><label>Default deposit %</label><input type="number" value={f.default_deposit_pct} onChange={set('default_deposit_pct')} /></div>
-          <div><label>Estimates valid (days)</label><input type="number" value={f.estimate_valid_days} onChange={set('estimate_valid_days')} /></div>
+          <div><label>Default markup %</label><input type="number" inputMode="decimal" value={f.default_markup_pct} onChange={set('default_markup_pct')} /></div>
+          <div><label>Sales tax %</label><input type="number" inputMode="decimal" step="0.001" value={f.tax_rate_pct} onChange={set('tax_rate_pct')} /></div>
+          <div><label>Default deposit %</label><input type="number" inputMode="decimal" value={f.default_deposit_pct} onChange={set('default_deposit_pct')} /></div>
+          <div><label>Estimates valid (days)</label><input type="number" inputMode="decimal" value={f.estimate_valid_days} onChange={set('estimate_valid_days')} /></div>
         </div>
         <label>Google Maps key (for address autocomplete)</label>
         <input value={f.maps_api_key || ''} onChange={set('maps_api_key')} placeholder="AIza…" autoComplete="off" />
@@ -1029,14 +1031,14 @@ export function Settings() {
         <p className="small muted">Gaston County's GIS terms say its data may not be "used for trade or commercial purposes" (N.C.G.S. 132-10). Check with Gaston County GIS (tax_gis@gastongov.com, 704-810-5827) before turning this on.</p>
         <h2 style={{ marginTop: 24 }} id="price-book">Price book (fills estimates from the scope, and guides the inspection AI)</h2>
         <div className="row">
-          <div><label>Hourly labor rate $</label><input type="number" value={f.hourly_rate ?? ''} onChange={set('hourly_rate')} /></div>
-          <div><label>Your labor cost per hour $</label><input type="number" value={f.labor_cost_hourly ?? ''} onChange={set('labor_cost_hourly')} placeholder="for profit math" /></div>
-          <div><label>Minimum job $</label><input type="number" value={f.min_charge ?? ''} onChange={set('min_charge')} /></div>
-          <div><label>Material markup %</label><input type="number" value={f.material_markup_pct ?? ''} onChange={set('material_markup_pct')} /></div>
+          <div><label>Hourly labor rate $</label><input type="number" inputMode="decimal" value={f.hourly_rate ?? ''} onChange={set('hourly_rate')} /></div>
+          <div><label>Your labor cost per hour $</label><input type="number" inputMode="decimal" value={f.labor_cost_hourly ?? ''} onChange={set('labor_cost_hourly')} placeholder="for profit math" /></div>
+          <div><label>Minimum job $</label><input type="number" inputMode="decimal" value={f.min_charge ?? ''} onChange={set('min_charge')} /></div>
+          <div><label>Material markup %</label><input type="number" inputMode="decimal" value={f.material_markup_pct ?? ''} onChange={set('material_markup_pct')} /></div>
         </div>
         <div className="row">
-          <div><label>Trip charge $</label><input type="number" value={f.trip_charge ?? ''} onChange={set('trip_charge')} /></div>
-          <div><label>Drive cost per mile $</label><input type="number" step="0.01" value={f.drive_cost_per_mile ?? ''} onChange={set('drive_cost_per_mile')} placeholder="0.70" /></div>
+          <div><label>Trip charge $</label><input type="number" inputMode="decimal" value={f.trip_charge ?? ''} onChange={set('trip_charge')} /></div>
+          <div><label>Drive cost per mile $</label><input type="number" inputMode="decimal" step="0.01" value={f.drive_cost_per_mile ?? ''} onChange={set('drive_cost_per_mile')} placeholder="0.70" /></div>
           <div style={{ flex: '2 1 260px' }}><label>Shop / starting address (drive is measured from here)</label>
             <AddressInput value={f.shop_address || ''} onText={(t) => setF((x) => ({ ...x, shop_address: t, shop_lat: null, shop_lng: null }))}
               onPick={(a) => setF((x) => ({ ...x, shop_address: a.formatted || [a.street, a.town, a.state].filter(Boolean).join(', '), shop_lat: a.lat ?? null, shop_lng: a.lng ?? null }))} />
@@ -1050,7 +1052,7 @@ export function Settings() {
         <label className="check"><input type="checkbox" checked={!!f.review_requests_on} onChange={(e) => setF((x) => ({ ...x, review_requests_on: e.target.checked }))} /> Ask homeowners for a Google review after each completed job</label>
         <div className="row">
           <div style={{ flex: '3 1 300px' }}><label>Google review link</label><input value={f.google_review_url || ''} onChange={set('google_review_url')} placeholder="https://g.page/r/…/review" /></div>
-          <div><label>Hours after completion</label><input type="number" min="1" value={f.review_delay_hours ?? 24} onChange={set('review_delay_hours')} /></div>
+          <div><label>Hours after completion</label><input type="number" inputMode="decimal" min="1" value={f.review_delay_hours ?? 24} onChange={set('review_delay_hours')} /></div>
         </div>
         <p className="small muted">Best link: in your Google Business Profile, choose "Ask for reviews" and copy that link — it opens the review box directly. Requests are emailed automatically to customers who gave an email. Customers with only a phone number wait on your Jobs page for one-tap sending (or a text, once a texting service is connected).</p>
         <label>Payment instructions (shown on invoices)</label><textarea value={f.payment_instructions} onChange={set('payment_instructions')} />

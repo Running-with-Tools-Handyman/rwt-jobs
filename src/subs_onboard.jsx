@@ -3,6 +3,7 @@
 // signs an independent contractor acknowledgment. Tables and functions: supabase/migrations/20261216_sub_onboarding.sql.
 import React, { useEffect, useState } from 'react';
 import { sb, fmtDate, link, smsHref, mailHref, todayET } from './lib.js';
+import { isPhone, openStored, webPhoto } from './platform.jsx';
 import { NavRow } from './nav.jsx';
 import { SignBlock, SignedLine } from './signature.jsx';
 import { TakeTest, Lesson, Links, trainingState, STATE_BADGE } from './hr.jsx';
@@ -24,7 +25,6 @@ const BUSINESS = [['sole', 'Sole proprietor / just me'], ['llc', 'LLC'], ['s_cor
 const PAY = [['check', 'Check'], ['ach', 'Direct deposit (ACH)'], ['zelle', 'Zelle'], ['other', 'Other']];
 export const subPacketLink = (token) => link('/subjoin/' + token);
 const packetText = (first, url) => `Hi ${first || 'there'}, it's Running With Tools Handyman. Before we send you work, please fill out our subcontractor packet: your business info, W-9, license and insurance. It takes about 10 minutes and you can do it on your phone: ${url}`;
-const onPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 const gmailHref = (to, subject, body) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to || '')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back */ }
@@ -40,7 +40,7 @@ export function SubPacketShare({ sub, token }) {
   const url = subPacketLink(token);
   const msg = packetText(String(sub.name || '').split(' ')[0], url);
   const subject = 'Running With Tools subcontractor packet';
-  const phone = onPhone();
+  const phone = isPhone;
   const copy = async (what, text) => setDone((await copyText(text)) ? what : 'fail');
   return (<>
     <div className="linkbox small" style={{ wordBreak: 'break-all', userSelect: 'all' }}>{url}</div>
@@ -95,8 +95,7 @@ export function SubPacketPanel({ sub, onChanged }) {
   const load = () => sb.from('sub_documents').select('*').eq('sub_id', sub.id).order('created_at').then(({ data, error }) => { if (error) setErr(error.message); else setDocs(data || []); });
   useEffect(() => { load(); }, [sub.id]);
   const open = async (d) => {
-    const { data, error } = await sb.storage.from('subs').createSignedUrl(d.file_path, 300);
-    if (error) setErr(error.message); else window.open(data.signedUrl, '_blank', 'noopener');
+    try { await openStored(sb, 'subs', d.file_path); } catch (e) { setErr(e.message); }
   };
   const send = async () => {
     setErr('');
@@ -163,6 +162,7 @@ export function SubJoin({ token }) {
     if (!file) return;
     setBusy(kind); setErr('');
     try {
+      file = await webPhoto(file);
       const ext = (file.name.split('.').pop() || 'jpg').replace(/[^\w]/g, '').slice(0, 5);
       const path = `${token}/${Date.now()}-${kind}.${ext}`;
       const { error } = await sb.storage.from('subs').upload(path, file, { contentType: file.type || 'application/octet-stream' });
@@ -208,7 +208,7 @@ export function SubJoin({ token }) {
         <div className="row"><div><label>Mobile</label><input required type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" /></div><div><label>Email</label><input required type="email" value={f.email} onChange={set('email')} autoComplete="email" /></div></div>
         <label>Mailing address</label><input value={f.home_address} onChange={set('home_address')} autoComplete="street-address" placeholder="Street, city, state, ZIP" />
         <label>Trades you do</label><input value={f.trades} onChange={set('trades')} placeholder="Plumbing, drywall, painting…" />
-        <div className="row"><div><label>Years in business</label><input type="number" min="0" max="80" value={f.years_in_business} onChange={set('years_in_business')} /></div><div><label>Website or Facebook (optional)</label><input value={f.website} onChange={set('website')} /></div></div>
+        <div className="row"><div><label>Years in business</label><input type="number" inputMode="decimal" min="0" max="80" value={f.years_in_business} onChange={set('years_in_business')} /></div><div><label>Website or Facebook (optional)</label><input value={f.website} onChange={set('website')} /></div></div>
       </div>
 
       <div className="card">

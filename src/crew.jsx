@@ -4,6 +4,7 @@
 // SQL: supabase/migrations/20261219_crew_hours.sql. Rules and math: src/hours_review.js.
 import React, { useEffect, useState } from 'react';
 import { sb, fmtDate, todayET } from './lib.js';
+import { CameraButton, webPhoto } from './platform.jsx';
 import {
   reviewItems, needsAction, distanceLabel, weekdaysBetween, TIME_OFF_KIND, TIME_OFF_STATUS,
 } from './hours_review.js';
@@ -51,7 +52,8 @@ export function WrapUp({ requestId, jobLabel, note, where, onDone, onCancel }) {
       let sent = false;
       if (send && (f.work.trim() || files.length)) {
         const photos = [];
-        for (const [i, file] of files.entries()) {
+        for (const [i, picked] of files.entries()) {
+          const file = await webPhoto(picked);
           const path = `${requestId}/photo-crew-${Date.now()}-${i}-${file.name.replace(/[^\w.-]+/g, '_').slice(-60)}`;
           const { error } = await sb.storage.from('project').upload(path, file, { contentType: file.type || 'image/jpeg' });
           if (error) throw error;
@@ -84,7 +86,8 @@ export function WrapUp({ requestId, jobLabel, note, where, onDone, onCancel }) {
       <label className="btn sm alt" style={{ marginTop: 10 }}>
         {files.length ? `${files.length} photo${files.length > 1 ? 's' : ''} picked` : 'Add photos'}
         <input type="file" accept="image/*" multiple hidden aria-label="Add photos" onChange={(e) => setFiles([...e.target.files].slice(0, 12))} />
-      </label>
+      </label>{' '}
+      <CameraButton onFiles={(more) => setFiles((had) => [...had, ...more].slice(0, 12))} style={{ marginTop: 10 }} />
       <div className="btns">
         <button className="btn big danger" disabled={busy || !canSend} onClick={() => finish(true)}>{busy ? 'Working…' : out ? 'Send the report' : 'Clock out and send report'}</button>
         <button className="btn alt" disabled={busy} onClick={() => (out ? onCancel() : finish(false))}>{out ? 'Skip the report' : 'Clock out, no report'}</button>
@@ -183,7 +186,7 @@ export function MyTimeOff() {
             <div><label>Last day off</label><input type="date" aria-label="Last day off" value={f.ends} min={f.starts} onChange={(e) => setDates({ ends: e.target.value })} /></div>
             <div><label>Kind</label><select aria-label="Kind of time off" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
               {Object.entries(TIME_OFF_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-            {f.kind !== 'unpaid' && <div><label>Paid hours</label><input type="number" min="0" max="400" step="0.5" aria-label="Paid hours" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value, touched: true })} /></div>}
+            {f.kind !== 'unpaid' && <div><label>Paid hours</label><input type="number" inputMode="decimal" min="0" max="400" step="0.5" aria-label="Paid hours" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value, touched: true })} /></div>}
           </div>
           <label>Note (optional)</label>
           <input aria-label="Time off note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Family trip" />

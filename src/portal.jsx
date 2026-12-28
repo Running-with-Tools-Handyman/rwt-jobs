@@ -3,6 +3,7 @@
 // owner costs or markup.
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, appBase, fmt$, fmtDate, fmtDateTime, CUSTOMER_STAGE, telHref } from './lib.js';
+import { openStored, webPhoto } from './platform.jsx';
 import { AddressBlock, NameFields } from './address.jsx';
 import { NavRow } from './nav.jsx';
 
@@ -339,7 +340,7 @@ function ProfilePage({ profile, onSaved }) {
       <form className="card" onSubmit={save}>
         <div className="small muted">Email: {profile.email} · {profile.role === 'realtor' ? 'Realtor' : profile.role === 'landlord' ? 'Landlord / property manager' : 'Homeowner'}</div>
         <NameFields value={f.name} onChange={(v) => setF((x) => ({ ...x, name: v }))} />
-        <label>Mobile phone</label><input value={f.phone} onChange={set('phone')} />
+        <label>Mobile phone</label><input type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} />
         {profile.role === 'landlord' && <><label>Company</label><input value={f.brokerage} onChange={set('brokerage')} /></>}
         {profile.role === 'realtor' && <div className="row"><div><label>Brokerage</label><input value={f.brokerage} onChange={set('brokerage')} /></div><div><label>License #</label><input value={f.license} onChange={set('license')} /></div></div>}
         <div className="btns"><button className="btn sm">Save</button></div>
@@ -509,16 +510,15 @@ function PlanTab({ pid, plan, reload }) {
 
 // ---- documents ----
 const safeName = (n) => String(n || 'file').replace(/[^\w.\-]+/g, '_').slice(-80);
-export async function uploadDoc(pid, file, kind) {
+export async function uploadDoc(pid, picked, kind) {
+  const file = await webPhoto(picked);
   const path = `${pid}/${crypto.randomUUID()}-${safeName(file.name)}`;
   const { error } = await sb.storage.from('docs').upload(path, file, { contentType: file.type || 'application/octet-stream' });
   if (error) throw new Error(error.message);
   return rpc('add_document', { pid, p_kind: kind, p_path: path, p_filename: file.name, p_mime: file.type || null, p_size: file.size });
 }
 export async function openDoc(path) {
-  const { data, error } = await sb.storage.from('docs').createSignedUrl(path, 300);
-  if (error) return alert(error.message);
-  window.open(data.signedUrl, '_blank', 'noopener');
+  try { await openStored(sb, 'docs', path); } catch (e) { alert(e.message); }
 }
 const KINDS = [['photo', 'Photo'], ['warranty', 'Warranty'], ['manual', 'Manual'], ['receipt', 'Receipt'], ['inspection', 'Inspection report'], ['other', 'Other']];
 

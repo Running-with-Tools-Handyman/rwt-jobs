@@ -20,6 +20,9 @@ Web app for Running With Tools Handyman: quote requests, sub pricing, customer e
 - **Payments:** Stripe Checkout (card details never touch this app).
 - **Email alerts to the owner:** Resend (optional).
 
+## Phones, tablets and computers
+One app for iPhone, iPad, Android, Windows and Mac. What differs between them is in `src/platform.jsx` (installing, opening files, taking photos, no-signal note) and the last section of `src/styles.css`. `public/sw.js` lets the installed app open without a signal; it keeps only the app's own files, never job or customer data.
+
 ## Secrets (set in Supabase → Edge Functions → Secrets, never in this repo)
 - `STRIPE_SECRET_KEY` turns on "Pay by card"
 - `STRIPE_WEBHOOK_SECRET` confirms payments automatically
