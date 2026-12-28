@@ -51,12 +51,12 @@ export function MoneyCard({ rows }) {
   const m = useMemo(() => money(rows), [rows]);
   const max = Math.max(...m.weeks, 1);
   const pts = m.weeks.map((v, i) => `${(i / 7) * 300},${56 - (v / max) * 46}`).join(' ');
-  const change = m.lastWeek ? Math.round(((m.collected - m.lastWeek) / m.lastWeek) * 100) : null;
+  const month = new Date().toLocaleDateString('en-US', { month: 'long' });
   return (
     <div className="ovcard ovmoney" style={{ gridArea: 'money' }}>
-      <div className="ovk"><span>Money owed to you</span>{change != null && <span className="ovchg" title="Money collected this week compared with last week">{change >= 0 ? '↑' : '↓'} {Math.abs(change)}% vs last week</span>}</div>
-      <div className="ovbig"><CountUp value={Math.round(m.owed)} format={(n) => fmt$(n).replace('.00', '')} /></div>
-      <div className="ovsub">{m.unpaid ? `${m.unpaid} unpaid invoice${m.unpaid > 1 ? 's' : ''}${m.oldestDays != null ? ` · oldest ${m.oldestDays} day${m.oldestDays === 1 ? '' : 's'}` : ''}` : 'Nothing owed right now'}</div>
+      <div className="ovk"><span>Gross this month</span></div>
+      <div className="ovbig"><CountUp value={Math.round(m.gross)} format={(n) => fmt$(n).replace('.00', '')} /></div>
+      <div className="ovsub">{m.bills ? `Billed in ${month} · ${m.bills} bill${m.bills === 1 ? '' : 's'}` : `Nothing billed in ${month} yet`}</div>
       <svg className="ovspark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-label="Money collected each week, last 8 weeks">
         <polygon points={`0,60 ${pts} 300,60`} fill="rgba(255,255,255,.18)" />
         <polyline points={pts} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" />
