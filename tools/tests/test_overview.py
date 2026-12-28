@@ -23,7 +23,10 @@ JOBS = [
     job(2, 139, 'approved', 'Ellen Ortiz', 35.02, -81.01,
         estimates=[{'status': 'signed', 'sent_at': iso(-4), 'signed_at': iso(-1)}]),
     job(3, 135, 'invoiced', 'Gary Long', 35.11, -81.20,
-        invoices=[{'status': 'sent', 'sent_at': iso(-9), 'created_at': iso(-9), 'invoice_totals': {'total': 1840, 'paid': 0}, 'payments': []}]),
+        invoices=[{'status': 'sent', 'sent_at': iso(), 'created_at': iso(), 'invoice_totals': {'total': 1840, 'paid': 0}, 'payments': []},
+                  # an unpaid bill from an earlier month, and a draft: neither is part of this month's gross
+                  {'status': 'sent', 'sent_at': iso(-40), 'created_at': iso(-40), 'invoice_totals': {'total': 700, 'paid': 0}, 'payments': []},
+                  {'status': 'draft', 'sent_at': None, 'created_at': iso(), 'invoice_totals': {'total': 55, 'paid': 0}, 'payments': []}]),
     job(4, 130, 'in_progress', 'Ann Lee', None, None, jobs=[{'status': 'in_progress', 'scheduled_start': iso(0, -2)}]),
 ]
 CREW = {
@@ -35,13 +38,15 @@ CREW = {
 
 
 def test_overview_shows_money_counts_map_pins_and_crew(open_app):
-    # Catches: the Today screen losing what the owner reads first: money owed, what to do now, where the jobs are, who is working.
+    # Catches: the Today screen losing what the owner reads first: this month's gross, what to do now, where the jobs are, who is working.
     app = open_app(**OWNER, width=1440, height=900, tables={'requests': JOBS, **CREW})
     app.open('/')
     page = app.page
     expect(page.get_by_role('heading', name='Today')).to_be_visible()
     expect(page.locator('.ovmoney')).to_contain_text('$1,840')
-    expect(page.locator('.ovmoney')).to_contain_text('1 unpaid invoice')
+    expect(page.locator('.ovmoney')).to_contain_text('Gross this month')
+    expect(page.locator('.ovmoney')).to_contain_text('1 bill')
+    expect(page.locator('.ovmoney')).not_to_contain_text('owed')           # what is owed lives on Financials
     chips = page.locator('.ovchip')
     expect(chips.filter(has_text='Do now')).to_contain_text('2')            # new request + signed, to schedule
     expect(chips.filter(has_text='Waiting on others')).to_contain_text('1')  # waiting on payment

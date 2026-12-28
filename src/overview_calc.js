@@ -13,33 +13,30 @@ export function weekStart(now = new Date()) {
   return d;
 }
 
-// Money: what is owed, what was billed and collected this week, and collected per week for the last 8 weeks.
+// Money: the gross billed this calendar month, billed and collected this week, and collected per week for the
+// last 8 weeks. What clients still owe is on Financials.
 export function money(rows = [], now = new Date()) {
   const start = weekStart(now).getTime();
+  const month = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   const weeks = Array(8).fill(0);
-  let owed = 0, unpaid = 0, oldest = null, billed = 0, collected = 0, lastWeek = 0;
+  let gross = 0, bills = 0, billed = 0, collected = 0;
   for (const r of rows) {
     for (const v of r.invoices || []) {
       if (['draft', 'void'].includes(v.status)) continue;
       const tot = one(v.invoice_totals);
-      const left = Math.max(num(tot.total) - num(tot.paid), 0);
       const sent = t(v.sent_at || v.created_at);
-      if (v.status !== 'paid' && left > 0) {
-        owed += left; unpaid += 1;
-        if (Number.isFinite(sent) && (oldest == null || sent < oldest)) oldest = sent;
-      }
+      if (Number.isFinite(sent) && sent >= month) { gross += num(tot.total); bills += 1; }
       if (Number.isFinite(sent) && sent >= start) billed += num(tot.total);
       for (const p of v.payments || []) {
         const at = t(p.paid_at);
         if (!Number.isFinite(at)) continue;
         if (at >= start) collected += num(p.amount);
-        else if (at >= start - 7 * DAY) lastWeek += num(p.amount);
         const w = Math.floor((start + 7 * DAY - 1 - at) / (7 * DAY));
         if (w >= 0 && w < 8) weeks[7 - w] += num(p.amount);
       }
     }
   }
-  return { owed, unpaid, oldestDays: oldest == null ? null : Math.floor((now.getTime() - oldest) / DAY), billed, collected, lastWeek, weeks };
+  return { gross, bills, billed, collected, weeks };
 }
 
 // How fast estimates go out (request in -> first estimate sent) and how many get signed, over the last 90 days.
