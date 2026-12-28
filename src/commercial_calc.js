@@ -76,6 +76,18 @@ export const addMonths = (d, k) => { const x = noon(monthStart(d)); x.setMonth(x
 export const daysFrom = (d, count) => Array.from({ length: count }, (_, i) => addDays(d, i));
 export const onDay = (i, d) => i.starts_on <= d && i.ends_on >= d;
 
+// Who is booked on one day, by department: [{ trade, names }]. No names means the department is booked but nobody is picked.
+// Work already marked done doesn't hold anyone from today on; on past days it still shows who was there.
+export function crewOn(items, day, today) {
+  const by = {};
+  for (const i of items) {
+    if (!onDay(i, day) || (i.status === 'done' && day >= today)) continue;
+    const names = (by[i.trade] ||= new Set());
+    for (const w of (i.who || '').split(',')) if (w.trim()) names.add(w.trim());
+  }
+  return Object.entries(by).map(([trade, names]) => ({ trade, names: [...names] })).sort((a, b) => a.trade.localeCompare(b.trade));
+}
+
 // What a timeline covers at each zoom: { from, days, step, ticks: [{ d, n, top, sub }] }, n being how many days wide a column is.
 export function scaleFor(zoom, at) {
   if (zoom === 'month') {

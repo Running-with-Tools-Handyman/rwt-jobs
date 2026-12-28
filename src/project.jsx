@@ -12,7 +12,7 @@ import { ProjectEquipment, useJobAssets } from './assets.jsx';
 import { jobAssetCosts } from './assets_calc.js';
 import { setDivision } from './division.js';
 import { withCommercial } from './commercial_calc.js';
-import { Attention, BigSettings, CommercialTab, GROUPS, TAB_LABEL, loadCommercial } from './commercial_project.jsx';
+import { Attention, BigSettings, CommercialTab, GROUPS, TAB_LABEL, WhosHere, loadCommercial } from './commercial_project.jsx';
 
 const TABS = [['overview', 'Overview'], ['materials', 'Materials'], ['changes', 'Change orders'], ['reports', 'Daily reports'], ['photos', 'Photos'], ['docs', 'Plans & docs'], ['receipts', 'Receipts'], ['equipment', 'Equipment']];
 const MAT_STATUS = [['needed', 'Need to get'], ['ordered', 'Ordered'], ['on_site', 'On site'], ['installed', 'Installed'], ['returned', 'Returned']];
@@ -176,7 +176,7 @@ export function ProjectDashboard({ id, tab: tab0 }) {
 
       {at === 'overview' && (<div className="pdgrid">
         <div>
-          {big && <><Attention req={req} x={x} onTab={setTab} /><BigSettings req={req} big={big} reload={load} /></>}
+          {big && <><WhosHere x={x} onTab={setTab} /><Attention req={req} x={x} onTab={setTab} /><BigSettings req={req} big={big} reload={load} /></>}
           <ProgressCard req={req} reload={load} />
           <CrewCard req={req} subs={d.subs} people={d.people} reload={load} />
         </div>

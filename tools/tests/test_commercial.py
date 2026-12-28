@@ -101,6 +101,15 @@ def calc(js):
 
 
 # ---------- math ----------
+def test_done_work_frees_the_crew_today_but_stays_on_past_days():
+    r = calc("""const b = (trade, who, status) => ({ trade, who, status, starts_on: '2026-03-02', ends_on: '2026-03-06' });
+      const items = [b('Plumbing', 'Al, Bo', 'done'), b('HVAC', 'Cy', 'working'), b('HVAC', 'Cy, Di', 'planned'), b('Painting', null, 'planned')];
+      return [crewOn(items, '2026-03-04', '2026-03-04'), crewOn(items, '2026-03-03', '2026-03-04'), crewOn(items, '2026-03-07', '2026-03-04')];""")
+    assert r[0] == [{'trade': 'HVAC', 'names': ['Cy', 'Di']}, {'trade': 'Painting', 'names': []}]
+    assert r[1][-1] == {'trade': 'Plumbing', 'names': ['Al', 'Bo']}
+    assert r[2] == []
+
+
 def test_a_late_trade_pushes_the_ones_waiting_on_it():
     r = calc("""const b = (id, s, e, x = {}) => ({ id, trade: id, request_id: 'r', starts_on: s, ends_on: e, status: 'planned', ...x });
       const items = [b('plumb', '2026-03-02', '2026-03-06', { status: 'working' }), b('dry', '2026-03-09', '2026-03-13', { after_id: 'plumb' }), b('paint', '2026-03-16', '2026-03-18', { after_id: 'dry' }), b('hvac', '2026-03-09', '2026-03-10')];
@@ -173,6 +182,37 @@ def test_dashboard_shows_commercial_projects_only_and_what_is_wrong(open_app):
     expect(page.locator('.ovtwo')).to_contain_text('$2,000')      # retainage held
     todo.get_by_text('no lien waiver').click()
     app.wait_for_screen(f'/project/{A}?tab=subs')
+
+
+def test_each_project_lists_who_is_assigned_that_day(open_app):
+    # Catches: a project showing the wrong crew when people move between jobs from one day to the next.
+    app = office(open_app)
+    app.open('/commercial/projects')
+    page = app.page
+    main, harbor = page.locator(f'#p-{A} .crewon'), page.locator(f'#p-{B} .crewon')
+    expect(main).to_have_text('Assigned todayDrywall Sam Lee')        # plumbing's booking ended 2 days ago
+    expect(harbor).to_have_text('Assigned todayNobody')
+    expect(page.locator('.crewday')).to_contain_text('1 assigned across 1 project')
+    for _ in range(5):
+        page.get_by_role('button', name='Day after').click()
+    expect(main).to_contain_text('Bright Electric')
+    expect(main).to_contain_text('Sam Lee')
+    expect(harbor).to_contain_text('Electrical Bright Electric')
+    page.get_by_role('button', name='Back to today').click()
+    expect(harbor).to_have_text('Assigned todayNobody')
+    app.open('/commercial')
+    expect(page.locator(f'#p-{A} .crewon')).to_contain_text('Sam Lee')
+
+
+def test_project_page_shows_who_is_assigned_and_leads_to_the_schedule(open_app):
+    app = one_project(open_app)
+    app.open(f'/project/{A}')
+    card = app.page.locator('#whos-here')
+    expect(card.locator('.crewon')).to_have_text('Drywall Sam Lee')
+    card.get_by_role('button', name='Day before').click()
+    expect(card).to_contain_text('Yesterday')
+    card.get_by_role('button', name='Move crews').click()
+    app.wait_for_screen(f'/project/{A}?tab=schedule')
 
 
 def test_handyman_screens_still_work_before_the_database_step(open_app):

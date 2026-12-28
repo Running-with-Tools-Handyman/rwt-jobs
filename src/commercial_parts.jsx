@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { sb, fmtDate, todayET } from './lib.js';
 import { openStored, webPhoto } from './platform.jsx';
 import { q } from './owner.jsx';
-import { TRADES } from './commercial_calc.js';
+import { TRADES, addDays, crewOn, nice, tradeColor } from './commercial_calc.js';
 
 export const num = (v) => (v === '' || v == null ? null : Number(String(v).replace(/[$,\s]/g, '')));
 export const note = (request_id, event, detail) => sb.from('activity').insert({ request_id, actor: 'owner', event, detail: detail || null });
@@ -48,6 +48,30 @@ export function usePeople() {
     return () => { live = false; };
   }, []);
   return p;
+}
+
+// ---------------- who is assigned on a day ----------------
+export function DayPick({ day, setDay, today }) {
+  const name = new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const away = { [today]: 'Today', [addDays(today, 1)]: 'Tomorrow', [addDays(today, -1)]: 'Yesterday' }[day];
+  return (
+    <div className="daypick" role="group" aria-label="Which day">
+      <button type="button" className="btn sm alt" aria-label="Day before" onClick={() => setDay(addDays(day, -1))}>‹</button>
+      <b aria-live="polite">{away ? `${away}, ` : ''}{name}</b>
+      <button type="button" className="btn sm alt" aria-label="Day after" onClick={() => setDay(addDays(day, 1))}>›</button>
+      {day !== today && <button type="button" className="link" onClick={() => setDay(today)}>Back to today</button>}
+    </div>);
+}
+
+// label: say which day it is (used in lists, where the day isn't written right above).
+export function CrewOnDay({ items, day, today, label = false }) {
+  const crews = crewOn(items, day, today), when = day === today ? 'today' : nice(day);
+  return (
+    <div className="crewon">
+      {label && <b className="crewon-t">Assigned {when}</b>}
+      {!crews.length ? <span className="muted">Nobody</span>
+        : crews.map((c) => <span key={c.trade} className="crewon-d"><i style={{ background: tradeColor(c.trade) }} /><b>{c.trade}</b> {c.names.join(', ') || <em>nobody picked yet</em>}</span>)}
+    </div>);
 }
 
 // ---------------- one list-and-form for every kind of record ----------------
