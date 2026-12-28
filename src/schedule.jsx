@@ -5,6 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb } from './lib.js';
 import { Page, q } from './owner.jsx';
+import { bigProjects } from './division.js';
 
 const TZ = 'America/New_York';
 const todayET = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
@@ -48,7 +49,8 @@ export function Schedule() {
     try {
       // jobs that start before the week ends and end (or start) after it begins
       const from = new Date(addDays(week, -1) + 'T00:00:00').toISOString(), to = new Date(addDays(week, 8) + 'T00:00:00').toISOString();
-      const [jobs, ready] = await Promise.all([
+      const [big, jobs, ready] = await Promise.all([
+        bigProjects(),   // large commercial projects are on their own schedule (#/commercial/schedule)
         q(sb.from('jobs').select('id, request_id, status, scheduled_start, scheduled_end, sub_id, subcontractors(name), requests(number, work_types, customers(name), properties(address, town), project_crew(name, employee_id, sub_id))')
           .not('scheduled_start', 'is', null).neq('status', 'cancelled').lt('scheduled_start', to)
           .or(`scheduled_end.gte.${from},and(scheduled_end.is.null,scheduled_start.gte.${from})`).order('scheduled_start').limit(500)),
@@ -57,7 +59,7 @@ export function Schedule() {
       // Approved time off this week (empty if the crew-hours setup hasn't been run).
       const { data: off } = await sb.from('time_off_requests').select('id, starts, ends, kind, employees(first_name, preferred_name, last_name)')
         .eq('status', 'approved').lte('starts', addDays(week, 6)).gte('ends', week);
-      setD({ jobs, off: off || [], ready: ready.filter((r) => !(r.jobs || []).some((j) => j.scheduled_start && j.status !== 'cancelled')) });
+      setD({ jobs: jobs.filter((j) => !big[j.request_id]), off: off || [], ready: ready.filter((r) => !big[r.id] && !(r.jobs || []).some((j) => j.scheduled_start && j.status !== 'cancelled')) });
     } catch (e) { setD({ error: e.message }); }
   };
   useEffect(() => { setD((x) => ({ ...x, loading: true })); load(); window.history.replaceState(null, '', `#/schedule?week=${week}`); }, [week]);

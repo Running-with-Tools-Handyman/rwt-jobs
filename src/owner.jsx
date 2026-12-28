@@ -8,6 +8,7 @@ import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { MediaGrid } from './public.jsx';
 import { SpotMap, navUrl } from './map.jsx';
 import { NavRow } from './nav.jsx';
+import { division, bigProjects } from './division.js';
 import { Sidebar } from './sidebar.jsx';
 import { CLIENT_ROLES, COMMERCIAL_AGREEMENT } from './agreements.js';
 import { SubPacketNew, SubPacketPanel, SubTrainingsPanel } from './subs_onboard.jsx';
@@ -17,12 +18,12 @@ import { OverviewHead, MoneyCard, SpeedWin, WeekCard, MapCard, DoPanel, CrewCard
 // ---------------- shared bits ----------------
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
 const LOGO_URL = 'https://runningwithtoolshandyman.com/wp-content/uploads/2023/01/my-project-12.png?w=96';
-function OwnerBar() {
+function OwnerBar({ side }) {
   const h = window.location.hash;
   const on = (p) => (p === '/' ? h === '' || h === '#/' || h.startsWith('#/request') : h.startsWith('#' + p)) ? 'on' : '';
   return (
     <div className="bar noprint owner-top">
-      <a className="brand brandlink" href={SITE_URL} title="Back to runningwithtoolshandyman.com"><img src={LOGO_URL} alt="" className="brandlogo" /><span>Running With Tools<small>Jobs · back to website</small></span></a>
+      <a className="brand brandlink" href={SITE_URL} title="Back to runningwithtoolshandyman.com"><img src={LOGO_URL} alt="" className="brandlogo" /><span>Running With Tools<small>{side === 'commercial' ? 'Commercial' : 'Jobs'} · back to website</small></span></a>
       <div className="nav">
         <a className={on('/')} href="#/">Jobs</a>
         <a className={on('/new')} href="#/new">+ New</a>
@@ -36,27 +37,40 @@ function OwnerBar() {
   );
 }
 // Phone-only bottom tab bar (the sidebar is tucked away on small screens; "More" slides it in).
-function TabBar({ onMore, moreOpen }) {
+function TabBar({ onMore, moreOpen, side }) {
   const h = window.location.hash;
+  const more = <button className={'tab' + (moreOpen ? ' on' : '')} onClick={onMore} aria-expanded={moreOpen}><span className="ti">⋯</span>More</button>;
   const on = (p) => (p === '/' ? h === '' || h === '#/' || h.startsWith('#/?') || h.startsWith('#/request') : h.startsWith('#' + p)) ? ' on' : '';
+  if (side === 'commercial') {
+    const at = (re) => (re.test(h) ? ' on' : '');
+    return (
+      <nav className="tabbar noprint">
+        <a className={'tab' + at(/^#\/commercial(\?|$)/)} href="#/commercial"><span className="ti">⌂</span>Overview</a>
+        <a className={'tab' + at(/^#\/(commercial\/projects|project\/)/)} href="#/commercial/projects"><span className="ti">▤</span>Projects</a>
+        <a className={'tab' + at(/^#\/commercial\/schedule/)} href="#/commercial/schedule"><span className="ti">▦</span>Schedule</a>
+        <a className={'tab' + at(/^#\/subs/)} href="#/subs"><span className="ti">⚒</span>Subs</a>
+        {more}
+      </nav>);
+  }
   return (
     <nav className="tabbar noprint">
       <a className={'tab' + on('/')} href="#/"><span className="ti">⌂</span>Today</a>
       <a className={'tab' + on('/new')} href="#/new"><span className="ti">＋</span>New</a>
       <a className={'tab' + on('/inspection')} href="#/inspections"><span className="ti">☰</span>Inspect</a>
       <a className={'tab' + on('/subs')} href="#/subs"><span className="ti">⚒</span>Subs</a>
-      <button className={'tab' + (moreOpen ? ' on' : '')} onClick={onMore} aria-expanded={moreOpen}><span className="ti">⋯</span>More</button>
+      {more}
     </nav>
   );
 }
 export function Page({ children, glassy = false, overview = false }) {
   const [drawer, setDrawer] = useState(false);
+  const side = division();
   return (
-    <div className={'shell' + (glassy ? ' glassy' : ' light') + (overview ? ' overview' : '')}>
-      <Sidebar open={drawer} onClose={() => setDrawer(false)} />
+    <div className={'shell' + (glassy ? ' glassy' : ' light') + (overview ? ' overview' : '') + (side === 'commercial' ? ' commercial' : '')}>
+      <Sidebar side={side} open={drawer} onClose={() => setDrawer(false)} />
       <div className="shellmain">
-        <OwnerBar /><NavRow /><div className="wrap owner">{children}</div>
-        <TabBar moreOpen={drawer} onMore={() => setDrawer(!drawer)} />
+        <OwnerBar side={side} /><NavRow side={side} /><div className="wrap owner">{children}</div>
+        <TabBar side={side} moreOpen={drawer} onMore={() => setDrawer(!drawer)} />
       </div>
     </div>
   );
@@ -195,14 +209,14 @@ export function Dashboard() {
   useEffect(() => {
     (async () => {
       try {
-        const data = await q(sb.from('requests').select(`id, number, status, urgency, work_types, description, created_at, updated_at, customers(name, phone),
+        const [big, data] = await Promise.all([bigProjects(), q(sb.from('requests').select(`id, number, status, urgency, work_types, description, created_at, updated_at, customers(name, phone),
           properties(address, town, lat, lng, pin_lat, pin_lng),
           assignments(id, status, visit_status, visit_date, visit_window, subcontractors(name)),
           request_questions(answer, assignment_id),
           estimates(status, sent_at, signed_at),
           jobs(id, status, scheduled_start, completed_at, sub_amount, payout_status, subcontractors(name)),
-          invoices(status, sent_at, created_at, invoice_totals(total, paid), payments(amount, paid_at))`).order('created_at', { ascending: false }).limit(500));
-        setRows(data);
+          invoices(status, sent_at, created_at, invoice_totals(total, paid), payments(amount, paid_at))`).order('created_at', { ascending: false }).limit(500))]);
+        setRows(data.filter((r) => !big[r.id])); // large commercial projects have their own dashboard (#/commercial)
         // keep the app address current so links in owner emails work
         const s = await q(sb.from('settings').select('app_url').eq('id', 1).single());
         if (s.app_url !== appBase()) await sb.from('settings').update({ app_url: appBase() }).eq('id', 1);

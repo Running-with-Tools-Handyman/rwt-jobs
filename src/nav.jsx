@@ -38,6 +38,7 @@ function parentOf(path) {
   const [a, b] = path.split('/').filter(Boolean);
   if (a === 'inspection') return '/inspections';
   if (a === 'hr' && b) return '/hr';
+  if (a === 'commercial') return b ? '/commercial' : '/';
   if (['request', 'new', 'new-project', 'subs', 'people', 'inspections', 'settings', 'hr', 'me', 'marketing'].includes(a)) return '/';
   if (a === 'portal' && b) return '/portal';
   return null;
@@ -54,11 +55,17 @@ function goBack(top) {
 }
 
 // top: a sign-in or "not yours" screen. It is a top screen whatever address it is showing on.
-export function NavRow({ top = false }) {
+// side: which side of the office is showing (office screens only). Next to Website, a button goes to the other side.
+export function NavRow({ top = false, side = null }) {
   return (
     <nav className="navrow noprint" aria-label="Back and website">
       <button type="button" className="backbtn" aria-label="Back" onClick={() => goBack(top)}><span aria-hidden="true">←</span> Back</button>
-      <a className="sitelink" href={SITE_HOME} title="runningwithtoolshandyman.com">Website</a>
+      <span className="navlinks">
+        <a className="sitelink" href={SITE_HOME} title="runningwithtoolshandyman.com">Website</a>
+        {side && (side === 'commercial'
+          ? <a className="sidebtn" href="#/" title="Back to the handyman jobs">Handyman</a>
+          : <a className="sidebtn" href="#/commercial" title="Large commercial projects">Commercial</a>)}
+      </span>
     </nav>
   );
 }

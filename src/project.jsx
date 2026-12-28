@@ -9,6 +9,9 @@ import { sb, fmt$, fmtDate, fmtDateTime, round2, totalsFor, telHref, smsHref, ma
 import { Page, q } from './owner.jsx';
 import { ProjectEquipment, useJobAssets } from './assets.jsx';
 import { jobAssetCosts } from './assets_calc.js';
+import { setDivision } from './division.js';
+import { withCommercial } from './commercial_calc.js';
+import { Attention, BigSettings, CommercialTab, GROUPS, TAB_LABEL, loadCommercial } from './commercial_project.jsx';
 
 const TABS = [['overview', 'Overview'], ['materials', 'Materials'], ['changes', 'Change orders'], ['reports', 'Daily reports'], ['photos', 'Photos'], ['docs', 'Plans & docs'], ['receipts', 'Receipts'], ['equipment', 'Equipment']];
 const MAT_STATUS = [['needed', 'Need to get'], ['ordered', 'Ordered'], ['on_site', 'On site'], ['installed', 'Installed'], ['returned', 'Returned']];
@@ -65,7 +68,7 @@ export function money(req, ja) {
 export function ProjectDashboard({ id, tab: tab0 }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
-  const [tab, setTab] = useState(TABS.some((t) => t[0] === tab0) ? tab0 : 'overview');
+  const [tab, setTab] = useState(TABS.some((t) => t[0] === tab0) || GROUPS.some((g) => g[2].includes(tab0)) ? tab0 : 'overview');
   const [ja, reloadJa] = useJobAssets(id);
   const load = async () => {
     try {
@@ -87,7 +90,11 @@ export function ProjectDashboard({ id, tab: tab0 }) {
       req.daily_reports.sort((a, b) => b.report_date.localeCompare(a.report_date) || b.created_at.localeCompare(a.created_at));
       req.project_receipts.sort((a, b) => b.purchased_on.localeCompare(a.purchased_on));
       req.estimates.forEach((e) => e.estimate_items.sort((a, b) => a.sort - b.sort));
-      setD({ req, subs, people });
+      // A project on the Commercial side gets the commercial menu, tabs and records.
+      const { data: big } = await sb.from('commercial_projects').select('*').eq('request_id', id).maybeSingle();
+      const x = big ? await loadCommercial(id) : null;
+      setDivision(big ? 'commercial' : 'handyman');
+      setD({ req, subs, people, big, x });
     } catch (e) { setErr(e.message); }
   };
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -99,12 +106,31 @@ export function ProjectDashboard({ id, tab: tab0 }) {
     ? <div className="card soft"><h1>Project dashboard</h1><p>The database setup for project dashboards hasn't been run yet. Once it is, this page fills in.</p><a className="btn alt" href={`#/request/${id}`}>Open the job page</a></div>
     : <div className="err">{err}</div>}</Page>;
   if (!d) return <Page>Loading…</Page>;
-  const { req } = d;
+  const { req, big, x } = d;
+  // a link to a tab the other kind of project doesn't have lands on the nearest one it does
+  const at = big ? (tab === 'plans' || GROUPS.some((g) => g[2].includes(tab)) ? tab : 'overview') : (tab === 'plans' ? 'docs' : TABS.some((t) => t[0] === tab) ? tab : 'overview');
+  const group = GROUPS.find((g) => g[2].includes(at));
   const c = req.customers || {}, p = req.properties || {};
-  const m = money(req, ja);
-  const who = req.property_kind === 'commercial' && req.business_name ? req.business_name : c.name;
+  const m = money(big ? withCommercial(req, x) : req, ja);
+  const who = big ? big.name : req.property_kind === 'commercial' && req.business_name ? req.business_name : c.name;
   const nextJob = req.jobs.find((j) => ['scheduled', 'in_progress'].includes(j.status));
   const counts = { materials: req.project_materials.length, changes: req.change_orders.length, reports: req.daily_reports.length, photos: req.project_photos.length, receipts: req.project_receipts.length, equipment: ja.checkouts.filter((x) => !x.returned_on).length };
+  if (big) Object.assign(counts, { plans: x.project_documents.filter((y) => y.kind === 'plans' && y.is_current !== false).length, docs: x.project_documents.filter((y) => y.kind !== 'plans').length, schedule: x.trade_schedule.length, billing: x.pay_apps.length, subs: x.sub_contracts.length,
+    permits: x.project_permits.length + x.city_inspections.length, rfis: x.rfis.length, submittals: x.submittals.length, safety: x.safety_log.length, punch: x.punch_items.filter((y) => y.status !== 'accepted').length, contacts: x.project_contacts.length });
+  const toCommercial = async () => {
+    if (!window.confirm('Move this project to the Commercial side? It leaves your handyman Today screen and schedule and shows on the Commercial dashboard instead.')) return;
+    const { error } = await sb.from('commercial_projects').insert({ request_id: req.id, name: req.business_name || c.name || `Project #${req.number}` });
+    if (error) return window.alert(/schema cache|does not exist/.test(error.message) ? "The Commercial side isn't switched on yet." : error.message);
+    await log(req.id, 'Moved to the Commercial side');
+    load();
+  };
+  const finish = async () => {
+    const open = [x.punch_items.filter((y) => y.status !== 'accepted').length && `${x.punch_items.filter((y) => y.status !== 'accepted').length} punch list items open`, x.sub_payments.filter((y) => !y.waiver_on).length && 'lien waivers missing', x.closeout_items.filter((y) => y.status !== 'given').length && 'closeout documents not handed over', m.leftToBill > 0.009 && `${fmt$(m.leftToBill)} not billed`].filter(Boolean);
+    if (!window.confirm(`Mark ${big.name} finished?${open.length ? ` Still open: ${open.join(', ')}.` : ''} It moves to Finished on the Projects page.`)) return;
+    await sb.from('requests').update({ status: 'closed' }).eq('id', req.id);
+    await log(req.id, 'Project finished');
+    load();
+  };
   const startJob = async () => {
     if (nextJob) await sb.from('jobs').update({ status: 'in_progress' }).eq('id', nextJob.id);
     await sb.from('requests').update({ status: 'in_progress' }).eq('id', req.id);
@@ -115,15 +141,18 @@ export function ProjectDashboard({ id, tab: tab0 }) {
     <Page>
       <div className="pdhead">
         <div>
-          <div className="small muted">Project dashboard</div>
-          <h1 style={{ margin: '2px 0 4px' }}>#{req.number} · {who}{req.property_kind === 'commercial' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Commercial</span> : null}</h1>
+          <div className="small muted">{big ? <a href="#/commercial/projects">Commercial projects</a> : 'Project dashboard'}</div>
+          <h1 style={{ margin: '2px 0 4px' }}>#{req.number} · {who}{!big && req.property_kind === 'commercial' ? <span className="badge" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Commercial</span> : null}</h1>
+          {big && <div className="small"><strong>{[req.business_name, c.name].filter(Boolean).join(' · ')}</strong></div>}
           <div className="small"><a href={mapHref(`${p.address}, ${p.town || ''}`)} target="_blank" rel="noreferrer">{p.address}{p.town ? ', ' + p.town : ''}</a>
             {c.phone && <> · <a href={telHref(c.phone)}>{c.phone}</a></>}{(req.work_types || []).length ? ' · ' + req.work_types.join(', ') : ''}</div>
           {nextJob && <div className="small muted">{nextJob.status === 'in_progress' ? 'Started' : 'Scheduled'} {fmtDateTime(nextJob.scheduled_start)}{nextJob.subcontractors ? ` · work order: ${nextJob.subcontractors.name}` : ''}</div>}
         </div>
         <div className="btns" style={{ marginTop: 0 }}>
-          <span className="badge solid">{STATUS_LABEL[req.status]}</span>
-          {req.status === 'scheduled' && <button className="btn sm" onClick={startJob}>Start job</button>}
+          <span className="badge solid">{big && req.status === 'approved' ? 'Not started' : big && req.status === 'closed' ? 'Finished' : STATUS_LABEL[req.status]}</span>
+          {(req.status === 'scheduled' || (big && req.status === 'approved')) && <button className="btn sm" onClick={startJob}>{big ? 'Start project' : 'Start job'}</button>}
+          {big && req.status === 'in_progress' && <button className="btn sm alt" onClick={finish}>Mark finished</button>}
+          {!big && req.property_kind === 'commercial' && <button className="btn sm alt" onClick={toCommercial}>Move to Commercial</button>}
           <a className="btn sm alt" href={`#/request/${req.id}`}>Full job page</a>
         </div>
       </div>
@@ -135,11 +164,18 @@ export function ProjectDashboard({ id, tab: tab0 }) {
         <button className="tile dark" onClick={() => setTab('overview')}><span className="tnum">{m.profit == null ? '—' : fmt$(m.profit).replace('.00', '')}</span><span className="tcap">Expected profit</span></button>
       </div>
 
-      <div className="tabs pdtabs" role="tablist">{TABS.map(([k, label]) => (
-        <button key={k} role="tab" aria-selected={tab === k} className={'btn sm' + (tab === k ? '' : ' alt')} onClick={() => setTab(k)}>{label}{counts[k] ? ` (${counts[k]})` : ''}</button>))}</div>
+      {big ? (<>
+        <div className="tabs pdtabs" role="tablist" aria-label="Project">{GROUPS.map(([k, label, tabs]) => (
+          <button key={k} role="tab" aria-selected={group[0] === k} className={'btn sm' + (group[0] === k ? '' : ' alt')} onClick={() => setTab(tabs[0])}>{label}{tabs.length === 1 && counts[tabs[0]] ? ` (${counts[tabs[0]]})` : ''}</button>))}</div>
+        {group[2].length > 1 && <div className="subtabs" role="tablist" aria-label={group[1]}>{group[2].map((k) => (
+          <button key={k} role="tab" aria-selected={at === k} className={at === k ? 'on' : ''} onClick={() => setTab(k)}>{TAB_LABEL[k]}{counts[k] ? ` (${counts[k]})` : ''}</button>))}</div>}
+        <CommercialTab tab={at} req={req} big={big} x={x} subs={d.subs} people={d.people} reload={load} />
+      </>) : <div className="tabs pdtabs" role="tablist">{TABS.map(([k, label]) => (
+        <button key={k} role="tab" aria-selected={tab === k} className={'btn sm' + (tab === k ? '' : ' alt')} onClick={() => setTab(k)}>{label}{counts[k] ? ` (${counts[k]})` : ''}</button>))}</div>}
 
-      {tab === 'overview' && (<div className="pdgrid">
+      {at === 'overview' && (<div className="pdgrid">
         <div>
+          {big && <><Attention req={req} x={x} onTab={setTab} /><BigSettings req={req} big={big} reload={load} /></>}
           <ProgressCard req={req} reload={load} />
           <CrewCard req={req} subs={d.subs} people={d.people} reload={load} />
         </div>
@@ -148,13 +184,13 @@ export function ProjectDashboard({ id, tab: tab0 }) {
           <EstimateCard req={req} m={m} reload={load} />
         </div>
       </div>)}
-      {tab === 'materials' && <MaterialsCard req={req} reload={load} />}
-      {tab === 'changes' && <ChangeOrdersCard req={req} m={m} reload={load} />}
-      {tab === 'reports' && <DailyReports req={req} reload={load} />}
-      {tab === 'photos' && <PhotosCard req={req} reload={load} />}
-      {tab === 'docs' && <DocumentsCard req={req} />}
-      {tab === 'receipts' && <ReceiptsCard req={req} reload={load} />}
-      {tab === 'equipment' && <ProjectEquipment req={req} ja={ja} reload={reloadJa} people={d.people} />}
+      {at === 'materials' && <MaterialsCard req={req} reload={load} />}
+      {at === 'changes' && <ChangeOrdersCard req={req} m={m} reload={load} />}
+      {at === 'reports' && <DailyReports req={req} reload={load} />}
+      {at === 'photos' && <PhotosCard req={req} reload={load} />}
+      {at === 'docs' && <DocumentsCard req={req} key={big ? 'big' : 'job'} skip={big ? 'plans' : ''} onChanged={big ? load : null} />}
+      {at === 'receipts' && <ReceiptsCard req={req} reload={load} />}
+      {at === 'equipment' && <ProjectEquipment req={req} ja={ja} reload={reloadJa} people={d.people} />}
     </Page>
   );
 }
@@ -613,10 +649,12 @@ function PhotosCard({ req, reload }) {
 // ---------------- plans & documents ----------------
 // Loaded on its own, so the rest of the dashboard still works before the project_documents table exists.
 const fileSize = (n) => (!n ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
-function DocumentsCard({ req }) {
+// skip: a type kept somewhere else (plans have their own tab on commercial projects).
+function DocumentsCard({ req, skip = '', onChanged = null }) {
+  const kinds = DOC_KINDS.filter(([k]) => k !== skip);
   const [docs, setDocs] = useState(null);
   const [missing, setMissing] = useState(false);
-  const [kind, setKind] = useState('plans');
+  const [kind, setKind] = useState(kinds[0][0]);
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -627,7 +665,7 @@ function DocumentsCard({ req }) {
       if (/project_documents/.test(error.message) && /does not exist|schema cache|Could not find/i.test(error.message)) { setMissing(true); setDocs([]); return; }
       setErr(error.message); setDocs([]); return;
     }
-    setDocs(data || []);
+    setDocs((data || []).filter((x) => x.kind !== skip));
   };
   useEffect(() => { load(); }, [req.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const upload = async (files) => {
@@ -643,7 +681,7 @@ function DocumentsCard({ req }) {
       }
       await log(req.id, 'Documents added', `${files.length} file${files.length === 1 ? '' : 's'} · ${DOC_KINDS.find((k) => k[0] === kind)[1]}`);
       setName(''); setNote('');
-      await load();
+      await load(); onChanged?.();
     } catch (e) { setErr(e.message); }
     setBusy(false);
   };
@@ -657,15 +695,15 @@ function DocumentsCard({ req }) {
     if (!window.confirm(`Delete "${d.name}"?`)) return;
     await sb.storage.from('project').remove([d.storage_path]);
     await sb.from('project_documents').delete().eq('id', d.id);
-    load();
+    load(); onChanged?.();
   };
   if (missing) return <div className="card soft"><h2>Plans & documents</h2><p>The database setup for project documents hasn't been run yet. Once it is, you can upload plans, permits and contracts here.</p></div>;
   return (
     <div className="card">
-      <h2>Plans & documents</h2>
+      <h2>{skip ? 'Other documents' : 'Plans & documents'}</h2>
       <div className="row" style={{ alignItems: 'flex-end' }}>
         <div style={{ flex: '1 1 170px' }}><label htmlFor="doc-kind">Type</label>
-          <select id="doc-kind" value={kind} onChange={(e) => setKind(e.target.value)}>{DOC_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+          <select id="doc-kind" value={kind} onChange={(e) => setKind(e.target.value)}>{kinds.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         <div style={{ flex: '2 1 200px' }}><label htmlFor="doc-name">Name (optional)</label><input id="doc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Deck plan rev B" /></div>
         <div style={{ flex: '2 1 200px' }}><label htmlFor="doc-note">Note (optional)</label><input id="doc-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Approved by the county 12/10" /></div>
         <label className={'btn sm' + (busy ? ' disabled' : '')} style={{ flex: '0 0 auto', margin: 0 }}>{busy ? 'Uploading…' : 'Upload files'}
@@ -673,7 +711,7 @@ function DocumentsCard({ req }) {
       </div>
       <p className="small muted">PDFs, drawings, photos of plans, permits, contracts and spec sheets. Only the office can see these.</p>
       {err && <div className="err">{err}</div>}
-      {!docs ? <p>Loading documents…</p> : !docs.length ? <p className="muted">No plans or documents yet.</p> : DOC_KINDS.map(([k, label]) => {
+      {!docs ? <p>Loading documents…</p> : !docs.length ? <p className="muted">No plans or documents yet.</p> : kinds.map(([k, label]) => {
         const list = docs.filter((d) => (d.kind || 'other') === k);
         if (!list.length) return null;
         return (<div key={k} className="docgroup"><h3>{label} ({list.length})</h3>

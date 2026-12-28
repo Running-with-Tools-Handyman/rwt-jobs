@@ -13,6 +13,7 @@ import { NavRow } from './nav.jsx';
 import { crowMiles } from './map.jsx';
 import { TimeClock, where } from './payroll.jsx';
 import { FarPrompt, MyWeekHours, MyTimeOff } from './crew.jsx';
+import { openFile } from './commercial_parts.jsx';
 import { feetFrom, tooFar } from './hours_review.js';
 
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '');
@@ -187,6 +188,8 @@ const MAT_LABEL = { needed: 'Need to get', ordered: 'Ordered', on_site: 'On site
 export function MyProject({ id }) {
   const [p, setP] = useState(undefined);
   const [urls, setUrls] = useState({});
+  const [com, setCom] = useState(null);   // commercial projects only: current plans and the department schedule
+  useEffect(() => { sb.rpc('my_commercial_project', { p_request: id }).then(({ data, error }) => setCom(error ? null : data)); }, [id]);
   useEffect(() => {
     sb.rpc('my_project', { p_request: id }).then(async ({ data, error }) => {
       setP(error ? null : data);
@@ -220,6 +223,12 @@ export function MyProject({ id }) {
           {p.pin_note && <div className="small"><strong>Parking / pin:</strong> {p.pin_note}</div>}
           {p.access_notes && <div className="small"><strong>Getting in:</strong> {p.access_notes}</div>}
         </div>
+        {com && <>
+          <Section title="Plans" id="tracker-plans" empty="No plans uploaded yet." rows={com.plans} render={(d) => (
+            <div className="spread"><span><strong>{d.name}</strong><span className="small muted"> · version {d.version}, {fmtDate(d.issued_on || d.added)}</span></span><button type="button" className="btn sm" onClick={() => openFile(d.path, window.alert)}>Open</button></div>)} />
+          <Section title="Who's on site when" id="tracker-trades" empty="No crews on the schedule yet." rows={com.trades} render={(t) => (
+            <div><strong>{t.trade}</strong>{t.me ? ' (you)' : ''} · {fmtDate(t.starts_on)} to {fmtDate(t.ends_on)}{t.status === 'done' ? ' · done' : ''}<div className="small muted">{[t.task, t.who].filter(Boolean).join(' · ')}</div></div>)} />
+        </>}
         <Section title="Schedule" id="tracker-schedule" empty="No visits on the calendar yet." rows={p.visits} render={(v) => (
           <div><strong>{fmtDateTime(v.starts)}</strong>{v.ends ? ` to ${fmtTime(v.ends)}` : ''}{v.status === 'completed' ? ' · done' : v.status === 'in_progress' ? ' · in progress' : ''}
             {v.instructions && <div className="small muted">{v.instructions}</div>}</div>)} />

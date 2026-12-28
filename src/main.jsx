@@ -19,6 +19,7 @@ import { SubJoin, SubTrainings } from './subs_onboard.jsx';
 import { Schedule } from './schedule.jsx';
 import { Financials } from './financials.jsx';
 import { Assets } from './assets.jsx';
+import { Bids, CommercialDashboard, CommercialProjects, CommercialSchedule, NewCommercial } from './commercial.jsx';
 
 // The screen someone was heading for when a Google or emailed-link sign-in brought them back.
 // A moment after they arrive, the sign-in library wipes its tokens out of the address. An empty
@@ -61,7 +62,7 @@ function OwnerGate({ children }) {
       if (!session) {
         // remember the job link that was opened (e.g. from an email) so sign-in lands there
         const h = window.location.hash.replace(/^#/, '');
-        try { if (/^\/(request|project|job|subs|people|inspections?|settings|new|hr|me|marketing|bugs|financials|assets)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
+        try { if (/^\/(request|project|job|subs|people|inspections?|settings|new|hr|me|marketing|bugs|financials|assets|commercial)\b/.test(h)) localStorage.setItem('rwt_owner_return', h); } catch { /* ignore */ }
         return alive && setState({ loading: false, session: null, admin: false });
       }
       // clean the sign-in tokens out of the address bar and go back to the page that was opened
@@ -142,7 +143,10 @@ function App() {
   if (a === 'request' && b) page = <RequestDetail id={b} />;
   else if (a === 'job' && b) page = <ProjectDashboard id={b} />;   // office users opening an employee tracker link get the full dashboard
   else if (a === 'project' && b) page = <ProjectDashboard id={b} tab={new URLSearchParams(h.split('?')[1] || '').get('tab')} />;
-  else if (a === 'subs') page = <Subs />;
+  else if (a === 'commercial') {
+    page = b === 'projects' ? <CommercialProjects /> : b === 'schedule' ? <CommercialSchedule /> : b === 'bids' ? <Bids /> : b === 'new' ? <NewCommercial />
+      : b === 'financials' ? <Financials key="commercial" commercial /> : <CommercialDashboard />;
+  } else if (a === 'subs') page = <Subs />;
   else if (a === 'people') page = <People />;
   else if (a === 'inspections') page = <Inspections />;
   else if (a === 'inspection' && b) page = <InspectionReview id={b} />;
