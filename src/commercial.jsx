@@ -8,13 +8,14 @@ import { AddressBlock, NameFields } from './address.jsx';
 import { CLIENT_ROLES } from './agreements.js';
 import { notSetUp } from './division.js';
 import { OverviewHead, MoneyCard, MapCard, DoPanel, CrewCard, useCrew } from './overview.jsx';
-import { NotSetUp, RecordLog, TradeBoard, dates, note, num, usePeople } from './commercial_parts.jsx';
-import { ACTIVE, addDays, alertsFor, nice, retainageHeld, tradeColor, withCommercial } from './commercial_calc.js';
+import { NotSetUp, RecordLog, dates, note, num, usePeople } from './commercial_parts.jsx';
+import { TradeBoard } from './commercial_schedule.jsx';
+import { ACTIVE, addDays, alertsFor, deadlinesFor, nice, retainageHeld, tradeColor, withCommercial } from './commercial_calc.js';
 
 const SELECT = `id, number, status, urgency, progress_pct, contract_amount, work_types, description, business_name, created_at, customers(name, phone),
   properties(address, town, lat, lng, pin_lat, pin_lng), commercial_projects!inner(*),
   trade_schedule(*), pay_apps(*), sub_contracts(*), sub_payments(*), city_inspections(*), project_permits(*),
-  rfis(id, number, subject, status, due_on), submittals(id, number, title, status, due_on), punch_items(id, status),
+  rfis(id, number, subject, status, due_on), submittals(id, number, title, trade, status, due_on), punch_items(id, status),
   project_documents(id, kind, is_current), project_photos(id),
   invoices(status, sent_at, created_at, invoice_totals(total, paid), payments(amount, paid_at))`;
 
@@ -163,7 +164,7 @@ export function CommercialSchedule() {
       <h1>Schedule</h1>
       {err ? <Problem err={err} /> : !rows ? <p>Loading…</p> : (<>
         {!active.length && <div className="card soft">No active projects to schedule yet. <a href="#/commercial/new">Add one</a></div>}
-        <TradeBoard projects={active.map((r) => ({ id: r.id, label: r.big.name, starts_on: r.big.starts_on, ends_on: r.big.ends_on }))} items={active.flatMap((r) => r.trade_schedule)} subs={subs} people={people} reload={load} />
+        <TradeBoard projects={active.map((r) => ({ id: r.id, label: r.big.name, starts_on: r.big.starts_on, ends_on: r.big.ends_on }))} deadlines={active.flatMap((r) => deadlinesFor(r, r.big))} items={active.flatMap((r) => r.trade_schedule)} subs={subs} people={people} reload={load} />
       </>)}
     </Page>);
 }

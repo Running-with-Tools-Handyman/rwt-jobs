@@ -190,23 +190,272 @@ def test_handyman_screens_still_work_before_the_database_step(open_app):
 
 
 # ---------- schedule ----------
-def test_schedule_by_department_and_by_project(open_app):
+def view(page, name):
+    page.get_by_role('group', name='Ways to see the schedule').get_by_role('button', name=name).click()
+
+
+def spot(page, row, day):
+    """The middle of a day on a timeline row (row: its data-track)."""
+    expect(page.locator(f'[data-track="{row}"]')).to_be_visible()
+    return page.evaluate("""([row, day]) => { const t = document.querySelector(`[data-track="${row}"]`); t.scrollIntoView({ block: 'center' }); const r = t.getBoundingClientRect();
+      const n = Math.round((new Date(day + 'T12:00:00') - new Date(t.dataset.from + 'T12:00:00')) / 864e5); return [r.left + ((n + 0.5) / t.dataset.days) * r.width, r.top + r.height - 6]; }""", [row, day])
+
+
+def middle(loc):
+    loc.scroll_into_view_if_needed()
+    x = loc.bounding_box()
+    return x['x'] + x['width'] / 2, x['y'] + x['height'] / 2
+
+
+def drag(page, a, b):
+    page.mouse.move(*a)
+    page.mouse.down()
+    page.mouse.move(a[0] + 8, a[1], steps=2)
+    page.mouse.move(*b, steps=6)
+    page.mouse.up()
+
+
+def moved_block(app, name='update:trade_schedule'):
+    return app.backend.sent[name]
+
+
+def test_schedule_has_every_view_and_remembers_the_last_one(open_app):
     app = office(open_app)
     app.open('/commercial/schedule')
     page = app.page
     labels = page.locator('.tl-label')
     for t in ('Plumbing', 'HVAC', 'Electrical', 'Drywall', 'Painting'):
         expect(labels.filter(has_text=t)).to_have_count(1)
-    warn = page.locator('.cwarn')
-    expect(warn).to_contain_text('waiting on Plumbing')
-    expect(warn).to_contain_text('Bright Electric booked twice')
-    page.get_by_role('button', name='By project').click()
+    expect(page.locator('.tl-trouble')).to_contain_text('4 crew bookings')
+    view(page, 'By project')
     expect(labels.filter(has_text='Main St Dental')).to_have_count(1)
     expect(labels.filter(has_text='Harbor Retail')).to_have_count(1)
-    page.get_by_role('button', name='Move the pushed work').click()
-    expect(page.get_by_text('Dates moved.')).to_be_visible()
-    assert app.backend.calls.count('update:trade_schedule') == 1     # only drywall; painting still has room
-    assert app.backend.sent['update:trade_schedule']['starts_on'] > d(0)
+    view(page, 'By person or sub')
+    expect(labels.filter(has_text='Nobody picked yet')).to_have_count(1)
+    expect(page.locator('[data-track="sub:s2"] .tl-bar')).to_have_count(2)
+    view(page, 'Timeline')
+    expect(labels.filter(has_text='after Plumbing')).to_have_count(1)
+    expect(page.locator('.tl-real')).to_have_count(1)
+    view(page, 'Calendar')
+    expect(page.locator('.cal-month .cal-day.now, .cal-month [data-day].now')).to_have_count(1)
+    view(page, 'Today and this week')
+    expect(page.locator('.dayrow')).to_have_count(7)
+    expect(page.locator('.dayrow').first).to_contain_text('Drywall · Sam Lee')
+    for z, n in (('Day', 1), ('Month', 28)):
+        page.get_by_role('group', name='Zoom').get_by_role('button', name=z).click()
+        expect(page.locator('.dayrow')).to_have_count(n)
+    page.reload()
+    expect(page.get_by_role('button', name='Today and this week')).to_have_attribute('aria-pressed', 'true')
+
+
+def test_zoom_and_filters_work_together(open_app):
+    app = office(open_app)
+    app.open('/commercial/schedule')
+    page = app.page
+    ticks = page.locator('.tl-tick')
+    for z, n in (('Day', 14), ('Week', 6), ('Month', 6)):
+        page.get_by_role('group', name='Zoom').get_by_role('button', name=z).click()
+        expect(ticks).to_have_count(n)
+    page.get_by_role('button', name='Filter').click()
+    page.get_by_label('Only this person or sub').select_option(label='Bright Electric')
+    expect(page.locator('.tl-bar')).to_have_count(2)
+    page.get_by_label('Only this project').select_option(label='Harbor Retail Center')
+    expect(page.locator('.tl-bar')).to_have_count(1)
+    view(page, 'Calendar')
+    expect(page.locator('.calchip', has_text='Main St Dental')).to_have_count(0)
+    page.get_by_role('button', name='Show all').click()
+    page.get_by_label('Only this trade').select_option('Painting')
+    view(page, 'By trade')
+    expect(page.locator('.tl-label').filter(has_text='Plumbing')).to_have_count(0)
+
+
+def test_behind_schedule_explains_and_fixes(open_app):
+    app = office(open_app)
+    app.open('/commercial/schedule')
+    page = app.page
+    page.get_by_role('button', name="See what's behind").click()
+    todo = page.locator('.reclist')
+    for text in ('2 days past its finish date', 'waiting on Plumbing', 'Bright Electric booked twice'):
+        expect(todo).to_contain_text(text)
+    todo.locator('li', has_text='Drywall').get_by_role('button', name='Move to').click()
+    expect(page.locator('.tl-toast')).to_contain_text('Drywall moved to')
+    assert app.backend.calls.count('update:trade_schedule') == 1     # painting still has room, so it stays
+    assert moved_block(app)['starts_on'] > d(0)
+    page.get_by_role('button', name='Undo').click()
+    expect(page.locator('.tl-toast')).to_contain_text('Put back')
+    assert moved_block(app) == {'starts_on': d(-1), 'ends_on': d(8)}
+
+
+def test_dragging_a_bar_moves_dates_and_tapping_still_opens_it(open_app):
+    app = office(open_app)
+    app.open('/commercial/schedule')
+    page = app.page
+    drag(page, spot(page, 'HVAC', d(16)), spot(page, 'HVAC', d(16)))       # let go where it started: nothing saved
+    page.get_by_role('group', name='Zoom').get_by_role('button', name='Week').click()
+    assert 'update:trade_schedule' not in app.backend.calls
+    a = spot(page, 'HVAC', d(16))
+    drag(page, (a[0], a[1] - 18), spot(page, 'HVAC', d(19)))
+    expect(page.locator('.tl-toast')).to_contain_text('HVAC moved to')
+    assert moved_block(app) == {'starts_on': d(17), 'ends_on': d(27)}
+    expect(page.get_by_role('dialog')).to_have_count(0)                     # letting go is not also a tap
+    page.get_by_role('button', name='Close').click()
+    grip = page.locator('[data-block="t5"] .tl-grip')
+    drag(page, middle(grip), spot(page, 'HVAC', d(26)))
+    expect(page.locator('.tl-toast')).to_contain_text('now finishes')
+    assert moved_block(app) == {'ends_on': d(26)}
+    page.get_by_role('button', name='Close').click()
+    page.wait_for_timeout(100)
+    page.locator('[data-block="t5"]').click(position={'x': 20, 'y': 10})
+    expect(page.get_by_role('form', name='Change crew')).to_be_visible()
+
+
+def test_escape_drops_nothing(open_app):
+    app = office(open_app)
+    app.open('/commercial/schedule')
+    page = app.page
+    a = spot(page, 'HVAC', d(16))
+    page.mouse.move(a[0], a[1] - 18)
+    page.mouse.down()
+    page.mouse.move(a[0] + 60, a[1] - 18, steps=4)
+    expect(page.locator('.dragchip')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(page.locator('.dragchip')).to_have_count(0)
+    page.mouse.up()
+    assert 'update:trade_schedule' not in app.backend.calls
+
+
+def test_dragging_between_rows_hands_work_over(open_app):
+    app = office(open_app)
+    app.open('/commercial/schedule')
+    page = app.page
+    view(page, 'By person or sub')
+    a, b = spot(page, 'none', d(16)), spot(page, 'emp:e1', d(16))
+    a = spot(page, 'none', d(16))
+    drag(page, (a[0], a[1] - 18), (b[0], page.locator('[data-track="emp:e1"]').bounding_box()['y'] + 5))
+    expect(page.locator('.tl-toast')).to_contain_text('HVAC: Sam Lee')
+    assert moved_block(app) == {'sub_id': None, 'employee_ids': [EMP], 'who': 'Sam Lee'}
+    assert app.backend.sent['insert:project_crew'][0]['employee_id'] == EMP      # so they can clock in there
+    page.get_by_role('button', name='Undo').click()
+    expect(page.locator('.tl-toast')).to_contain_text('Put back')
+    assert 'delete:project_crew' in app.backend.calls
+    view(page, 'By project')
+    bar = middle(page.locator('[data-block="t5"]'))
+    drag(page, bar, (bar[0], page.locator(f'[data-track="{A}"]').bounding_box()['y'] + 5))
+    expect(page.locator('.tl-toast')).to_contain_text('HVAC moved to Main St Dental build-out')
+    assert moved_block(app) == {'request_id': A, 'after_id': None}
+
+
+def test_dragging_a_name_books_them(open_app):
+    app = office(open_app)
+    app.open('/commercial/schedule')
+    page = app.page
+    name = page.locator('.traychip', has_text='Sam Lee')
+    drag(page, middle(name), middle(page.locator('[data-block="t5"]')))           # onto work already booked: joins it
+    expect(page.locator('.tl-toast')).to_contain_text('HVAC: Sam Lee')
+    assert moved_block(app)['employee_ids'] == [EMP]
+    page.get_by_role('button', name='Close').click()
+    drag(page, middle(name), spot(page, 'Plumbing', d(9)))                         # onto an empty spot: the form, filled in
+    form = page.get_by_role('form', name='Add crew')
+    expect(form.get_by_label('Department')).to_have_value('Plumbing')
+    expect(form.get_by_label('Starts', exact=True)).to_have_value(d(9))
+    expect(form.get_by_role('button', name='Sam Lee')).to_have_attribute('aria-pressed', 'true')
+
+
+def test_dragging_on_the_calendar_list_timeline_and_late_views(open_app):
+    app = office(open_app)
+    app.open('/commercial/schedule')
+    page = app.page
+    zoom = lambda z: page.get_by_role('group', name='Zoom').get_by_role('button', name=z).click()
+    view(page, 'Calendar')
+    zoom('Week')
+    days = page.locator('.cal [data-day]')
+    chip = page.locator('.cal .calchip[data-block="t2"]').first
+    src = chip.evaluate("e => e.closest('[data-day]').dataset.day")
+    to = days.nth(6) if src != days.nth(6).get_attribute('data-day') else days.nth(0)
+    n = (dt.date.fromisoformat(to.get_attribute('data-day')) - dt.date.fromisoformat(src)).days
+    drag(page, middle(chip), middle(to))
+    expect(page.locator('.tl-toast')).to_contain_text('Drywall moved to')
+    assert moved_block(app) == {'starts_on': d(-1 + n), 'ends_on': d(8 + n)}
+    view(page, 'Today and this week')
+    a, b = page.locator(f'[data-day="{d(0)}"] [data-block="t2"]'), page.locator(f'[data-day="{d(2)}"] h3')
+    drag(page, middle(a), middle(b))
+    page.wait_for_function("() => document.querySelector('.tl-toast')")
+    assert moved_block(app) == {'starts_on': d(1), 'ends_on': d(10)}
+    for v in ('Timeline', 'Behind schedule'):
+        app.backend.sent.clear()
+        view(page, v)
+        a = spot(page, 't3', d(5))
+        drag(page, (a[0], a[1] - 18), spot(page, 't3', d(7)))
+        page.wait_for_timeout(150)
+        assert moved_block(app) == {'starts_on': d(4), 'ends_on': d(14)}, v
+
+
+def test_deadlines_drag_to_a_new_day_but_permits_are_locked(open_app):
+    reqs = copy.deepcopy(REQS)
+    reqs[0]['city_inspections'] = [{'id': 'i1', 'name': 'Above ceiling', 'trade': 'Electrical', 'inspect_on': None, 'status': 'to_schedule'}]
+    reqs[0]['project_permits'] = [{'id': 'q1', 'name': 'Building permit', 'status': 'issued', 'expires_on': d(0)}]
+    app = office(open_app, tables={'requests': reqs}, height=1500)    # tall enough for the whole month
+    app.open('/commercial/schedule')
+    page = app.page
+    view(page, 'Deadlines')
+    expect(page.locator('.tray')).to_contain_text('Past due')
+    expect(page.locator('.tray')).to_contain_text('Needs a date')
+    today = page.locator(f'.cal [data-day="{d(0)}"]')
+    expect(today.locator('.locked')).to_contain_text('Building permit')
+    drag(page, middle(page.locator('.tray .calchip', has_text='Above ceiling')), middle(today))
+    expect(page.locator('.tl-toast')).to_contain_text('Above ceiling is now')
+    assert app.backend.sent['update:city_inspections'] == {'inspect_on': d(0), 'status': 'scheduled'}
+    page.get_by_role('button', name='Undo').click()
+    expect(page.locator('.tl-toast')).to_contain_text('Put back')
+    assert app.backend.sent['update:city_inspections'] == {'inspect_on': None, 'status': 'to_schedule'}
+    assert 'update:project_permits' not in app.backend.calls
+
+
+def test_a_finger_holds_to_drag_and_swipes_to_scroll(open_app):
+    app = office(open_app, width=390, height=844)
+    app.open('/commercial/schedule')
+    page = app.page
+    view(page, 'Today and this week')
+    cdp = app.context.new_cdp_session(page)
+    cdp.send('Emulation.setTouchEmulationEnabled', {'enabled': True})
+    card, target = page.locator(f'[data-day="{d(0)}"] [data-block="t2"]'), page.locator(f'[data-day="{d(1)}"] h3')
+    page.evaluate("document.querySelector('.daylist').scrollIntoView({ block: 'start' }); window.scrollBy(0, -90)")
+    at = lambda l: (lambda x: (x['x'] + 40, x['y'] + x['height'] / 2))(l.bounding_box())
+
+    def touch(kind, p=None):
+        cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': p[0], 'y': p[1]}] if p else []})
+
+    def go(a, b, hold):
+        touch('touchStart', a)
+        page.wait_for_timeout(hold)
+        for k in range(1, 9):
+            touch('touchMove', (a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8))
+        held = page.locator('.dragchip').count()
+        touch('touchEnd')
+        return held
+    a = at(card)
+    top = page.evaluate('scrollY')
+    assert go(a, (a[0], a[1] - 80), 0) == 0                                # a swipe scrolls and moves nothing
+    page.wait_for_timeout(300)
+    assert page.evaluate('scrollY') > top
+    assert 'update:trade_schedule' not in app.backend.calls
+    assert go(at(card), at(target), 450) == 1
+    expect(page.locator('.tl-toast')).to_contain_text('Drywall moved to')
+    assert moved_block(app) == {'starts_on': d(0), 'ends_on': d(9)}
+
+
+def test_moving_work_offers_to_move_what_waits_on_it(open_app):
+    app = office(open_app)
+    app.open('/commercial/schedule')
+    page = app.page
+    page.get_by_role('group', name='Zoom').get_by_role('button', name='Month').click()
+    a = spot(page, 'Drywall', d(4))
+    drag(page, (a[0], a[1] - 18), spot(page, 'Drywall', d(24)))
+    toast = page.locator('.tl-toast')
+    expect(toast).to_contain_text('1 booking after it has to move too')
+    toast.get_by_role('button', name='Move them too').click()
+    expect(toast).to_contain_text('Moved Painting to')
+    assert moved_block(app)['starts_on'] > d(20)
 
 
 def test_adding_a_crew_saves_it_and_puts_them_on_the_project(open_app):
