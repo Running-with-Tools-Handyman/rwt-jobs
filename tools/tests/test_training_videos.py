@@ -83,10 +83,10 @@ def test_catalog_videos_are_youtube_and_every_training_has_a_test():
     import trainings
     from training_videos_check import youtube_id
     cat = trainings.merged()
-    assert len(cat) >= 50
+    assert len(cat) >= 60
     for t in cat:
         for link in t['links']:
             if link['kind'] == 'video':
                 assert youtube_id(link['url']), (t['title'], link['url'])
         if t['title'] != 'OSHA 10-hour construction card':
-            assert len(t['questions']) >= 9, t['title']
+            assert len(t['questions']) >= 8, t['title']

@@ -112,10 +112,11 @@ def test_sub_takes_a_training_test_from_their_link(open_app):
     box.get_by_role('button', name='Take the test').click()
     box.get_by_role('radio', name='1 to 4').check()
     box.get_by_role('radio', name='Yes').check()
+    box.get_by_role('checkbox', name='I had the chance to ask questions').check()
     box.get_by_role('button', name='Submit answers').click()
     wait_for(app, 'sub_submit_test')
     sent = app.backend.sent['sub_submit_test']
-    assert sent['p_token'] == PORTAL and sent['p_record'] == 'r1'
+    assert sent['p_token'] == PORTAL and sent['p_record'] == 'r1' and sent['p_ack'] is True
     assert app.backend.sent['sub_test']['p_token'] == PORTAL
     expect(box).to_contain_text('Not passed yet: 50%')
 

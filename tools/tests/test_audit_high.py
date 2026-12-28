@@ -32,8 +32,10 @@ def test_failed_tests_hide_answers_and_wait_an_hour():
         assert f'function public.{fn}(' in sql
     assert "case when ok then jsonb_build_object('question', q.question, 'right'" in sql
     assert "interval '1 hour'" in sql and 'order by random()' in sql
-    ui = read('src/hr.jsx')
-    assert '{m.right && <div><strong>Answer:</strong>' in ui
+    new = read('supabase/migrations/20261228_training_osha.sql')   # replaces those functions, same rules
+    assert 'check_test_open' in new and 'test_retry_at' in new and 'order by random()' in new
+    ui = read('src/my_trainings.jsx')
+    assert '{m.right && <div><strong>{w.answer}</strong>' in ui
 
 
 def test_portal_requests_email_the_owner():

@@ -181,9 +181,13 @@ def test_employee_reads_lesson_and_takes_test(open_app):
     expect(app.page.get_by_text('Answer every question first.')).to_be_visible()
     app.page.get_by_role('radio', name='Yes').check()
     app.page.get_by_role('button', name='Submit answers').click()
+    expect(app.page.get_by_text('Check the box above the button first.')).to_be_visible()
+    assert 'submit_test' not in app.backend.calls
+    app.page.get_by_role('checkbox', name='I had the chance to ask questions').check()
+    app.page.get_by_role('button', name='Submit answers').click()
     expect(app.page.get_by_role('heading', name='Not passed yet: 50% (1 of 2)')).to_be_visible()
     expect(app.page.get_by_text('Never the top step.')).to_be_visible()
-    assert 'submit_test' in app.backend.calls
+    assert app.backend.sent['submit_test']['p_ack'] is True
 
 
 def test_owner_sees_training_catalog_groups_and_scores(open_app):

@@ -1,23 +1,32 @@
 // Required training videos: the employee watches each official video inside the app, and the test stays
-// locked until every one is watched. See supabase/migrations/20261216_hr_training_videos.sql.
+// locked until every one is watched. See supabase/migrations/20261228_training_osha.sql.
 //
 // Watching is counted in 10-second pieces. A piece counts once the player has actually played at least
 // 8 of its seconds in order (jumping ahead does not count). Pieces are reported to the database every few
 // seconds; the database will not credit them faster than real time, and a video is done at 90%.
 import React, { useEffect, useRef, useState } from 'react';
 import { sb } from './lib.js';
+import { words } from './training_text.js';
 
 export const PIECE = 10;
 const YT_ID = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
 export const youtubeId = (url) => (String(url || '').match(YT_ID) || [])[1] || null;
 
 // The videos of a training that are required (YouTube links marked as video), in order, with progress.
-export function requiredVideos(links, progress) {
-  const list = (Array.isArray(links) ? links : []).filter((l) => l.kind === 'video').map((l) => ({ ...l, id: youtubeId(l.url) })).filter((l) => l.id);
+// In Spanish, that is the official Spanish version of each video; videos that only exist in English are not
+// required. A video watched in either language counts as watched (the database uses the same rule).
+export function requiredVideos(links, progress, lang = 'en') {
   const byId = Object.fromEntries((progress || []).map((p) => [p.id, p]));
   const seen = new Set();
-  return list.filter((l) => (seen.has(l.id) ? false : seen.add(l.id))).map((l) => ({ pct: 0, done: false, pieces: [], ...byId[l.id], ...l }));
+  return (Array.isArray(links) ? links : []).filter((l) => l.kind === 'video').map((l) => {
+    const other = lang === 'es' ? l : l.es;
+    const v = lang === 'es' ? l.es : l;
+    return { ...v, id: youtubeId(v?.url), otherDone: !!byId[youtubeId(other?.url)]?.done, main: youtubeId(l.url) };
+  }).filter((v) => v.id && v.main && !seen.has(v.id) && seen.add(v.id))
+    .map((v) => { const p = byId[v.id]; return { pct: 0, pieces: [], ...p, ...v, done: !!p?.done || v.otherDone }; });
 }
+// Videos with no Spanish version, offered as extras on the Spanish page.
+const englishOnly = (links) => (Array.isArray(links) ? links : []).filter((l) => l.kind === 'video' && youtubeId(l.url) && !youtubeId(l.es?.url));
 
 let apiPromise = null;
 function loadYouTube() {
@@ -36,7 +45,7 @@ function loadYouTube() {
 }
 
 // One video, played in the page and tracked.
-function Player({ log, video, onProgress, onClose }) {
+function Player({ log, video, onProgress, onClose, lang }) {
   const box = useRef(null);
   const [err, setErr] = useState('');
   useEffect(() => {
@@ -80,7 +89,7 @@ function Player({ log, video, onProgress, onClose }) {
       const first = Math.max(0, [...Array(Math.ceil((video.duration || 0) / PIECE)).keys()].find((p) => !have.has(p)) ?? 0);
       player = new YT.Player(box.current, {
         videoId: video.id, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
-        playerVars: { rel: 0, playsinline: 1, modestbranding: 1, start: video.done ? 0 : first * PIECE },
+        playerVars: { rel: 0, playsinline: 1, modestbranding: 1, hl: lang, start: video.done ? 0 : first * PIECE },
         events: {
           onReady: () => { duration = player.getDuration() || duration; lastT = player.getCurrentTime(); },
           onStateChange: (e) => { if (e.data === 0 || e.data === 2) { tick(); send(true); } },
@@ -100,7 +109,7 @@ function Player({ log, video, onProgress, onClose }) {
   return (<div className="vplayer">
     <div className="vframe"><div ref={box} /></div>
     {err && <div className="err">{err}</div>}
-    <div className="btns" style={{ marginTop: 6 }}><button type="button" className="btn sm alt" onClick={onClose}>Close video</button></div>
+    <div className="btns" style={{ marginTop: 6 }}><button type="button" className="btn sm alt" onClick={onClose}>{words(lang).closeVideo}</button></div>
   </div>);
 }
 
@@ -109,39 +118,45 @@ function Player({ log, video, onProgress, onClose }) {
 // log(videoId, duration, pieces, unplayable) reports progress; the default is the signed-in employee's.
 export const employeeLog = (recordId) => (v, d, p, u) => sb.rpc('log_training_video', { p_record: recordId, p_video: v, p_duration: d, p_pieces: p, p_unplayable: u });
 export const subLog = (token, recordId) => (v, d, p, u) => sb.rpc('sub_log_training_video', { p_token: token, p_record: recordId, p_video: v, p_duration: d, p_pieces: p, p_unplayable: u });
-export function RequiredVideos({ recordId, links, progress, onChange, log }) {
-  const [list, setList] = useState(() => requiredVideos(links, progress));
+export function RequiredVideos({ recordId, links, progress, onChange, log, lang = 'en' }) {
+  const w = words(lang);
+  const [list, setList] = useState(() => requiredVideos(links, progress, lang));
   const [playing, setPlaying] = useState(null);
-  useEffect(() => { setList(requiredVideos(links, progress)); }, [links, progress]);
+  useEffect(() => { setList(requiredVideos(links, progress, lang)); }, [links, progress, lang]);
   const cur = useRef(list); cur.current = list;
   const update = (id, d) => {
     const next = cur.current.map((v) => (v.id === id ? { ...v, pct: d.pct ?? v.pct, done: v.done || !!d.done, pieces: d.pieces || v.pieces, unplayable: !!d.unplayable } : v));
     cur.current = next; setList(next);
     if (onChange) onChange(next);
   };
-  if (!list.length) return null;
+  const extra = lang === 'es' ? englishOnly(links) : [];
+  const extras = extra.length > 0 && (<div className="small"><p className="muted" style={{ margin: '8px 0 2px' }}>{w.moreVideos}</p>
+    <ul className="linklist">{extra.map((l, i) => <li key={i}><a href={l.url} target="_blank" rel="noopener noreferrer" lang="en">{l.title}</a></li>)}</ul></div>);
+  if (!list.length) return extras || null;
   const left = list.filter((v) => !v.done).length;
   return (<div className="videos">
-    <strong>Required videos</strong>
-    <p className="small muted" style={{ margin: '2px 0 8px' }}>{left ? `Watch all ${list.length} to unlock the test. ${left} to go. Skipping ahead doesn't count, and you can stop and come back later.` : 'All videos watched.'}</p>
+    <strong>{w.reqVideos}</strong>
+    <p className="small muted" style={{ margin: '2px 0 8px' }}>{left ? w.watchAll(list.length, left) : w.allWatched}</p>
     <ol className="vlist">{list.map((v) => (
       <li key={v.id} className={v.done ? 'done' : ''}>
         <div className="spread">
           <span>{v.title}</span>
-          <span className="small">{v.done ? <span className="badge solid">{v.excused ? 'Excused' : 'Watched'}</span>
-            : <button type="button" className="btn sm" onClick={() => setPlaying(playing === v.id ? null : v.id)}>{playing === v.id ? 'Hide' : (v.pct ? `Keep watching (${v.pct}%)` : 'Watch')}</button>}</span>
+          <span className="small">{v.done ? <span className="badge solid">{v.excused ? w.excused : w.watched}</span>
+            : <button type="button" className="btn sm" onClick={() => setPlaying(playing === v.id ? null : v.id)}>{playing === v.id ? w.hide : (v.pct ? w.keep(v.pct) : w.watch)}</button>}</span>
         </div>
-        {!v.done && v.pct > 0 && <div className="vbar" aria-label={`${v.pct}% watched`}><span style={{ width: `${v.pct}%` }} /></div>}
-        {v.unplayable && !v.done && <div className="small muted">Won't play in the app. The office has been told.</div>}
-        {playing === v.id && <Player log={log || employeeLog(recordId)} video={v} onProgress={update} onClose={() => setPlaying(null)} />}
+        {!v.done && v.pct > 0 && <div className="vbar" aria-label={`${v.pct}%`}><span style={{ width: `${v.pct}%` }} /></div>}
+        {v.unplayable && !v.done && <div className="small muted">{w.wontPlay}</div>}
+        {playing === v.id && <Player lang={lang} log={log || employeeLog(recordId)} video={v} onProgress={update} onClose={() => setPlaying(null)} />}
       </li>))}</ol>
+    {extras}
   </div>);
 }
 
-// Office view: "videos 2 of 3" for a training record.
-export function videoSummary(links, views) {
-  const ids = requiredVideos(links, []).map((v) => v.id);
-  if (!ids.length) return null;
-  const done = ids.filter((id) => (views || []).some((w) => w.video_id === id && (w.completed_at || w.excused_by))).length;
-  return { done, total: ids.length, stuck: (views || []).filter((w) => ids.includes(w.video_id) && w.unplayable && !w.completed_at && !w.excused_by) };
+// Office view: "videos 2 of 3" for a training record, in the worker's language.
+export function videoSummary(links, views, lang = 'en') {
+  const progress = (views || []).map((w) => ({ id: w.video_id, done: !!(w.completed_at || w.excused_by) }));
+  const list = requiredVideos(links, progress, lang);
+  if (!list.length) return null;
+  const open = new Set(list.filter((v) => !v.done).map((v) => v.id));
+  return { done: list.length - open.size, total: list.length, stuck: (views || []).filter((w) => open.has(w.video_id) && w.unplayable) };
 }
