@@ -211,10 +211,10 @@ def open_app(base, browser):
     """open_app(signed_in=False, admin=False, overview=None, hr=False, tables=None, rpcs=None, width=1280, height=800) -> App"""
     contexts = []
 
-    def start(signed_in=False, admin=False, overview=None, hr=False, tables=None, rpcs=None, width=1280, height=800, user_agent=None):
+    def start(signed_in=False, admin=False, overview=None, hr=False, tables=None, rpcs=None, width=1280, height=800, user_agent=None, touch=False):
         backend = Backend()
         backend.admin, backend.overview, backend.hr, backend.tables, backend.rpcs = admin, overview, hr, tables or {}, rpcs or {}
-        context = browser.new_context(viewport={'width': width, 'height': height}, **({'user_agent': user_agent} if user_agent else {}))
+        context = browser.new_context(viewport={'width': width, 'height': height}, **({'has_touch': True, 'is_mobile': True} if touch else {}), **({'user_agent': user_agent} if user_agent else {}))
         context.set_default_timeout(WAIT_MS)
         contexts.append(context)
         if signed_in:

@@ -8,6 +8,7 @@
 // ProjectEquipment (project dashboard). Tables: supabase/migrations/20261216_assets.sql.
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, fmt$, fmtDate, round2 } from './lib.js';
+import { openStored, webPhoto } from './platform.jsx';
 import { Page, q } from './owner.jsx';
 
 // For one-tap saves and deletes that have no error line of their own: tell the person when the
@@ -457,8 +458,9 @@ function ServiceCard({ a, reminders, more, reload }) {
     try {
       let receipt_path = null;
       if (f.file) {
-        receipt_path = `${a.id}/service-${Date.now()}-${f.file.name.replace(/[^\w.-]+/g, '_')}`;
-        const { error } = await sb.storage.from('assets').upload(receipt_path, f.file, { contentType: f.file.type || 'image/jpeg' });
+        const file = await webPhoto(f.file);
+        receipt_path = `${a.id}/service-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`;
+        const { error } = await sb.storage.from('assets').upload(receipt_path, file, { contentType: file.type || 'image/jpeg' });
         if (error) throw new Error(error.message);
       }
       await q(sb.from('asset_service').insert({ asset_id: a.id, reminder_id: f.reminder_id || null, done_on: f.done_on, kind: f.kind, description: f.description.trim(), cost: num(f.cost) || 0,
@@ -467,7 +469,7 @@ function ServiceCard({ a, reminders, more, reload }) {
     } catch (e) { setErr(e.message); }
     setBusy(false);
   };
-  const view = async (path) => { const { data } = await sb.storage.from('assets').createSignedUrl(path, 300); if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener'); };
+  const view = (path) => openStored(sb, 'assets', path).catch((e) => setErr(e.message));
   const del = async (s) => { if (!window.confirm('Delete this service entry?')) return; await must(sb.from('asset_service').delete().eq('id', s.id)); if (s.receipt_path) await sb.storage.from('assets').remove([s.receipt_path]); reload(); };
   const list = more?.service || [];
   return (
@@ -525,7 +527,8 @@ function FilesCard({ a, more, reload }) {
   const upload = async (list) => {
     setBusy(true); setErr('');
     try {
-      for (const file of list) {
+      for (const picked of list) {
+        const file = await webPhoto(picked);
         const path = `${a.id}/${kind}-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`;
         const { error } = await sb.storage.from('assets').upload(path, file, { contentType: file.type || 'application/octet-stream' });
         if (error) throw new Error(error.message);
@@ -536,7 +539,7 @@ function FilesCard({ a, more, reload }) {
     } catch (e) { setErr(e.message); }
     setBusy(false);
   };
-  const open = async (x) => { const { data } = await sb.storage.from('assets').createSignedUrl(x.storage_path, 300); if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener'); };
+  const open = (x) => openStored(sb, 'assets', x.storage_path).catch((e) => setErr(e.message));
   const del = async (x) => { if (!window.confirm('Delete this file?')) return; await must(sb.from('asset_files').delete().eq('id', x.id)); await sb.storage.from('assets').remove([x.storage_path]); reload(); };
   const photos = files.filter((x) => x.kind === 'photo');
   const papers = files.filter((x) => x.kind !== 'photo');

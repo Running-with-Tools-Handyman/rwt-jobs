@@ -177,7 +177,7 @@ function Plans({ req, x, reload, big }) {
           </li>);
       })}</ul>
       {share && <div className="card soft"><strong>Link to {share.d.name}</strong><p className="small muted">{share.copied ? 'Copied. ' : ''}Anyone with this link can open this version for 7 days, no login. Good for a sub or the architect.</p>
-        <div className="linkbox"><input readOnly value={share.url} aria-label="Link to the plans" onFocus={(e) => e.target.select()} /></div>
+        <div className="linkbox"><input readOnly value={share.url} aria-label="Link to the plans" onFocus={(e) => e.target.select()} /><button type="button" className="btn sm" onClick={async () => { try { await navigator.clipboard.writeText(share.url); setShare({ ...share, copied: true }); } catch { /* the link is shown to copy by hand */ } }}>{share.copied ? 'Copied' : 'Copy'}</button></div>
         <div className="btns"><a className="btn sm" href={smsHref('', `Plans for ${big.name}, ${share.d.name} (version ${share.d.version || 1}): ${share.url}`)}>Text it</a><a className="btn sm alt" href={mailHref('', `Plans for ${big.name}`, `${share.d.name}, version ${share.d.version || 1}. This link works for 7 days:\n\n${share.url}`)}>Email it</a><button type="button" className="btn sm alt" onClick={() => setShare(null)}>Close</button></div></div>}
     </div>
   </>);

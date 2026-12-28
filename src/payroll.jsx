@@ -242,7 +242,7 @@ function Hours({ data }) {
                 <td><strong>{nameOf(e)}</strong></td>
                 {days.map((d) => { const j = fromSrc(e.id, d, 'daily_report'); const c = fromSrc(e.id, d, 'clock'); return (
                   <td key={d}>
-                    <input type="number" min="0" max="24" step="0.25" style={{ width: 58 }} aria-label={`${nameOf(e)} hours ${d}`}
+                    <input type="number" inputMode="decimal" min="0" max="24" step="0.25" style={{ width: 58 }} aria-label={`${nameOf(e)} hours ${d}`}
                       value={cellVal(e.id, d)} onChange={(ev) => setEdit({ ...edit, [e.id + d]: ev.target.value })} />
                     {c > 0 && <div className="small muted" title="From the time clock">+{hrs(c)} clock</div>}
                     {j > 0 && <div className="small muted" title="From project daily reports">+{hrs(j)} job</div>}
@@ -573,7 +573,7 @@ function PayRun({ id, data, reload }) {
               <td><strong>{s.employee_name}</strong><div className="small muted">{s.pay_type === 'salary' ? 'Salary' : `${money(s.rate)}/hr`}</div>{!emp(s.employee_id) && <div className="small muted">Employee file removed</div>}</td>
               {EDITABLE.map(([k, l]) => (
                 <td key={k}>{draft && (s.pay_type !== 'salary' || !k.endsWith('hours'))
-                  ? <input type="number" step="0.01" min="0" style={{ width: 62 }} aria-label={`${s.employee_name} ${l}`} value={s[k] ?? ''} onChange={(e) => change(i, k, e.target.value)} />
+                  ? <input type="number" inputMode="decimal" step="0.01" min="0" style={{ width: 62 }} aria-label={`${s.employee_name} ${l}`} value={s[k] ?? ''} onChange={(e) => change(i, k, e.target.value)} />
                   : (k.endsWith('hours') ? hrs(s[k]) : money(s[k]))}</td>))}
               <td>{money(s.gross)}</td><td>{money(s.fed_withholding)}</td><td>{money(s.social_security)}</td><td>{money(s.medicare)}</td>
               <td>{money(s.state_withholding)} <span className="small muted">{s.state}</span></td>
@@ -766,10 +766,10 @@ function TaxSetup({ data, reload }) {
       <div className="grid2">
         <div><label>Workweek starts on</label><select aria-label="Workweek starts on" value={s.workweek_starts} onChange={(e) => setS({ ...s, workweek_starts: e.target.value })}>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></div>
         <div><label>Who runs payroll (service or accountant)</label><input value={s.payroll_service} onChange={(e) => setS({ ...s, payroll_service: e.target.value })} placeholder="e.g. Gusto, or your accountant's name" /></div>
-        <div><label>SC unemployment rate %</label><input type="number" step="0.001" aria-label="SC unemployment rate" value={s.sc_sui_rate} onChange={(e) => setS({ ...s, sc_sui_rate: e.target.value })} /></div>
-        <div><label>NC unemployment rate %</label><input type="number" step="0.001" aria-label="NC unemployment rate" value={s.nc_sui_rate} onChange={(e) => setS({ ...s, nc_sui_rate: e.target.value })} /></div>
-        {hasLunch && <div><label>Unpaid lunch, minutes</label><input type="number" min="0" max="120" aria-label="Unpaid lunch minutes" value={s.auto_lunch_minutes} onChange={(e) => setS({ ...s, auto_lunch_minutes: e.target.value })} /></div>}
-        {hasFence && <div><label>Flag clock-ins farther from the job than (feet)</label><input type="number" min="0" max="5280" step="50" aria-label="Far from job feet" value={s.geofence_feet} onChange={(e) => setS({ ...s, geofence_feet: e.target.value })} /></div>}
+        <div><label>SC unemployment rate %</label><input type="number" inputMode="decimal" step="0.001" aria-label="SC unemployment rate" value={s.sc_sui_rate} onChange={(e) => setS({ ...s, sc_sui_rate: e.target.value })} /></div>
+        <div><label>NC unemployment rate %</label><input type="number" inputMode="decimal" step="0.001" aria-label="NC unemployment rate" value={s.nc_sui_rate} onChange={(e) => setS({ ...s, nc_sui_rate: e.target.value })} /></div>
+        {hasLunch && <div><label>Unpaid lunch, minutes</label><input type="number" inputMode="decimal" min="0" max="120" aria-label="Unpaid lunch minutes" value={s.auto_lunch_minutes} onChange={(e) => setS({ ...s, auto_lunch_minutes: e.target.value })} /></div>}
+        {hasFence && <div><label>Flag clock-ins farther from the job than (feet)</label><input type="number" inputMode="decimal" min="0" max="5280" step="50" aria-label="Far from job feet" value={s.geofence_feet} onChange={(e) => setS({ ...s, geofence_feet: e.target.value })} /></div>}
       </div>
       {hasLunch && <p className="small muted">The unpaid lunch comes off any clocked shift longer than 6 hours. Leave it at 0 if people clock out for lunch.</p>}
       {hasFence && <p className="small muted">A worker clocking in farther than this from the job has to say why, and the shift shows up in Hours under "Needs a look". 500 feet covers a big lot and a phone's GPS being a little off. 0 turns the check off.</p>}
@@ -803,13 +803,13 @@ function W4Row({ e, onSaved, onErr }) {
       {open && (<div style={{ padding: '8px 0' }}>
         <div className="grid2">
           <div><label>Filing status (W-4 Step 1c)</label><select aria-label={`${L} filing status`} value={f.w4_filing_status} onChange={set('w4_filing_status')}>{Object.entries(FILING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-          <div><label>Dependents total $ (Step 3)</label><input type="number" step="1" aria-label={`${L} dependents`} value={f.w4_dependents} onChange={set('w4_dependents')} /></div>
-          <div><label>Other income $ a year (Step 4a)</label><input type="number" step="1" value={f.w4_other_income} onChange={set('w4_other_income')} /></div>
-          <div><label>Deductions $ a year (Step 4b)</label><input type="number" step="1" value={f.w4_deductions} onChange={set('w4_deductions')} /></div>
-          <div><label>Extra $ each paycheck (Step 4c)</label><input type="number" step="0.01" aria-label={`${L} extra federal`} value={f.w4_extra} onChange={set('w4_extra')} /></div>
+          <div><label>Dependents total $ (Step 3)</label><input type="number" inputMode="decimal" step="1" aria-label={`${L} dependents`} value={f.w4_dependents} onChange={set('w4_dependents')} /></div>
+          <div><label>Other income $ a year (Step 4a)</label><input type="number" inputMode="decimal" step="1" value={f.w4_other_income} onChange={set('w4_other_income')} /></div>
+          <div><label>Deductions $ a year (Step 4b)</label><input type="number" inputMode="decimal" step="1" value={f.w4_deductions} onChange={set('w4_deductions')} /></div>
+          <div><label>Extra $ each paycheck (Step 4c)</label><input type="number" inputMode="decimal" step="0.01" aria-label={`${L} extra federal`} value={f.w4_extra} onChange={set('w4_extra')} /></div>
           <div><label>State</label><select aria-label={`${L} withholding state`} value={f.withholding_state} onChange={set('withholding_state')}><option value="SC">South Carolina (SC W-4)</option><option value="NC">North Carolina (NC-4)</option></select></div>
-          <div><label>State allowances</label><input type="number" min="0" step="1" aria-label={`${L} state allowances`} value={f.state_allowances} onChange={set('state_allowances')} /></div>
-          <div><label>Extra state $ each paycheck</label><input type="number" step="0.01" value={f.state_extra} onChange={set('state_extra')} /></div>
+          <div><label>State allowances</label><input type="number" inputMode="decimal" min="0" step="1" aria-label={`${L} state allowances`} value={f.state_allowances} onChange={set('state_allowances')} /></div>
+          <div><label>Extra state $ each paycheck</label><input type="number" inputMode="decimal" step="0.01" value={f.state_extra} onChange={set('state_extra')} /></div>
         </div>
         <label className="check"><input type="checkbox" checked={f.w4_step2} onChange={set('w4_step2')} />Step 2 box checked (two jobs, or spouse works)</label>
         <label className="check"><input type="checkbox" checked={f.fed_exempt} onChange={set('fed_exempt')} />Wrote "Exempt" on the federal W-4</label>

@@ -2,14 +2,13 @@
 // and the AI work-order review that turns into an estimate.
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, fmt$, fmtDate, fmtDateTime, round2, telHref } from './lib.js';
+import { openStored } from './platform.jsx';
 import { Page, q } from './owner.jsx';
 import { NameFields } from './address.jsx';
 import { agreementFor } from './agreements.js';
 
 const openDoc = async (path) => {
-  const { data, error } = await sb.storage.from('docs').createSignedUrl(path, 300);
-  if (error) return alert(error.message);
-  window.open(data.signedUrl, '_blank', 'noopener');
+  try { await openStored(sb, 'docs', path); } catch (e) { alert(e.message); }
 };
 
 // ---------------- Realtor invites ----------------
@@ -381,12 +380,12 @@ export function InspectionReview({ id }) {
                 {i.notes && <p className="small muted">Note: {i.notes}</p>}
                 <label>Priority</label>
                 <select style={{ width: 'auto' }} value={priOf(i)} onChange={(e) => setItems(items.map((x, j) => (j === k ? { ...x, priority: Number(e.target.value) } : x)).sort((a, b) => priOf(a) - priOf(b)))}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>P{n} · {PRI[n]}</option>)}</select>
-                <div className="row"><div><label>Title</label><input value={i.title} onChange={edit(k, 'title')} /></div><div style={{ flex: '0 1 120px' }}><label>Labor hours</label><input type="number" step="0.25" value={i.labor_hours} onChange={edit(k, 'labor_hours')} /></div></div>
+                <div className="row"><div><label>Title</label><input value={i.title} onChange={edit(k, 'title')} /></div><div style={{ flex: '0 1 120px' }}><label>Labor hours</label><input type="number" inputMode="decimal" step="0.25" value={i.labor_hours} onChange={edit(k, 'labor_hours')} /></div></div>
                 <label>Materials</label>
                 {(i.materials || []).map((m, mi) => <div key={mi} className="row" style={{ marginBottom: 4 }}>
                   <input value={m.item} onChange={editMat(k, mi, 'item')} />
                   <input style={{ flex: '0 1 80px' }} type="number" value={m.qty} onChange={editMat(k, mi, 'qty')} />
-                  <input style={{ flex: '0 1 100px' }} type="number" step="0.01" value={m.unit_cost} onChange={editMat(k, mi, 'unit_cost')} /></div>)}
+                  <input style={{ flex: '0 1 100px' }} type="number" inputMode="decimal" step="0.01" value={m.unit_cost} onChange={editMat(k, mi, 'unit_cost')} /></div>)}
                 <button className="btn sm alt" onClick={() => setItems(items.map((x, j) => (j === k ? { ...x, materials: [...(x.materials || []), { item: '', qty: 1, unit_cost: 0 }] } : x)))}>+ Material</button>
               </td></tr>}
             </React.Fragment>);

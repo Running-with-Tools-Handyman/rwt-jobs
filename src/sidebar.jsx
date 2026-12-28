@@ -4,6 +4,7 @@
 import { CountUp } from './motion.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { sb, link, FILTERS } from './lib.js';
+import { isApple, isInstalled } from './platform.jsx';
 import { division, bigProjects } from './division.js';
 import { ACTIVE } from './commercial_calc.js';
 
@@ -131,7 +132,10 @@ export function Sidebar({ open = false, onClose = () => {}, side = division() })
   const counts = useStageCounts(h);
   const email = useEmail();
   const isHr = useIsHr();
-  const [folded, setFolded] = useState(() => { try { return localStorage.getItem(FOLD_KEY) === '1'; } catch { return false; } });
+  const [folded, setFolded] = useState(() => { let saved = null;
+    try { saved = localStorage.getItem(FOLD_KEY); } catch { /* ignore */ }
+    return saved ? saved === '1' : window.innerWidth <= 1100;   // tablets start folded, so the page gets the room
+   });
   const [jobsOpen, setJobsOpen] = useState(true);
   const [menu, setMenu] = useState(false);
   const [term, setTerm] = useState('');
@@ -168,7 +172,6 @@ export function Sidebar({ open = false, onClose = () => {}, side = division() })
   const params = new URLSearchParams(h.split('?')[1] || '');
   const onDash = h === '' || h === '/' || h.startsWith('/?');
   const openCount = counts ? counts.open : null;
-  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
 
   return (<>
     {open && <div className="sbback" onClick={onClose} aria-hidden="true" />}
@@ -194,7 +197,7 @@ export function Sidebar({ open = false, onClose = () => {}, side = division() })
           <form className="sbsearch" onSubmit={search} role="search">
             <Icon name="search" />
             <input ref={searchRef} value={term} onChange={(e) => setTerm(e.target.value)} placeholder={commercial ? 'Search projects…' : 'Search jobs…'} aria-label={commercial ? 'Search projects by name, client, address or number' : 'Search jobs by name, phone, address or job number'} />
-            <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+            <kbd>{isApple ? '⌘K' : 'Ctrl K'}</kbd>
           </form>
         )}
 
@@ -250,6 +253,7 @@ export function Sidebar({ open = false, onClose = () => {}, side = division() })
           <button type="button" className="sbmore" onClick={() => setMenu(!menu)} tabIndex={-1} aria-hidden="true"><Icon name="dots" /></button>
           {menu && (
             <div className="sbmenu" role="menu">
+              {!isInstalled() && <a href="#/settings?get=app" role="menuitem"><Icon name="plus" />Install the app</a>}
               <a href="#/me" role="menuitem"><Icon name="hr" />My trainings & handbook</a>
               <a href="#/bugs" role="menuitem"><Icon name="bug" />Bug reports</a>
               <a href={SITE_URL} role="menuitem"><Icon name="globe" />Go to the website</a>

@@ -122,8 +122,8 @@ export function Schedule() {
                       <div className="small">{crew.length ? crew.join(', ') : <em className="muted">Nobody assigned</em>}</div>
                       {j.status !== 'scheduled' && <div className="small muted">{j.status.replace('_', ' ')}</div>}
                       {j.status === 'scheduled' && first && (move?.id === j.id
-                        ? <div><input type="date" aria-label={`New day for job ${j.requests?.number}`} defaultValue={day} onChange={(e) => e.target.value && doMove(j, e.target.value)} /> <button className="link small" onClick={() => setMove(null)}>cancel</button></div>
-                        : <button className="link small" onClick={() => setMove(j)}>Move</button>)}
+                        ? <div><input type="date" aria-label={`New day for job ${j.requests?.number}`} value={move.day} onChange={(e) => setMove({ ...move, day: e.target.value })} /> <button className="btn sm" disabled={!move.day || move.day === day} onClick={() => doMove(j, move.day)}>Move it</button> <button className="link small" onClick={() => setMove(null)}>cancel</button></div>
+                        : <button className="link small" onClick={() => setMove({ id: j.id, day })}>Move</button>)}
                     </div>);
                 })}
               </div>);

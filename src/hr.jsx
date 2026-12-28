@@ -4,6 +4,7 @@
 // and open with links that stop working after 5 minutes.
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, fmtDate, telHref, smsHref, mailHref, link, appBase, todayET } from './lib.js';
+import { GetApp, isPhone, openStored, webPhoto } from './platform.jsx';
 import { NavRow } from './nav.jsx';
 import { SignBlock, SignedLine } from './signature.jsx';
 import { Page, q } from './owner.jsx';
@@ -90,11 +91,10 @@ const kindLabel = (k) => DOC_KINDS.find((d) => d.kind === k)?.label || k;
 export const missingPapers = (e, docs) => DOC_KINDS.filter((d) => d.need(e) && !docs.some((x) => x.employee_id === e.id && [d.kind, ...(d.alt || [])].includes(x.kind)));
 
 async function openFile(path) {
-  const { data, error } = await sb.storage.from('hr').createSignedUrl(path, 300);
-  if (error) return alert(error.message);
-  window.open(data.signedUrl, '_blank', 'noopener');
+  try { await openStored(sb, 'hr', path); } catch (e) { alert(e.message); }
 }
-async function uploadFile(employeeId, file) {
+async function uploadFile(employeeId, picked) {
+  const file = await webPhoto(picked);
   const safe = file.name.replace(/[^\w.-]+/g, '_').slice(-80);
   const path = `${employeeId}/${Date.now()}-${safe}`;
   const { error } = await sb.storage.from('hr').upload(path, file, { contentType: file.type || 'application/octet-stream' });
@@ -307,7 +307,7 @@ function EmployeeFile({ id }) {
       {(showPay || isNew) ? (<>
         <div className="row">
           <div><label>Paid</label><select value={f.pay_type} onChange={set('pay_type')}><option value="hourly">Hourly</option><option value="salary">Salary</option></select></div>
-          <div><label>{f.pay_type === 'hourly' ? 'Rate per hour $' : 'Yearly salary $'}</label><input type="number" step="0.01" min="0" value={f.pay_rate} onChange={set('pay_rate')} /></div>
+          <div><label>{f.pay_type === 'hourly' ? 'Rate per hour $' : 'Yearly salary $'}</label><input type="number" inputMode="decimal" step="0.01" min="0" value={f.pay_rate} onChange={set('pay_rate')} /></div>
           <div><label>Payday</label><select value={f.pay_schedule} onChange={set('pay_schedule')}><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></div>
         </div>
         <label className="check"><input type="checkbox" checked={!!f.overtime_exempt} onChange={set('overtime_exempt')} />Exempt from overtime (salaried managers only; field workers almost never qualify)</label>
@@ -360,7 +360,6 @@ async function copyText(text) {
     document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
   } catch { return false; }
 }
-const onPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 const gmailHref = (to, subject, body) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to || '')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
 function ShareInvite({ emp, token }) {
@@ -368,7 +367,7 @@ function ShareInvite({ emp, token }) {
   const url = joinLink(token);
   const msg = inviteText(emp.preferred_name || emp.first_name, url);
   const subject = 'Your Running With Tools employee info';
-  const phone = onPhone();
+  const phone = isPhone;
   const copy = async (what, text) => setDone((await copyText(text)) ? what : 'fail');
   const share = async () => { try { await navigator.share({ title: subject, text: msg }); } catch { /* closed the share sheet */ } };
   return (<>
@@ -615,7 +614,7 @@ function TrainingTable({ recs, trainings, emps, reload }) {
   };
   return (<>
     {err && <div className="err">{err}</div>}
-    <table className="traintable"><thead><tr>{emps && <th>Employee</th>}<th>Training</th><th>Status</th><th className="hide-sm">Done</th><th className="hide-sm">Next due</th><th></th></tr></thead>
+    <div className="slide"><table className="traintable"><thead><tr>{emps && <th>Employee</th>}<th>Training</th><th>Status</th><th className="hide-sm">Done</th><th className="hide-sm">Next due</th><th></th></tr></thead>
       <tbody>{recs.map((r) => { const s = trainingState(r); const e = emps && emps.find((x) => x.id === r.employee_id); return (
         <tr key={r.id}>
           {emps && <td>{e ? <a href={`#/hr/employee/${e.id}`}>{fullName(e)}</a> : ''}</td>}
@@ -631,7 +630,7 @@ function TrainingTable({ recs, trainings, emps, reload }) {
             {r.completed_on && <><button className="link" onClick={() => setCert(r.id)}>Record</button>{' · '}</>}
             <button className="link" onClick={() => setDone({ ...r, checks: [], completed_on_old: r.completed_on, completed_on: r.completed_on || today(), trainer: r.trainer || '', notes: r.notes || '', file: null, signoff_name: r.signoff_name || '', sig: '', signoff_png_old: r.signoff_png || '' })}>{r.completed_on ? 'Edit' : (tById[r.training_id]?.hands_on ? 'Sign off' : 'Mark done')}</button>{' · '}
             <button className="link" style={{ color: '#b00020' }} onClick={() => remove(r)}>Remove</button></td>
-        </tr>); })}</tbody></table>
+        </tr>); })}</tbody></table></div>
     {done && (
       <form className="card soft" onSubmit={save} style={{ marginTop: 12 }}>
         <strong>{tById[done.training_id]?.title}</strong>
@@ -879,8 +878,8 @@ function Safety() {
         <textarea style={{ minHeight: 100, fontSize: '.85rem' }} value={edit.linksText ?? linksToText(edit.links)} onChange={(e) => setEdit({ ...edit, linksText: e.target.value })} />
         <p className="small muted" style={{ marginTop: 4 }}>Every YouTube "video" line is required: employees watch it in the app and the test stays locked until they do. In Spanish, only videos with a Spanish version are required. Other video links are shown but not required.</p>
         <div className="row">
-          <div><label>Repeat every (months)</label><input type="number" min="0" value={edit.renew_months ?? ''} onChange={(e) => setEdit({ ...edit, renew_months: e.target.value })} placeholder="blank = once" /></div>
-          <div><label>Passing score %</label><input type="number" min="1" max="100" value={edit.pass_pct ?? 80} onChange={(e) => setEdit({ ...edit, pass_pct: e.target.value })} /></div>
+          <div><label>Repeat every (months)</label><input type="number" inputMode="decimal" min="0" value={edit.renew_months ?? ''} onChange={(e) => setEdit({ ...edit, renew_months: e.target.value })} placeholder="blank = once" /></div>
+          <div><label>Passing score %</label><input type="number" inputMode="decimal" min="1" max="100" value={edit.pass_pct ?? 80} onChange={(e) => setEdit({ ...edit, pass_pct: e.target.value })} /></div>
         </div>
         <label className="check"><input type="checkbox" checked={!!edit.hands_on} onChange={(e) => setEdit({ ...edit, hands_on: e.target.checked })} />Needs a hands-on sign-off from a supervisor after the test</label>
         {edit.hands_on && <><label>Hands-on checklist, one per line (the supervisor checks each one off)</label><textarea value={edit.practicalText ?? (edit.practical || []).join('\n')} onChange={(e) => setEdit({ ...edit, practicalText: e.target.value })} /></>}
@@ -919,11 +918,11 @@ function Safety() {
       })()}
     </>) : view === 'scores' ? (
       data.attempts.length ? (
-        <table><thead><tr><th>Employee</th><th>Training</th><th>Score</th><th className="hide-sm">Taken</th></tr></thead>
+        <div className="slide"><table><thead><tr><th>Employee</th><th>Training</th><th>Score</th><th className="hide-sm">Taken</th></tr></thead>
           <tbody>{data.attempts.map((a) => (
             <tr key={a.id}><td>{eName(a.employee_id)}</td><td>{tTitle(a.training_id)}</td>
               <td><span className={a.passed ? 'badge solid' : 'badge urgent'}>{a.score}% {a.passed ? 'pass' : 'fail'}</span> <span className="small muted">{a.correct}/{a.total}{a.lang === 'es' ? ' · in Spanish' : ''}</span></td>
-              <td className="hide-sm">{fmtDate(a.taken_at)}</td></tr>))}</tbody></table>
+              <td className="hide-sm">{fmtDate(a.taken_at)}</td></tr>))}</tbody></table></div>
       ) : <p className="muted">No tests taken yet. Employees take them from their own sign-in.</p>
     ) : view === 'asks' ? (
       <TrainerQuestions asks={data.asks} subs={data.subs} eName={eName} tTitle={tTitle} onSaved={load} />
@@ -998,7 +997,7 @@ function Questions({ training, onChange }) {
         <form className="card soft" onSubmit={save}>
           <label>Question</label><input required value={edit.question} onChange={(e) => setEdit({ ...edit, question: e.target.value })} />
           <label>Answers, one per line</label><textarea value={edit.choicesText} onChange={(e) => setEdit({ ...edit, choicesText: e.target.value })} />
-          <div className="row"><div><label>Right answer is line number</label><input type="number" min="1" value={edit.answer} onChange={(e) => setEdit({ ...edit, answer: e.target.value })} /></div></div>
+          <div className="row"><div><label>Right answer is line number</label><input type="number" inputMode="decimal" min="1" value={edit.answer} onChange={(e) => setEdit({ ...edit, answer: e.target.value })} /></div></div>
           <label>Why (shown after they answer)</label><input value={edit.explain || ''} onChange={(e) => setEdit({ ...edit, explain: e.target.value })} />
           <details className="esedit" lang="es"><summary>Spanish version</summary>
             <label>Question, in Spanish</label><input value={edit.question_es || ''} onChange={(e) => setEdit({ ...edit, question_es: e.target.value })} />
@@ -1046,6 +1045,7 @@ export function MyHR({ data, reload, office = false }) {
     <FieldDay />
     <MyPayStubs />
     <MyVehicles />
+    {!office && <GetApp />}
     <TrainingList id="my-trainings" heading trainings={data.trainings} lang={data.lang} api={employeeApi} reload={reload} />
     <div className="card" id="my-handbook">
       <div className="spread"><h2 style={{ margin: 0 }}>Employee handbook</h2>
@@ -1177,6 +1177,7 @@ function MyInfoForm({ email }) {
     if (!file) return;
     setBusy(kind); setErr('');
     try {
+      file = await webPhoto(file);
       const ext = (file.name.split('.').pop() || 'jpg').replace(/[^\w]/g, '').slice(0, 5);
       const path = `${f.id}/${Date.now()}-${kind}.${ext}`;
       const { error } = await sb.storage.from('hr').upload(path, file, { contentType: file.type || 'application/octet-stream' });

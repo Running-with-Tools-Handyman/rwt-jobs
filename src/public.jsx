@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { sb, portal, fmt$, fmtDate, fmtDateTime, telHref, mapHref, round2, CUSTOMER_STAGE, fmtVisit, isPreview, endPreview, todayET } from './lib.js';
+import { CameraButton, webPhoto } from './platform.jsx';
 import { AddressBlock, NameFields, joinAddress, splitAddress } from './address.jsx';
 import { questionsFor, QuestionBlock, AnswerList } from './questions.jsx';
 import { SignaturePad, SignDate } from './signature.jsx';
@@ -47,7 +48,7 @@ async function uploadRequestMedia(track, files, onStep) {
   let media = null;
   const list = [...(files || [])];
   for (let i = 0; i < list.length; i++) {
-    const f = list[i];
+    const f = await webPhoto(list[i]);
     if (f.size > MAX_MB * 1024 * 1024) throw new Error(`${f.name} is over ${MAX_MB} MB. Try a shorter video.`);
     onStep?.(`Uploading ${i + 1} of ${list.length}…`);
     const mime = f.type || (/\.mov$/i.test(f.name) ? 'video/quicktime' : 'image/jpeg');
@@ -73,7 +74,8 @@ export function MediaGrid({ media }) {
 function MediaPicker({ files, setFiles }) {
   return (
     <div>
-      <label className="btn alt" style={{ margin: '6px 0' }}>+ Add photos or a video<input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setFiles([...files, ...e.target.files].slice(0, 10)); e.target.value = ''; }} /></label>
+      <label className="btn alt" style={{ margin: '6px 0' }}>+ Add photos or a video<input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setFiles([...files, ...e.target.files].slice(0, 10)); e.target.value = ''; }} /></label>{' '}
+      <CameraButton className="btn alt" label="Take a photo" style={{ margin: '6px 0' }} onFiles={(more) => setFiles([...files, ...more].slice(0, 10))} />
       {files.length > 0 && <div className="small">{files.map((f, i) => <div key={i}>{f.type.startsWith('video/') ? '🎥' : '📷'} {f.name} <button type="button" className="link" onClick={() => setFiles(files.filter((_, j) => j !== i))}>remove</button></div>)}</div>}
     </div>);
 }
@@ -409,7 +411,7 @@ function SubTrip({ token, d, reload }) {
         <strong>Where do you start from?</strong>
         <p className="small" style={{ margin: '4px 0' }}>Add your home or shop address to see the drive time and fuel cost for every job. Only the office sees it.</p>
         <AddressBlock value={addr} onChange={(p) => setAddr((x) => ({ ...x, ...p }))} />
-        <div className="row"><div style={{ flex: '0 1 160px' }}><label>Your cost per mile</label><input type="number" step="0.01" min="0" max="5" value={cpm} onChange={(e) => setCpm(e.target.value)} /></div></div>
+        <div className="row"><div style={{ flex: '0 1 160px' }}><label>Your cost per mile</label><input type="number" inputMode="decimal" step="0.01" min="0" max="5" value={cpm} onChange={(e) => setCpm(e.target.value)} /></div></div>
         <p className="small muted" style={{ margin: '4px 0' }}>Cost per mile covers gas and wear on your truck. $0.70 is a common rule of thumb. Use your own number if you know it.</p>
         {err && <div className="err">{err}</div>}
         <div className="btns"><button className="btn sm" disabled={busy || !addr.address?.trim() || !addr.town?.trim() || !addr.state} onClick={save}>{busy ? 'Finding it…' : 'Save'}</button>{d.home?.found && <button className="btn sm alt" onClick={() => setEdit(false)}>Cancel</button>}</div>
@@ -434,7 +436,7 @@ function SubStartBox({ token, home, reload }) {
       <h2>See drive time on every job</h2>
       <p className="small" style={{ marginTop: 0 }}>Add the address you start from. Each job then shows miles, drive time and what the drive costs you. Only the office sees it.</p>
       <AddressBlock value={addr} onChange={(p) => setAddr((x) => ({ ...x, ...p }))} />
-      <div className="row"><div style={{ flex: '0 1 160px' }}><label>Cost per mile</label><input type="number" step="0.01" min="0" max="5" value={cpm} onChange={(e) => setCpm(e.target.value)} /></div></div>
+      <div className="row"><div style={{ flex: '0 1 160px' }}><label>Cost per mile</label><input type="number" inputMode="decimal" step="0.01" min="0" max="5" value={cpm} onChange={(e) => setCpm(e.target.value)} /></div></div>
       {err && <div className="err">{err}</div>}
       <div className="btns"><button className="btn" disabled={busy || !addr.address?.trim() || !addr.town?.trim() || !addr.state} onClick={save}>{busy ? 'Finding it…' : 'Save'}</button>{home?.found && <button className="btn alt" onClick={() => setOpen(false)}>Cancel</button>}</div>
     </div>);
@@ -460,8 +462,8 @@ function SubNumbers({ items, d }) {
     <div className="card soft" style={{ marginTop: 12 }}>
       <strong>Your numbers</strong> <span className="small muted">(only you see this)</span>
       <div className="row" style={{ marginTop: 6 }}>
-        <div><label>Trips to the job</label><input type="number" min="1" max="20" value={trips} onChange={(e) => setTrips(Math.max(1, Number(e.target.value) || 1))} /></div>
-        <div><label>Hours on site</label><input type="number" step="0.25" min="0" value={hrs} placeholder={laborHrs ? String(laborHrs) : 'e.g. 3'} onChange={(e) => setHrs(e.target.value)} /></div>
+        <div><label>Trips to the job</label><input type="number" inputMode="decimal" min="1" max="20" value={trips} onChange={(e) => setTrips(Math.max(1, Number(e.target.value) || 1))} /></div>
+        <div><label>Hours on site</label><input type="number" inputMode="decimal" step="0.25" min="0" value={hrs} placeholder={laborHrs ? String(laborHrs) : 'e.g. 3'} onChange={(e) => setHrs(e.target.value)} /></div>
       </div>
       <table className="numbers" style={{ width: '100%' }}><tbody>
         <tr><td>Your price</td><td className="num">{fmt$(price)}</td></tr>
@@ -545,6 +547,7 @@ function SubVisitCard({ token, d, reload }) {
 
 // ================= Job photos & sub payment =================
 // ================= Sub dashboard (one permanent link per sub) =================
+const PAYOUT_LABEL = { submitted: 'Waiting for office approval', approved: 'Approved, payment coming', paid: 'Paid', on_hold: 'On hold, call the office', not_ready: 'Not submitted yet' };
 export function SubHome({ token }) {
   const [s, reload] = useLoad(() => portal('sub_home', { token }), [token]);
   if (s.loading && !s.data) return <Shell title="My jobs">Loading…</Shell>;
@@ -580,7 +583,7 @@ export function SubHome({ token }) {
       {d.priced.map((x) => <Card key={x.token} href={`#/s/${x.token}`} x={x} what="Price sent — waiting on the homeowner" quiet />)}
       {(d.payouts || []).length > 0 && <h2 className="bighead">Payments</h2>}
       {(d.payouts || []).map((x) => <Card key={'p' + x.token} href={`#/w/${x.token}`} x={x} quiet={x.status === 'paid'}
-        what={`${x.amount != null ? fmt$(x.amount) + ' · ' : ''}${x.status === 'paid' ? `Paid ${fmtDate(x.paid_at)}${x.method ? ' (' + x.method + ')' : ''}` : PAYOUT_LABEL[x.status]}`} />)}
+        what={`${x.amount != null ? fmt$(x.amount) + ' · ' : ''}${x.status === 'paid' ? `Paid ${fmtDate(x.paid_at)}${x.method ? ' (' + x.method + ')' : ''}` : PAYOUT_LABEL[x.status] || ''}`} />)}
       {d.done.length > 0 && <h2 className="bighead">Done lately</h2>}
       {d.done.map((x) => <Card key={x.token} href={`#/w/${x.token}`} x={x} what={`Completed ${fmtDate(x.completed_at)}`} quiet />)}
       <SubStartBox token={token} home={d.home} reload={reload} />
