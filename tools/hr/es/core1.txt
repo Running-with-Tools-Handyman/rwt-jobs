@@ -1,0 +1,321 @@
+@@ New hire safety orientation
+T: Orientación de seguridad para nuevos empleados
+D: Recorrido del primer día: cómo trabajamos con seguridad, sus derechos y qué hacer si alguien se lastima.
+## Lo básico
+- Las reglas de construcción de OSHA (29 CFR 1926) se aplican a todos nuestros trabajos, en casas y en edificios comerciales. Carolina del Sur y Carolina del Norte tienen sus propios programas de OSHA (SC OSHA y NC OSH), que hacen cumplir las mismas reglas o reglas más estrictas.
+- Los "cuatro peligros principales" causan la mayoría de las muertes en la construcción: caídas, golpes por objetos, quedar atrapado o aplastado, y electrocución. Casi todas sus capacitaciones tratan de estos cuatro.
+- Autoridad para parar el trabajo: cualquiera puede detener una tarea que se vea peligrosa. Llame a la oficina. Nadie se mete en problemas por parar un trabajo para preguntar.
+- Reporte cada lesión, casi accidente y condición peligrosa el mismo día, por pequeña que sea.
+- Si alguien está gravemente herido: llame primero al 911 y después a la oficina. Sepa la dirección del trabajo antes de empezar.
+- La compañía tiene que reportar a OSHA toda muerte relacionada con el trabajo dentro de 8 horas, y toda hospitalización, amputación o pérdida de un ojo dentro de 24 horas. Por eso la oficina necesita saberlo de inmediato.
+- Sus derechos: un lugar de trabajo seguro, capacitación en un idioma que entienda, ver los registros de lesiones, y reportar peligros o lesiones sin que lo castiguen.
+- Nada de alcohol ni drogas en el trabajo. Avise a su supervisor si una medicina le da sueño.
+- Antes de empezar un tipo de trabajo nuevo, necesita la capacitación correspondiente en esta aplicación y una revisión práctica de su supervisor.
+## Cómo se organizan nuestros trabajos
+- Antes de empezar, recorra el lugar: ¿dónde están las líneas eléctricas, el panel, la llave de paso del agua, el medidor de gas y el hospital o centro de urgencias más cercano?
+- Cada trabajo tiene una persona a cargo. En trabajos pequeños es quien la oficina haya nombrado. Esa persona puede parar el trabajo, llamar a la oficina y tomar decisiones de seguridad.
+- Mantenga el área de trabajo separada de la familia o los inquilinos: ciérrela, no deje entrar niños ni mascotas, y nunca deje herramientas, cuchillas o químicos a su alcance.
+## Reportes y registros
+- OSHA tiene sus propias reglas para registrar lesiones de trabajo (29 CFR 1904). La oficina guarda esos registros y usted puede pedir verlos.
+- Usted mismo puede presentar una queja de seguridad ante OSHA, y la ley (Sección 11(c) de la Ley OSH) lo protege de que lo despidan o castiguen por hacerlo. Tiene 30 días para reportar represalias a OSHA.
+- Los casi accidentes importan: una escalera que se resbaló, un clavo que rebotó, un interruptor que se disparó mientras usted trabajaba. Repórtelos para que la próxima persona no se lastime.
+## Sus primeras semanas
+- Trabajará con una persona con experiencia. Primero observe, luego hágalo mientras esa persona lo observa.
+- Pregunte cuando no esté seguro. Aquí nadie espera que sepa hacer algo que nunca le han enseñado.
+- Use solo las herramientas y equipos para los que está capacitado y aprobado en esta aplicación.
+Q:
+¿Cuáles son los "cuatro peligros principales" de OSHA en la construcción? || Caídas, golpes por objetos, quedar atrapado o aplastado, electrocución | Incendio, inundación, robo, clima | Ruido, polvo, calor, frío | Escaleras, elevadores, grúas, camiones || Estos cuatro causan la mayoría de las muertes en la construcción.
+Ve algo peligroso en un trabajo. ¿Qué debe hacer? || Seguir trabajando y mencionarlo al final de la semana | Parar la tarea y llamar a la oficina | Arreglarlo solo si el dueño de la casa lo pide | Publicarlo en internet || Todos tienen autoridad para parar el trabajo.
+¿Cuándo debe reportar una cortada pequeña o un casi accidente? || Solo si necesita un médico | Al final del trabajo | El mismo día | Nunca, es muy pequeño || Reporte todo el mismo día.
+Un compañero está gravemente herido. ¿Qué hace primero? || Llamar a la oficina | Llamar al 911 | Llevarlo a su casa | Tomar fotos || Primero el 911, después la oficina.
+¿Lo pueden castigar por reportar un peligro o una lesión? || Sí, si retrasa el trabajo | No, la ley lo protege | Solo si es nuevo | Solo si cuesta dinero || Reportar está protegido. Las represalias son ilegales.
+¿Dentro de cuántas horas debe la compañía reportar una hospitalización a OSHA? || 8 | 24 | 72 | No hay que reportarla || Hospitalización, amputación o pérdida de un ojo: 24 horas. Una muerte: 8 horas.
+¿Quién está protegido de que lo despidan por presentar una queja ante OSHA? || Solo los supervisores | Cualquier trabajador, según la Sección 11(c) de la Ley OSH | Nadie | Solo los miembros del sindicato || Las represalias son ilegales.
+¿Cuánto tiempo tiene para reportar represalias a OSHA? || 30 días | 1 año | 5 años | No hay límite || Preséntelo dentro de 30 días.
+Antes de empezar en un trabajo nuevo, usted debe saber: || Solo el nombre del dueño de la casa | Dónde están las líneas eléctricas, las llaves de cierre y el hospital más cercano | Nada, hasta que algo salga mal | Solo dónde estacionarse || Primero recorra el lugar.
+Un clavo de la pistola rebota y pasa cerca de su cara, pero nadie se lastima. Usted debe: || Ignorarlo | Reportarlo como casi accidente | Ocultarlo | Contárselo solo a un amigo || Los casi accidentes previenen la próxima lesión.
+¿Qué herramientas puede usar? || Cualquier herramienta de la camioneta | Solo las herramientas para las que está capacitado y aprobado | Lo que le preste el dueño de la casa | Solo herramientas manuales || Primero la capacitación.
+
+@@ Fall protection
+T: Protección contra caídas
+D: Techos, terrazas, aberturas en el piso y bordes: cuándo se requiere protección contra caídas y cómo usarla.
+## Lo básico
+- Las caídas son la principal causa de muerte en la construcción. En trabajos residenciales y comerciales, necesita protección contra caídas a 6 pies o más sobre un nivel inferior.
+- Los tres tipos principales: barandas, redes de seguridad y sistema personal de detención de caídas (arnés de cuerpo completo, cuerda o línea de vida, y anclaje).
+- La baranda superior va a 42 pulgadas (más o menos 3) y tiene que resistir 200 libras.
+- Cubra los huecos, como tragaluces y aberturas en el piso, con una tapa que esté asegurada, resista el doble del peso esperado y esté marcada "HOLE" o "COVER". Los tragaluces no son tapas.
+- Un anclaje de detención de caídas debe resistir 5,000 libras por trabajador o ser diseñado por una persona calificada. Nunca se amarre a un tubo de ventilación, una canaleta o una baranda.
+- Instálelo de modo que no pueda caer libremente más de 6 pies ni golpear el nivel de abajo. Revise el arnés y la cuerda antes de cada uso. Retire del servicio un arnés después de que detenga una caída.
+- No se permiten cinturones de cuerpo para detener caídas.
+- Tenga un plan de rescate antes de subir. A una persona colgada de un arnés hay que rescatarla rápido.
+- OSHA exige capacitación por una persona competente y un registro escrito de ella. Eso son esta capacitación y su firma de aprobación.
+## Detención personal de caídas, paso a paso
+- Un sistema personal de detención de caídas tiene tres partes: anclaje, arnés de cuerpo completo y conector (cuerda o línea retráctil). No se permiten cinturones de cuerpo para detener caídas.
+- Los anclajes deben resistir 5,000 libras por persona conectada, o ser diseñados por una persona calificada con un factor de seguridad de por lo menos dos. Un tubo de ventilación, una canaleta o un tubo de plomería no es un anclaje.
+- Instálelo de modo que no pueda caer libremente más de 6 pies ni golpear el nivel de abajo. Cuente el largo de la cuerda, la distancia de frenado (hasta 3.5 pies), su altura por debajo del anillo D y un margen de seguridad.
+- Inspeccione el arnés y la cuerda cada vez: cortes, quemaduras, cinta deshilachada, herrajes doblados o agrietados y amortiguadores activados. Todo lo que haya detenido una caída sale del servicio.
+- Tenga un plan de rescate antes de que alguien se enganche. Estar colgado en un arnés puede cortar la circulación en minutos (trauma por suspensión). Llame al 911 y baje a la persona rápido.
+## Techos y bordes
+- Techos de poca pendiente (4 en 12 o menos): barandas, redes, detención de caídas, o líneas de advertencia a por lo menos 6 pies del borde con un monitor de seguridad, según lo permite 1926.501(b)(10).
+- Techos empinados: barandas con rodapiés, redes o detención personal de caídas.
+- Huecos: un hueco es cualquier abertura de 2 pulgadas o más en su dimensión menor. Cúbralo o protéjalo antes de alejarse.
+- Aberturas en paredes: si el borde inferior está a menos de 39 pulgadas del piso y la caída afuera es de 6 pies o más, protéjala.
+## Capacitación y registros
+- OSHA exige capacitación en protección contra caídas por una persona competente, y una certificación escrita de esa capacitación (1926.503). Esta aplicación guarda su registro.
+Q:
+¿A qué altura exige OSHA protección contra caídas en la construcción? || 4 pies | 6 pies | 10 pies | 15 pies || 6 pies o más sobre un nivel inferior (1926.501).
+¿Cuánto debe resistir un anclaje personal de detención de caídas (si no lo diseñó una persona calificada)? || 500 lb | 1,000 lb | 2,500 lb | 5,000 lb por trabajador || 5,000 lb por cada trabajador conectado.
+¿Cuál es un buen punto de anclaje? || Un tubo de ventilación de plomería | Una canaleta | Un anclaje de techo certificado, instalado según el fabricante | Una baranda || Solo anclajes certificados o puntos diseñados.
+Un tragaluz en un techo se debe tratar como: || Seguro para pisar | Un hueco que necesita tapa o baranda | Un lugar para poner herramientas | Peligroso solo cuando está mojado || Los tragaluces no son tapas; la gente se cae por ellos.
+La tapa de un hueco en el piso debe estar: || Pintada de cualquier color | Asegurada, resistir el doble de la carga y marcada HOLE o COVER | Hecha de cartón | Quitada a la hora del almuerzo || 1926.502(i).
+Después de que un arnés detiene una caída, usted debe: || Seguir usándolo | Lavarlo | Retirarlo del servicio | Prestarlo || El equipo que detuvo una caída sale del servicio.
+Un sistema personal de detención de caídas se compone de: || Una cuerda y un cinturón | Anclaje, arnés de cuerpo completo y conector | Un casco y botas | Una escalera y un ayudante || No se pueden usar cinturones de cuerpo para detener caídas.
+Distancia máxima de caída libre en un sistema personal de detención de caídas: || 2 pies | 6 pies | 12 pies | Sin límite || 1926.502(d)(16).
+¿Por qué todo trabajo con detención de caídas necesita un plan de rescate? || No lo necesita | Estar colgado en un arnés puede ser mortal en minutos | Por el seguro | Solo para trabajos de acero || Trauma por suspensión.
+En un techo de poca pendiente, ¿a qué distancia mínima del borde deben estar las líneas de advertencia? || 2 pies | 6 pies | 15 pies | 25 pies || 1926.502(f).
+
+@@ Ladders and stairways
+T: Escaleras de mano y escaleras fijas
+D: Cómo elegir, colocar y subir escaleras de mano con seguridad.
+## Lo básico
+- Elija la escalera correcta para el trabajo y compare su capacidad con su peso más el de sus herramientas y materiales.
+- Inspecciónela antes de usarla. Si tiene un riel agrietado, un peldaño doblado o faltante, o un separador roto, se etiqueta "Do Not Use" (no usar) y sale del trabajo.
+- Coloque la escalera de extensión en un ángulo de 4 a 1: 1 pie hacia afuera en la base por cada 4 pies de altura. Debe pasar por lo menos 3 pies del nivel de llegada, y hay que amarrarla.
+- Use la escalera de tijera totalmente abierta y con los seguros puestos. Nunca se pare en el último peldaño ni en la tapa, y nunca use una escalera de tijera cerrada apoyada en una pared.
+- Mantenga 3 puntos de contacto y mire hacia la escalera. No cargue nada que le haga perder el equilibrio; use un cinturón de herramientas o una cuerda.
+- Cerca de trabajos eléctricos o líneas eléctricas, use escaleras de fibra de vidrio, nunca de metal. Manténgase a por lo menos 10 pies de las líneas aéreas.
+- Coloque la escalera sobre una base firme y nivelada, y mantenga despejada el área de abajo.
+- Todo desnivel de 19 pulgadas o más necesita una escalera de mano o una escalera fija.
+## Cómo elegir la escalera
+- Elija el tipo y la capacidad correctos: Tipo IA (300 lb) o IAA (375 lb) para la mayoría de nuestros trabajos. Su peso más herramientas y materiales debe quedar por debajo de la capacidad.
+- Use fibra de vidrio, nunca aluminio, cerca de la electricidad: líneas eléctricas, acometidas, paneles y lámparas.
+- Se requiere una escalera fija o de mano en todo desnivel de 19 pulgadas o más (1926.1051).
+## Cómo colocarla
+- Escaleras de extensión: ángulo de 4 a 1 (1 pie hacia afuera por cada 4 pies de altura), 3 pies por encima del nivel de llegada, y amarre la parte de arriba o pida a alguien que sostenga la base.
+- Escaleras de tijera: totalmente abiertas con los separadores asegurados. Nunca apoye una contra la pared ni suba por la parte de atrás. No se pare en el último peldaño ni en la tapa.
+- Base firme y nivelada. En terreno desigual use niveladores, no bloques ni ladrillos.
+- Puertas: cierre con llave, bloquee o vigile cualquier puerta que pueda abrirse contra la escalera.
+## Cómo usarla
+- Mire hacia la escalera y mantenga tres puntos de contacto. Lleve las herramientas en el cinturón o súbalas con una cuerda.
+- Mantenga la hebilla del cinturón entre los rieles. Si tiene que estirarse, baje y mueva la escalera.
+- Inspecciónela antes de cada uso: rieles agrietados, peldaños flojos, patas faltantes, seguros doblados. Etiquete una escalera dañada "Do Not Use" y sáquela del trabajo.
+## Escaleras fijas
+- Las escaleras con 4 o más contrahuellas, o de más de 30 pulgadas de altura, necesitan pasamanos y baranda en cada lado sin protección.
+- No use escalones metálicos hasta que estén rellenos, ni escaleras de caracol que no sean parte del edificio terminado.
+## Por qué hay una revisión práctica
+- OSHA dice que una persona competente debe capacitarlo para reconocer los peligros de las escaleras y qué hacer (1926.1060). Después de que pase el examen, esa persona lo observa elegir, inspeccionar, colocar y subir una escalera, y luego firma.
+- La capacitación cubre los peligros de caída, cómo colocar y cuidar las escaleras, cuánto peso aguantan y las reglas de OSHA. Se le capacita otra vez si parece que lo necesita.
+Q:
+El ángulo correcto de una escalera de extensión es: || 1 pie hacia afuera por cada 2 pies de altura | 1 pie hacia afuera por cada 4 pies de altura | Recta hacia arriba | Como usted quiera || La regla de 4 a 1.
+¿Cuánto debe pasar la escalera por encima del nivel de llegada? || 1 pie | 3 pies | 6 pies | No es necesario || 3 pies por encima del nivel de llegada.
+En una escalera de tijera, puede pararse en: || La tapa | El último peldaño de arriba | Los peldaños por debajo del último | El separador || Nunca en el último peldaño ni en la tapa.
+Cerca de trabajos eléctricos, use una escalera de: || Aluminio | Fibra de vidrio | Acero | Cualquier metal || Rieles que no conducen electricidad.
+Encuentra un riel agrietado. Usted debe: || Ponerle cinta | Usarla con cuidado | Etiquetarla "Do Not Use" y retirarla | Dársela a un ayudante || Las escaleras dañadas salen del servicio.
+Se requiere una escalera fija o de mano cuando el desnivel es de: || 6 pulgadas | 19 pulgadas o más | 4 pies | 6 pies || 1926.1051(a).
+¿Puede apoyar una escalera de tijera cerrada en la pared y subirse? || Sí | No, úsela totalmente abierta con los seguros puestos | Solo por un minuto | Solo si es alta || 1926.1053(b)(4).
+Las escaleras fijas necesitan pasamanos cuando tienen: || 4 o más contrahuellas o más de 30 pulgadas de altura | Cualquier contrahuella | 10 contrahuellas | Solo al aire libre || 1926.1052(c).
+
+@@ Scaffolds
+T: Andamios
+D: Montar, inspeccionar y trabajar en andamios de marco, tipo baker y móviles.
+## Lo básico
+- Los andamios se montan, mueven y desmontan solo bajo una persona competente, y esa persona los inspecciona antes de cada turno.
+- Por encima de 10 pies necesita protección contra caídas: barandas, o un arnés donde las reglas lo permitan.
+- Cubra la plataforma completa con tablones. Las plataformas miden por lo menos 18 pulgadas de ancho, y los tablones se traslapan o llevan topes para que no se deslicen.
+- Base: placas base sobre durmientes en suelo sólido. Nunca apoye un andamio en ladrillos, bloques o cubetas.
+- Acceso: use una escalera de mano o fija cuando la plataforma esté a más de 2 pies por encima o por debajo de donde usted pisa. No suba por las crucetas.
+- Un andamio tiene que aguantar 4 veces la carga prevista. No lo sobrecargue con materiales.
+- En andamios baker o móviles, ponga los frenos de las ruedas antes de subir. Nadie va encima mientras se mueve, a menos que se cumplan todas las condiciones de OSHA.
+- Manténgase a por lo menos 10 pies de las líneas eléctricas.
+- Asegure o amarre el andamio cuando su altura sea más de 4 veces el ancho de su base.
+## Antes de montar o subir
+- Una persona competente inspecciona el andamio antes de cada turno y después de cualquier cosa que pueda dañarlo, como una tormenta o un golpe de una máquina (1926.451(f)(3)).
+- Cada andamio y cada pieza debe aguantar su propio peso más por lo menos 4 veces la carga que le va a poner.
+- Placas base sobre durmientes o una base firme. Nada de bloques, ladrillos ni cubetas bajo las patas.
+- Plataformas totalmente cubiertas. Los tablones pasan de 6 a 12 pulgadas del soporte, a menos que tengan topes o estén asegurados.
+- Use la escalera incorporada, la torre de escaleras o una escalera bien sujeta. Nunca suba por las crucetas. Se requiere acceso cuando la plataforma está a más de 2 pies por encima o por debajo del punto de acceso.
+## Protección contra caídas
+- Se requieren barandas o detención personal de caídas a 10 pies o más en andamios (1926.451(g)).
+- La baranda superior va de 38 a 45 pulgadas sobre la plataforma en andamios fabricados después de 2000, con baranda intermedia. Las crucetas solo cuentan como baranda dentro de un rango de altura muy limitado; no confíe en ellas.
+- Rodapiés o mallas donde haya personas caminando o trabajando abajo.
+## Andamios rodantes (baker)
+- Ponga los frenos de las ruedas antes de subir. Nunca vaya encima de un andamio rodante mientras lo mueven, a menos que se cumplan todas las reglas de 1926.452(w).
+- Un andamio alto y angosto se vuelca fácilmente: si la altura es más de 4 veces el ancho de la base, hay que sujetarlo con cables, amarrarlo o arriostrarlo.
+## Líneas eléctricas y clima
+- Mantenga el andamio y los materiales a por lo menos 10 pies de líneas eléctricas de hasta 50 kV.
+- No se trabaja en andamios durante tormentas o viento fuerte, a menos que una persona competente diga que es seguro y usted esté protegido. Quite primero el hielo, la nieve y el lodo de los tablones.
+Q:
+¿Por encima de qué altura debe tener protección contra caídas en un andamio? || 6 pies | 10 pies | 15 pies | 20 pies || 1926.451(g)(1): 10 pies.
+¿Quién inspecciona un andamio antes de cada turno? || Cualquiera | El dueño de la casa | Una persona competente | Nadie, si ayer se veía bien || 1926.451(f)(3).
+Las patas del andamio deben apoyarse en: || Bloques de concreto | Placas base y durmientes sobre suelo sólido | Cubetas | Lodo || Nunca sobre objetos inestables.
+¿Cómo se sube a una plataforma a 6 pies de altura? || Por las crucetas | Por una escalera de mano o fija | Saltando | Parado en una cubeta || Las crucetas no son escaleras.
+Antes de subir a un andamio baker usted debe: || Soltar los frenos de las ruedas | Poner los frenos de las ruedas | Quitar las barandas | Cargarlo con tablaroca || Las ruedas con freno evitan que ruede.
+Un andamio debe aguantar su propio peso más ¿cuántas veces la carga prevista? || 1 | 2 | 4 | 10 || 1926.451(a)(1).
+Distancia mínima de líneas eléctricas de hasta 50 kV: || 3 pies | 10 pies | 25 pies | No hay regla || 1926.451(f)(6).
+Hay personas caminando debajo de su andamio. Usted necesita: || Una voz más fuerte | Rodapiés, mallas o un área cerrada abajo | Nada | Un vigilante solo durante el almuerzo || 1926.451(h): protección contra objetos que caen.
+¿Cuánto material puede poner en la plataforma de un andamio? || Todo lo que quepa | Nunca más de la carga para la que se montó, contando personas y herramientas | Hasta la baranda superior | Solo ladrillos || Los trabajadores deben saber la carga máxima prevista (1926.454(a)(4)).
+
+@@ Hazard communication (chemicals and SDS)
+T: Comunicación de peligros (químicos y hojas de datos de seguridad)
+D: Cómo leer las etiquetas y las hojas de datos de seguridad de los productos que usamos.
+## Lo básico
+- Todo químico peligroso que usamos tiene una etiqueta y una hoja de datos de seguridad (SDS). Pida verla a su supervisor o a la oficina. Usted debe poder verla durante su turno, sin demora.
+- La etiqueta muestra el nombre del producto, una palabra de advertencia, pictogramas, indicaciones de peligro, precauciones y el proveedor.
+- Palabras de advertencia: "Danger" (Peligro) significa un peligro más grave. "Warning" (Atención) significa menos grave.
+- La SDS tiene 16 secciones. Las que más usará: Sección 2 (peligros), Sección 4 (primeros auxilios), Sección 7 (manejo y almacenamiento) y Sección 8 (equipo de protección y límites de exposición).
+- Si pasa un producto a un rociador o cubeta y no lo va a usar de inmediato, etiquete también ese envase.
+- Productos comunes en nuestros trabajos: imprimador y cemento para PVC, selladores y adhesivos, diluyentes de pintura, mortero y lechada (sílice), espuma en aerosol (isocianatos), destapacaños y cloro.
+- Nunca mezcle químicos. El cloro con amoníaco, o el cloro con ácidos, produce gas tóxico.
+- Usted tiene derecho a ver la SDS de todo lo que use en su trabajo.
+## Cómo leer una etiqueta
+- La etiqueta del envase original tiene seis partes: nombre del producto, palabra de advertencia, indicaciones de peligro, pictogramas, consejos de precaución, y nombre y teléfono del fabricante.
+- Palabra de advertencia: "Danger" es para los peligros más graves, "Warning" para los menos graves.
+- Si pasa un producto a otro envase, etiquételo por lo menos con el nombre del producto y sus peligros. Nunca use envases de comida o bebida.
+## Cómo leer una hoja de datos de seguridad (SDS)
+- Toda SDS tiene las mismas 16 secciones. Las que más usará:
+- Sección 2: peligros. Sección 4: primeros auxilios. Sección 5: combate de incendios. Sección 7: manejo y almacenamiento. Sección 8: límites de exposición y equipo de protección.
+- La oficina guarda una SDS de cada químico que usamos. Pídala antes de usar algo nuevo.
+## Químicos comunes en nuestros trabajos
+- Espuma en aerosol, adhesivos, imprimador y cemento para PVC, solventes, removedores de pintura, mortero para loseta, selladores de lechada, destapacaños, limpiadores con cloro y amoníaco, concreto y mortero (el cemento húmedo quema la piel), combustible.
+- Nunca mezcle químicos. El cloro con amoníaco, o el cloro con ácidos, produce gas tóxico.
+- Los removedores con cloruro de metileno pueden matar en cuartos cerrados. Use otro producto, o siga la SDS al pie de la letra con mucha ventilación.
+## Las reglas nuevas de etiquetas
+- OSHA actualizó esta regla en 2024 para seguir el sistema internacional más reciente. Los fabricantes están cambiando las etiquetas y las hojas de datos por etapas, así que por un tiempo puede ver versiones viejas y nuevas del mismo producto.
+- Lo que cambia para usted: algunos productos reciben una nueva clase de peligro o advertencias más claras, y los envases muy pequeños pueden llevar una etiqueta corta, con la completa en la caja. Vuelva a leer la etiqueta, aunque lleve años usando el producto.
+- La compañía actualiza sus etiquetas, su plan escrito y su capacitación por cualquier peligro nuevo antes del 20 de noviembre de 2026 para sustancias puras y del 19 de mayo de 2028 para mezclas, que son la mayoría de lo que usamos.
+- Se le capacita otra vez cada vez que llega un nuevo tipo de peligro químico a su trabajo, no solo una vez al año.
+## En obras comerciales compartidas
+- Los químicos de otras compañías también pueden hacerle daño. Antes de empezar, las compañías de la obra comparten qué productos peligrosos usan, dónde están las hojas de datos y cómo protegerse.
+Q:
+¿Qué palabra de advertencia significa el peligro más grave? || Caution (Precaución) | Warning (Atención) | Danger (Peligro) | Notice (Aviso) || "Danger" es más grave que "Warning".
+¿Qué sección de la SDS le dice qué equipo de protección usar? || Sección 2 | Sección 4 | Sección 8 | Sección 16 || Sección 8: controles de exposición y equipo de protección.
+¿Qué sección de la SDS tiene los primeros auxilios? || Sección 1 | Sección 4 | Sección 9 | Sección 12 || Sección 4: primeros auxilios.
+Pasa diluyente a un rociador para usarlo mañana. Usted debe: || Etiquetar el rociador | Esconderlo | Nada | Agregar agua || Los envases secundarios necesitan etiqueta.
+Mezclar cloro con amoníaco: || Limpia mejor | Produce un gas tóxico | Es obligatorio para el moho | Está bien al aire libre || Nunca mezcle productos de limpieza.
+El concreto húmedo en la piel: || Es inofensivo | Puede causar quemaduras químicas: lávese y use guantes | Es bueno para usted | Solo importa en la cara || El cemento es cáustico.
+¿Cuándo puede ver la SDS de un producto que usa? || Solo después de un accidente | En cualquier momento de su turno, sin demora | Una vez al año | Solo si usted compra el producto || 1910.1200(g)(8).
+Llega a su trabajo un nuevo tipo de peligro químico. Usted necesita: || Nada hasta el próximo año | Capacitación antes de trabajar con él | Solo guantes | Permiso del dueño de la casa || 1910.1200(h): capacitación al comenzar y con cada peligro nuevo.
+Un pictograma en la etiqueta (un rombo rojo con un símbolo) le dice: || El precio | Qué tipo de peligro tiene el producto | Dónde se fabricó | Cómo reciclarlo || Por ejemplo, una llama significa que puede incendiarse.
+Un pintor de otra compañía está rociando un recubrimiento con solvente cerca de usted. Usted debe: || Ignorarlo, no es nuestro producto | Preguntar a su supervisor qué es y cómo protegerse | Abrir la lata y olerla | Encender un calentador || Las compañías de una obra compartida deben compartir la información sobre químicos.
+
+@@ Personal protective equipment
+T: Equipo de protección personal
+D: Cómo elegir y usar la protección correcta para ojos, oídos, cabeza, manos y pies, y la ropa de alta visibilidad.
+## Lo básico
+- El equipo de protección personal (EPP) es la última línea de defensa. Primero elimine el peligro o póngale una guarda, luego use el EPP.
+- Ojos: use lentes de seguridad ANSI Z87.1 para cortar, taladrar, clavar, esmerilar o trabajar por encima de la cabeza. Para esmerilar y usar químicos también necesita careta o gafas cerradas.
+- Oídos: si tiene que gritar para que lo oiga alguien a unos 3 pies, hay demasiado ruido. Use tapones u orejeras cerca de sierras, esmeriladoras, rotomartillos, pistolas de clavos y compresores.
+- Cabeza: use casco donde puedan caer cosas, donde pueda golpearse la cabeza, cerca de peligros eléctricos y en toda obra comercial. Cámbielo después de un golpe, o cuando esté agrietado o vencido.
+- Manos: use el guante correcto para la tarea (corte, químico o impacto). Nunca use guantes cerca de un taladro de banco o de algo que gire y pueda atrapar el guante.
+- Pies: use botas de trabajo resistentes, y botas con puntera de seguridad en obras comerciales y al manejar materiales pesados.
+- Use un chaleco de alta visibilidad cerca del tráfico o de equipo en movimiento.
+- La compañía paga el EPP requerido. Avise a la oficina cuando algo esté gastado o falte.
+## Cascos
+- Use cascos ANSI Z89.1. El Tipo I protege la parte de arriba de la cabeza; el Tipo II también protege los lados. La Clase E está probada para trabajo eléctrico; la Clase C no da protección eléctrica.
+- Cambie la suspensión cuando esté gastada y el casco después de un golpe fuerte, si tiene grietas o si el plástico está descolorido y polvoso por el sol. No le haga agujeros ni lo pinte.
+## Ojos y cara
+- Lentes de seguridad marcados Z87+ para impacto. Agregue protección lateral. Use gafas cerradas para polvo y salpicaduras, y careta sobre los lentes para esmerilar, picar y verter químicos.
+- Para soldar y cortar se necesita el lente con el tono correcto para el trabajo.
+## Oídos
+- Si tiene que levantar la voz para hablar con alguien a un brazo de distancia, hay suficiente ruido para necesitar protección. Sierras, esmeriladoras, martillos cinceladores, pistolas de clavos y compresores cuentan todos.
+## Manos, pies y cuerpo
+- Elija el guante para el trabajo: resistente a cortes, resistente a químicos (vea la SDS), cuero para material áspero, y hule aislante solo para trabajo eléctrico calificado.
+- Botas con puntera de seguridad y buena suela. Suela resistente a perforaciones en demolición y estructura de madera.
+- Chalecos de alta visibilidad cerca del tráfico o de equipo en movimiento.
+## Quién paga
+- La compañía paga el EPP requerido (1926.95(d)), con pocas excepciones, como botas comunes con puntera y ropa de diario. El EPP dañado se reemplaza. Avise a la oficina.
+## Tiene que quedarle bien
+- Desde el 13 de enero de 2025, la regla de construcción de OSHA dice que el EPP debe quedarle bien a cada trabajador que tiene que usarlo (1926.95(c)). Una sola talla no les queda a todos.
+- Demasiado grande es peligroso: puede salirse de un arnés flojo, un chaleco o guante flojo se puede atorar, y los espacios dejan entrar polvo y astillas a los ojos. Demasiado pequeño puede impedir que el arnés o el casco funcionen.
+- Pruébeselo antes del trabajo. Agáchese, estírese y suba con él puesto. El casco ajustado y nivelado, los lentes pegados a la cara, guantes que le dejen agarrar, y las correas del arnés ajustadas, donde solo quepa la mano plana bajo las correas de las piernas.
+- Si no le queda, avise a la oficina antes de empezar. La compañía le consigue su talla sin costo para usted.
+- Nunca modifique el EPP para que le quede: nada de agujeros extra en las correas del arnés ni cascos recortados.
+Q:
+Los lentes de seguridad para construcción deben estar marcados: || UV400 | ANSI Z87.1 | Polarizados | Cualquier marca || Z87.1 es la norma de impacto.
+Una señal sencilla de que hay demasiado ruido: || Tiene que gritar para que lo oigan a unos 3 pies | Puede oír los pájaros | La radio está encendida | Suena su teléfono || Entonces use protección para los oídos.
+¿Quién paga el EPP requerido (excepto cosas como botas de trabajo comunes)? || El empleado | La compañía | El dueño de la casa | 50/50 || OSHA exige que el empleador pague la mayor parte del EPP requerido.
+Un casco que recibió un golpe fuerte se debe: || Conservar | Reemplazar | Pintar | Arreglar con cinta || El daño puede no verse.
+El EPP es: || La primera solución para cualquier peligro | La última línea de defensa | Opcional en trabajos pequeños | Solo para trabajos comerciales || Primero elimine el peligro o póngale guarda.
+Para esmerilar, use: || Lentes de sol | Lentes de seguridad más careta | Nada | Lentes para leer || La careta va sobre los lentes.
+¿Qué clase de casco está probada para protección eléctrica? || Clase C | Clase E | Clase Z | Ninguna || Clase E: eléctrica.
+OSHA dice que el EPP requerido en una obra debe: || Ser de una sola talla para todos | Quedarle bien a cada trabajador que lo usa | Quedarle solo al supervisor | Comprarlo el trabajador || 1926.95(c), en vigor desde el 13 de enero de 2025.
+El único arnés de la camioneta le queda demasiado grande. Usted debe: || Usarlo con cuidado | Hacerle agujeros nuevos a las correas | Parar y avisar a la oficina que necesita uno de su talla | Usarlo sobre un abrigo grueso || Puede salirse de un arnés flojo en una caída.
+¿Cómo comprueba que el EPP le queda antes del trabajo? || Solo mira la etiqueta | Se lo pone y se agacha, se estira y sube | Le pregunta su talla a un compañero | Lo descubre mientras trabaja || Pruébelo con los movimientos que de verdad va a hacer.
+
+@@ Power tools and hand tools
+T: Herramientas eléctricas y manuales
+D: Sierras, taladros, esmeriladoras, pistolas de clavos, herramientas de pólvora y herramientas de gasolina.
+## Lo básico
+- Deje todas las guardas puestas. Nunca trabe la guarda de una sierra ni le quite la guarda a una esmeriladora.
+- Desconecte la herramienta, o quite la batería, antes de cambiar un disco, una broca o una hoja.
+- Revise los cables y enchufes todos los días. No use un cable sin la pata de tierra o con el forro dañado. Nunca cargue una herramienta por el cable ni jale el cable para desconectarla.
+- Use protección GFCI en todo cable al aire libre o en áreas mojadas.
+- Esmeriladoras: el disco debe estar clasificado para las RPM de la esmeriladora, así que revise las dos etiquetas. Use el mango lateral y párese fuera de la línea del disco.
+- Pistolas de clavos: el gatillo secuencial completo tiene cerca de la mitad del riesgo de lesión que un gatillo de contacto. Mantenga la mano libre a por lo menos 12 pulgadas del punto donde clava, y nunca anule el seguro.
+- Las herramientas de pólvora (como Hilti o Ramset) necesitan capacitación específica y una tarjeta antes de usarlas.
+- Las sierras de gasolina, los generadores y los compresores producen monóxido de carbono. Nunca los use adentro, en un garaje ni en un espacio bajo el piso.
+- Mantenga los cables y mangueras fuera de los pasillos. Asegure las mangueras de aire para que no den latigazos.
+## Guardas e interruptores
+- Nunca quite ni amarre una guarda. Si la herramienta vino con guarda, se usa con guarda.
+- Las sierras circulares, taladros y esmeriladoras de mano deben tener el interruptor que exige la norma (de presión constante, o con seguro que se suelta con un solo movimiento).
+## Esmeriladoras y discos abrasivos
+- Verifique que las RPM del disco sean por lo menos iguales a las de la esmeriladora. Un disco que gira demasiado rápido puede explotar.
+- Haga la prueba de sonido a una piedra vitrificada antes de montarla: golpéela suavemente. Un sonido apagado significa que está agrietada.
+- Esmeriles de banco: el apoyo a no más de 1/8 de pulgada de la piedra y la lengüeta a no más de 1/4 de pulgada.
+- Párese a un lado cuando encienda una esmeriladora y déjela girar un minuto antes de usarla.
+## Herramientas de aire
+- Sujete las herramientas de aire para que no salgan disparadas de la manguera. Las mangueras de más de 1/2 pulgada de diámetro interior necesitan una válvula de seguridad en la fuente.
+- El aire comprimido para limpiar debe ser de menos de 30 psi, con protección contra astillas y EPP. Nunca se sople el polvo de la ropa o la piel.
+## Cables y baterías
+- Revise cables y enchufes. Nada de patas de tierra faltantes ni cortes con cinta. Use protección GFCI.
+- Cargue las baterías de litio sobre una superficie dura, lejos de materiales inflamables. Una batería hinchada o caliente sale del servicio.
+## Sierras
+- Sierra de mesa: guarda, cuchilla separadora y empujadores. Párese a un lado para evitar el rebote.
+- Sierra ingletadora: manos a por lo menos 6 pulgadas de la hoja, y deje que la hoja se detenga antes de levantarla.
+- Sierra circular: apoye la pieza para que el corte no apriete la hoja, y revise que la guarda inferior regrese sola.
+Q:
+Antes de cambiar la hoja de una sierra usted debe: || Desconectarla o quitarle la batería | Solo apagarla | Dejar que gire más lento | Pedir a un compañero que sostenga el interruptor || Quite la fuente de energía.
+¿Qué gatillo de pistola de clavos tiene el menor riesgo de lesión? || Gatillo de contacto | Gatillo secuencial completo | Acción simple con el gatillo pegado con cinta | Cualquiera || NIOSH: cerca de la mitad del riesgo del gatillo de contacto.
+Usar un generador de gasolina en un espacio bajo el piso: || Está bien con un ventilador | Es peligroso: monóxido de carbono | Está bien por una hora | Es obligatorio para las luces || El monóxido mata, aun con ventilador.
+El disco de una esmeriladora debe: || Ser de cualquier tamaño que quepa | Estar clasificado para las RPM de la esmeriladora o más | Usarse sin guarda | Reutilizarse aunque esté agrietado || Los discos con exceso de velocidad explotan.
+Al aire libre y en áreas mojadas, los cables deben estar protegidos con: || Un supresor de picos | Un GFCI | Cinta adhesiva | Nada || GFCI en toda la energía temporal.
+El apoyo de un esmeril de banco debe estar a no más de: || 1/8 de pulgada de la piedra | 1 pulgada | 3 pulgadas | Cualquier distancia || 1/8 de pulgada evita que la pieza se atore.
+El aire comprimido para limpiar debe ser de menos de: || 30 psi con protección contra astillas | 90 psi | 150 psi | Sin límite || 1926.302(b)(4).
+¿Cómo se enciende una esmeriladora con un disco nuevo? || De frente | Se para a un lado y la deja girar un minuto | La presiona contra la pieza de inmediato | Primero le quita la guarda || Los discos fallan al arrancar.
+¿A qué distancia de la hoja de una ingletadora mantiene las manos? || 1 pulgada | 6 pulgadas o más | Tocando la guía junto a la hoja | No importa || Zona sin manos.
+
+@@ Electrical safety
+T: Seguridad eléctrica
+D: Cómo mantenerse lejos de circuitos vivos y líneas aéreas. El trabajo en paneles y circuitos nuevos es para nuestro electricista con licencia.
+## Lo básico
+- Trate todo cable como si estuviera vivo hasta probarlo. Pruebe antes de tocar: revise el probador en un circuito vivo conocido, pruebe el circuito en que va a trabajar y vuelva a revisar el probador.
+- Nuestra regla: el trabajo en paneles y los circuitos nuevos son para nuestro electricista con licencia. No abra un panel.
+- Use GFCI en toda la energía temporal, y cables clasificados para exteriores y uso rudo. Nunca quite la pata de tierra.
+- No engrape los cables, no los cuelgue de clavos ni los pase por puertas donde se aplasten.
+- Líneas eléctricas aéreas: manténgase usted, sus escaleras, herramientas y equipos a por lo menos 10 pies de líneas de hasta 50 kV. Mire hacia arriba antes de levantar algo.
+- Una descarga puede matar con corrientes tan bajas que no disparan el interruptor. Si alguien está recibiendo una descarga, no lo toque. Primero corte la energía, luego llame al 911.
+- Agua y electricidad: nada de herramientas eléctricas en agua estancada, y mantenga los cables fuera de los charcos.
+- Antes de cortar paredes, techos o pisos, revise qué hay detrás: cables, tubos y líneas de gas.
+## Antes de tocar algo
+- Regla de la compañía: el trabajo en paneles y los circuitos nuevos son para nuestro electricista con licencia. No abra un panel.
+- Para cambiar dispositivos (tomacorrientes, interruptores, lámparas) en un circuito existente: apague el interruptor del panel, póngale candado o etiqueta, y pruebe antes de tocar.
+- Prueba vivo-muerto-vivo: revise el probador en un tomacorriente vivo conocido, pruebe el trabajo y vuelva a revisar el probador en el tomacorriente vivo.
+## GFCI y cables
+- En obras, todo tomacorriente de 120 voltios, monofásico, de 15 y 20 amperios que usen los trabajadores debe tener protección GFCI, o la compañía debe tener un programa de puesta a tierra del equipo (1926.404(b)(1)).
+- Pruebe los GFCI antes de usarlos. Mantenga los cables fuera del agua y de las puertas, no los pase por huecos en paredes o techos y no los sujete con grapas ni clavos.
+- Extensiones: de tres hilos, de uso rudo o extra rudo, y clasificadas para la carga.
+## Líneas aéreas y enterradas
+- Suponga que las líneas aéreas están energizadas. Manténgase usted, sus escaleras y herramientas a por lo menos 10 pies de líneas de hasta 50 kV, y más lejos con voltajes mayores.
+- Las acometidas a las casas también cuentan. Fíjese en ellas cuando levante una escalera, una canaleta o una pieza larga.
+- Llame al 811 antes de excavar, y excave a mano cerca de las líneas marcadas.
+## Si alguien recibe una descarga
+- No lo toque mientras pueda seguir en contacto. Corte la energía o use un objeto seco que no conduzca para mover la fuente. Llame al 911. Empiece RCP si no respira.
+Q:
+¿Qué tan cerca puede estar de una línea eléctrica aérea (hasta 50 kV)? || 3 pies | 5 pies | 10 pies | Se puede tocar si está aislada || Mantenga 10 pies de distancia.
+"Probar antes de tocar" significa: || Tocarlo rápido | Revisar el probador, probar el circuito y volver a revisar el probador | Preguntar al dueño de la casa | Apagar el interruptor y confiar || La prueba vivo-muerto-vivo.
+¿Quién hace el trabajo en paneles y circuitos nuevos para nosotros? || Cualquier empleado | Nuestro electricista con licencia | El dueño de la casa | El que esté más cerca || Regla de la compañía.
+Un compañero está recibiendo una descarga. Primero: || Lo agarra | Corta la energía y luego llama al 911 | Le echa agua | Lo jala con la mano || Nunca toque a alguien que está recibiendo una descarga.
+Los cables de energía temporal al aire libre deben: || Ser para interiores | Tener protección GFCI y la pata de tierra intacta | Estar engrapados a los montantes | Estar empalmados con cinta || 1926.404(b)(1).
+En una obra, los tomacorrientes de 120 voltios y 15/20 A necesitan: || Nada | Protección GFCI o un programa de puesta a tierra | Cinta adhesiva | Enchufes de dos patas || 1926.404(b)(1).
+¿Puede sujetar una extensión con grapas? || Sí | No | Solo al aire libre | Solo si también usa cinta || Daña el aislamiento.
+Antes de hacer un hoyo para un poste usted debe: || Simplemente excavar | Llamar al 811 y esperar las marcas | Preguntar a un vecino | Usar una barra de metal para tantear fuerte || Las líneas enterradas matan.

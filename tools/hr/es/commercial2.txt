@@ -1,0 +1,235 @@
+@@ Rigging and crane signals
+T: Aparejos y señales para grúas
+D: Para quienes aparejan cargas o hacen señales a una grúa. El señalero también debe aprobar un examen práctico con un evaluador calificado.
+## Quién puede hacerlo
+- Un señalero debe estar calificado antes de dar cualquier señal. Eso requiere un examen escrito u oral Y un examen práctico, dados por un evaluador calificado (1926.1428). El registro debe estar en la obra y decir para qué señales está calificado: de mano, voz, radio u otras.
+- Si lo examina nuestro propio evaluador calificado, solo vale mientras trabaje para nosotros. Una tarjeta de un evaluador externo se la puede llevar.
+- Un aparejador calificado tiene la capacitación, el certificado o la experiencia para resolver problemas de aparejo con ese tipo de carga. Se necesita un aparejador calificado para armar grúas, y cuando hay trabajadores en la zona de caída enganchando, desenganchando o guiando una carga.
+- Esta lección es la parte teórica. Aprobarla no lo califica por sí sola.
+## Cuándo se requiere un señalero
+- Cuando el operador no puede ver todo el recorrido de la carga o dónde se va a apoyar, cuando tiene la vista bloqueada al desplazarse, o cuando el operador o quien maneja la carga dice que hace falta (1926.1419(a)).
+## Cómo dar señales
+- Una sola persona da señales a la vez. Pónganse de acuerdo en las señales antes del izaje, y prueben los radios en la obra.
+- Dé las direcciones desde el punto de vista del operador, no del suyo.
+- Quédese donde usted pueda ver la carga y el operador lo pueda ver a usted. Si se pierde el contacto, el operador para.
+- Subir: brazo doblado hacia arriba, dedo apuntando arriba, círculos pequeños. Bajar: brazo hacia abajo, dedo apuntando abajo, círculos pequeños.
+- Parar: un brazo extendido de lado, palma abajo, moviéndolo de un lado a otro. Parada de emergencia: los dos brazos extendidos, palmas abajo, moviéndolos de un lado a otro.
+- Cualquiera puede dar la señal de parar, y el operador debe obedecerla.
+- Radio: diga la función y la dirección, luego la distancia y la velocidad, y luego que pare la función. Ejemplo: "Gira a la derecha 50 pies, 25 pies, 10 pies, para el giro".
+## Conozca la carga
+- Sepa el peso antes de izar: papeles de envío, planos o un cálculo. Si no lo sabe, no la levante.
+- Encuentre el centro de gravedad y mantenga el gancho justo encima.
+- Nunca exceda la capacidad nominal de la eslinga, el grillete, el gancho o la grúa. La parte más débil pone el límite.
+## Ángulos de las eslingas
+- Mientras más acostada está la eslinga, más fuerza hace. Dos eslingas que levantan 1,000 libras: a 90 grados, cada una carga 500 libras. A 60 grados, 577. A 45 grados, 707. A 30 grados, 1,000 cada una.
+- Evite ángulos de menos de 30 grados desde la horizontal, a menos que lo haya planeado una persona calificada.
+- El enganche en lazo (choker) aguanta menos que el recto. Lea la etiqueta.
+## Inspeccione los aparejos
+- Una persona competente inspecciona las eslingas y herrajes cada día antes de usarlos, y durante el uso cuando haga falta. Sin etiqueta legible, no se usa.
+- Eslingas de banda: fuera de servicio si tienen cortes, enganchones, quemaduras, partes derretidas, costuras rotas o nudos.
+- Cable de acero: fuera si tiene dobleces, aplastamiento, forma de jaula, mucho óxido, daño por calor o más alambres rotos que el límite.
+- Cadena: fuera si tiene eslabones estirados, doblados, agrietados o con muescas. Ganchos: fuera si están agrietados, torcidos o abiertos.
+- Proteja las eslingas de los bordes filosos con acolchado. Nunca haga nudos ni ponga pernos entre los eslabones para acortarlas.
+## Trabajo alrededor de la carga
+- Nadie camina ni se para debajo de una carga. En la zona de caída solo puede estar quien haga falta para enganchar, desenganchar o guiar.
+- Use cuerdas guía. Mantenga las manos fuera de los puntos de aplastamiento y nunca se suba a una carga.
+- Primero levántela unas pulgadas, pare y revise que esté balanceada.
+- Líneas eléctricas: si alguna parte de la grúa, el cable o la carga pudiera acercarse a menos de 20 pies de una línea de hasta 350 kV, pare hasta que estén puestas las precauciones requeridas.
+Q:
+¿Qué se necesita para ser un señalero calificado? || Ver un video | Un examen escrito u oral y un examen práctico con un evaluador calificado | Ser el más alto | Licencia de manejo || 1926.1428(c).
+El registro de calificación del señalero debe: || Quedarse en casa | Estar disponible en la obra y decir para qué señales está calificado | Estar en el gancho de la grúa | No existir || 1926.1428(a)(3).
+Se requiere un señalero cuando: || Hace sol | El operador no puede ver el recorrido de la carga o dónde se va a apoyar | La carga es de madera | No hay radio || 1926.1419(a).
+El operador pierde de vista al señalero. El operador debe: || Seguir despacio | Parar hasta recuperar el contacto | Adivinar | Bajar rápido la carga || 1926.1419(f).
+Los dos brazos extendidos, palmas abajo, moviéndose de un lado a otro, significan: || Subir | Girar a la izquierda | Parada de emergencia | Buen trabajo || Un solo brazo haciendo lo mismo significa parar.
+Brazo hacia abajo, dedo apuntando abajo, haciendo círculos pequeños, significa: || Bajar | Subir | Parar | Girar || Dedo arriba con círculos pequeños significa subir.
+Usted dice "gira a la derecha". ¿La derecha de quién? || La suya | La del operador | La de la carga | La del trabajador más cercano || 1926.1419: desde el punto de vista del operador.
+Dos eslingas levantan 1,000 libras a 30 grados de la horizontal. Cada eslinga carga unas: || 250 libras | 500 libras | 707 libras | 1,000 libras || Los ángulos bajos multiplican la carga.
+Una eslinga de banda no tiene etiqueta legible. Usted: || Adivina la capacidad | La saca de servicio | La usa para cargas ligeras | Le escribe un número nuevo || 1926.251: sin etiqueta no se usa.
+No sabe cuánto pesa una carga. Usted: || Prueba a ver qué pasa | Lo averigua antes de izar | Usa dos eslingas y sigue | La levanta rápido || Sepa el peso, o no la levante.
+¿Quién puede estar en la zona de caída de una carga suspendida? || Cualquiera con casco | Solo quien haga falta para engancharla, desengancharla, guiarla o conectarla, y nunca parado directamente debajo | Toda la cuadrilla | Las visitas || 1926.1425.
+¿Quién puede dar la señal de parar? || Solo el señalero | Cualquiera | Solo el superintendente | Solo el operador || El operador debe obedecer la señal de parar de cualquier persona.
+
+@@ Permit-required confined space entry
+T: Entrada a espacios confinados con permiso
+D: Para entrantes, vigilantes y supervisores de entrada en pozos de visita, bóvedas, tanques y fosas. Tome primero Espacios confinados.
+## Antes de que alguien se acerque
+- Una persona competente revisa cada espacio confinado de la obra y decide cuáles necesitan permiso. Los espacios con permiso llevan un letrero de peligro u otra advertencia clara.
+- En obras compartidas, el contratista general comparte lo que se sabe del espacio, y las compañías planean juntas sus entradas para que una cuadrilla no ponga en peligro a otra.
+- No entramos en espacios con permiso sin un programa escrito, gente capacitada, equipo que funcione y un plan de rescate. Si falta algo, no entramos.
+## El permiso
+- Dice cuál es el espacio, el motivo, la fecha y el tiempo límite, quién entra, el vigilante, el supervisor de entrada, los peligros, cómo se controlan, los resultados de las pruebas de aire, el servicio de rescate, cómo se comunica la gente y el equipo.
+- El supervisor de entrada lo firma antes de entrar. Se pone a la vista en la abertura. Termina cuando se acaba el trabajo o el tiempo, o cuando algo sale mal. La compañía lo guarda por lo menos 1 año.
+## Pruebe el aire
+- En este orden: oxígeno, luego gas inflamable, luego gas tóxico. Pruebe arriba, en medio y abajo, porque los gases se acumulan a distintas alturas.
+- Seguro para entrar: oxígeno entre 19.5% y 23.5%, gas inflamable a menos del 10% de su límite inferior (LEL), y gases tóxicos por debajo de los límites del permiso.
+- Siga probando todo el tiempo que haya gente adentro. Usted tiene derecho a ver las pruebas y los resultados.
+- Meta aire fresco con un ventilador desde un lugar limpio, lejos de escapes. Nunca use oxígeno para ventilar.
+- Aísle el espacio: bloquee la electricidad, y tape o desconecte los tubos por donde pueda entrar algo.
+## Entrante
+- Conozca los peligros y las señales de exposición: dolor de cabeza, mareo, confusión, dificultad para respirar.
+- Use un arnés de pecho o de cuerpo completo con línea de recuperación, a menos que la línea empeore las cosas. Use su equipo como lo capacitaron.
+- Manténgase en comunicación con el vigilante. Salga de inmediato si el vigilante lo ordena, suena una alarma, se siente mal o algo no está bien.
+## Vigilante
+- Quédese afuera todo el tiempo hasta que otro vigilante lo releve. Sepa exactamente quién está adentro en cada momento.
+- Vigile a los entrantes y el área. Mantenga alejados a los demás. No haga ningún otro trabajo que le quite la atención.
+- Ordene salir a todos si ve un peligro, si alguien actúa raro o si usted no puede hacer su trabajo.
+- Llame al rescate de inmediato. Use la línea de recuperación desde afuera. NUNCA entre por alguien.
+## Supervisor de entrada
+- Verifique que se hicieron las pruebas, que está el equipo y que el rescate está listo y se puede localizar. Luego firme.
+- Asegúrese de que las condiciones sigan seguras, saque a quien no esté autorizado, y pare la entrada y cancele el permiso cuando termine o cuando algo cambie.
+## Rescate
+- Planéelo antes de entrar. Llamar al 911 solo funciona si ya comprobó que el servicio puede llegar a tiempo y tiene el equipo y la capacitación para ese espacio.
+- En espacios verticales de más de 5 pies de profundidad debe haber listo un dispositivo mecánico, como un trípode con malacate, para sacar a la gente.
+- Si nuestra propia gente hace el rescate, practica por lo menos una vez cada 12 meses.
+- La mayoría de los que mueren en espacios confinados estaban tratando de salvar a alguien.
+## Capacitación
+- Se le capacita antes de su primera entrada, cuando cambia su función, cuando hay un peligro nuevo y cuando no está siguiendo el procedimiento. El registro muestra su nombre, el nombre del capacitador y las fechas.
+Q:
+¿Quién decide si un espacio necesita permiso? || La primera persona que entra | Una persona competente | El dueño de la casa | Nadie || 1926.1203(a).
+¿En qué orden se prueba el aire? || Oxígeno, gas inflamable, gas tóxico | Gas tóxico, oxígeno, gas inflamable | Solo gas inflamable | Cualquier orden || Con poco oxígeno, las otras lecturas salen mal.
+El medidor marca 18.5% de oxígeno. Usted: || Entra rápido | No entra: debe haber por lo menos 19.5% | Agrega oxígeno puro | Manda a alguien más pequeño || Rango seguro: 19.5% a 23.5%.
+¿Durante cuánto tiempo se prueba el aire? || Una vez en la mañana | Antes de entrar y todo el tiempo que haya gente adentro | Solo cuando alguien se siente mal | Una vez por semana || Las condiciones pueden cambiar en minutos.
+Usted es el vigilante. Su supervisor le pide que vaya por una herramienta. Usted: || Va rápido | Se queda: no puede irse hasta que otro vigilante lo releve | Le pide al entrante que vigile | Deja el radio || 1926.1209(d).
+La persona que está adentro se desploma. El vigilante: || Baja a ayudar | Llama al rescate y usa la línea de recuperación desde afuera | Espera a ver | Apaga el ventilador || La mayoría de los que mueren intentaban rescatar.
+¿Quién firma el permiso antes de entrar? || El entrante | El supervisor de entrada | El chofer de la entrega | Nadie || 1926.1210.
+Usted está adentro y se siente mareado. Usted: || Termina el trabajo | Le avisa al vigilante y sale de inmediato | Se sienta a descansar | Se quita la mascarilla || 1926.1208: salga a la primera señal.
+Para un pozo de visita de 8 pies de profundidad se necesita: || Una cuerda y dos amigos | Un dispositivo mecánico listo para sacar a la gente | Solo una escalera | Nada || Se requiere en espacios verticales de más de 5 pies de profundidad.
+"Llamamos al 911 y ya" es un plan de rescate solo si: || Su teléfono está cargado | Ya comprobó que pueden llegar a tiempo con el equipo y la capacitación correctos | Es de día | El hospital está abierto || 1926.1211(a).
+Suena la alarma de gas. El permiso queda: || Vigente | Cancelado: todos afuera hasta que se revise y se emita un permiso nuevo | Vigente una hora más | A criterio del entrante || Las condiciones cambiaron.
+El registro de capacitación debe mostrar: || Solo su apodo | Su nombre, el nombre del capacitador y las fechas | Su sueldo | Nada || 1926.1207(d).
+
+@@ Lead in construction (yearly)
+T: Plomo en la construcción (anual)
+D: La capacitación propia de OSHA sobre plomo, para lijar, raspar, usar soplete, limpiar a chorro o demoler pintura o materiales con plomo. Se repite cada año. Es aparte de la EPA RRP.
+## Por qué es aparte de la RRP
+- La regla RRP de la EPA protege a la gente que vive en el edificio. Esta regla de OSHA lo protege a usted. En muchos trabajos necesita las dos. También cubre edificios comerciales, puentes y acero, de cualquier edad.
+- OSHA exige esta capacitación antes de empezar y otra vez cada año si usted pudiera estar expuesto al nivel de acción o más en cualquier día.
+## Qué hace el plomo
+- Se respira, o se traga de las manos, la comida o los cigarros. Se acumula en la sangre y los huesos.
+- Señales: cansancio, dolor de cabeza, dolor de estómago, estreñimiento, manos o muñecas débiles, problemas para dormir, irritabilidad. Puede tener demasiado plomo sin ninguna señal.
+- Daña el cerebro, los nervios, los riñones y la sangre, sube la presión, y puede afectar la fertilidad y a los bebés por nacer, tanto en hombres como en mujeres.
+- El polvo de plomo en la ropa puede envenenar a su familia, y a los niños más que a nadie.
+## Los límites
+- Nivel de acción: 30 microgramos por metro cúbico de aire en 8 horas. Con él empiezan las pruebas de aire, los exámenes médicos y la capacitación.
+- Límite permitido (PEL): 50 microgramos por metro cúbico en 8 horas. Nadie puede estar expuesto a más.
+## Trabajos que necesitan protección desde el inicio
+- Hasta que las pruebas de aire muestren lo contrario, OSHA supone que estos pasan del límite, así que la protección va primero:
+- Raspar, lijar a mano, usar pistolas de calor, arrancar materiales con pintura de plomo y usar herramientas eléctricas con colector de polvo.
+- Más alto: herramientas eléctricas sin colector de polvo, y limpieza después de un chorro abrasivo en seco.
+- Lo más alto: chorro abrasivo, soldar, cortar y quemar con soplete sobre pintura de plomo.
+- Mientras llegan las pruebas, usted recibe respirador, ropa de protección, un lugar para cambiarse y lavarse, análisis de sangre y capacitación.
+## Cómo lo controlamos
+- La compañía escribe un plan de cumplimiento para el trabajo, y una persona competente lo revisa seguido.
+- Primera opción: removedores químicos, métodos húmedos, herramientas con aspiradora HEPA y extracción local, en vez de soplete o lijado en seco. Quite la pintura antes de cortar o soldar acero.
+- Limpie con aspiradora HEPA o métodos húmedos. Nunca use aire comprimido ni barra en seco.
+- Hay letreros que marcan el área. Los desechos de plomo y la ropa sucia van en recipientes cerrados y etiquetados.
+## Cómo protegerse
+- Use el respirador que le ajustaron, después de un examen médico. Puede pedir un respirador purificador de aire con motor, y la compañía se lo da cuando protege lo suficiente.
+- Use el overol, los guantes y los cubrezapatos que le den. No los sacuda ni los sople. Se quedan en el trabajo y la compañía los limpia.
+- Nunca coma, beba, fume, masque tabaco ni se maquille en el área de trabajo. Lávese las manos y la cara antes de hacer algo de eso y al final del turno. Báñese si hay regadera.
+## Exámenes médicos
+- La compañía paga los análisis de sangre antes de empezar el trabajo y después según un calendario. Usted recibe sus resultados por escrito.
+- Si el plomo en su sangre llega a 50 microgramos por decilitro y una segunda prueba lo confirma, lo retiran del trabajo con plomo hasta que baje de 40 en dos pruebas seguidas. Su pago y sus beneficios están protegidos durante ese tiempo.
+- Avise a la oficina si tiene señales, o si usted o su pareja planean tener un bebé.
+- Nunca tome por su cuenta pastillas o tratamientos que sacan el plomo de la sangre (quelación) para pasar una prueba. Eso solo lo puede decidir un médico.
+## Sus derechos
+- Puede ver la norma de plomo, el plan de cumplimiento, los resultados del aire y sus expedientes médicos.
+Q:
+¿Cada cuánto se repite la capacitación de OSHA sobre plomo? || Cada año | Cada 5 años | Cada 10 años | Nunca || 1926.62(l), cuando hay exposición al nivel de acción o más en cualquier día.
+Usted tiene la certificación EPA RRP. Para quitar con soplete pintura de plomo del acero también necesita: || Nada | La capacitación de OSHA sobre plomo, un respirador y las demás protecciones de OSHA | Un soplete más grande | Solo guantes || La RRP protege a los residentes. La 1926.62 lo protege a usted.
+El límite permitido por OSHA de plomo en el aire en 8 horas es: || 5 microgramos por metro cúbico | 50 microgramos por metro cúbico | 500 microgramos por metro cúbico | No hay || El nivel de acción es 30.
+¿Qué trabajo pone más plomo en el aire? || Raspar en húmedo | Lavar una pared | Quemar con soplete o limpiar a chorro pintura de plomo | Pintar encima || Puede ser más de 50 veces el límite.
+Todavía no llegan las pruebas de aire de su trabajo de lijado. Usted: || Trabaja sin protección | Trabaja con respirador, ropa de protección, lavado y análisis de sangre ya disponibles | Aguanta la respiración | Lija más rápido || OSHA supone que estas tareas pasan del límite hasta que las pruebas muestren lo contrario.
+¿Puede tener demasiado plomo y sentirse bien? || No | Sí, por eso importan los análisis de sangre | Solo los niños | Solo si fuma || El daño puede empezar antes de que lo sienta.
+¿A dónde va su overol de trabajo al final del día? || A casa, a lavarse con la ropa de la familia | A un recipiente cerrado y etiquetado en el trabajo | Al asiento de la camioneta | Primero se sacude || El polvo en la ropa envenena a las familias.
+Antes de comer su almuerzo, usted: || Se limpia las manos en el pantalón | Sale del área y se lava las manos y la cara | Come con guantes | Come en el área de trabajo || El plomo que se traga también cuenta.
+¿Cómo se limpia el polvo de plomo? || Con sopladora de hojas | Con escoba en seco | Con aspiradora HEPA o métodos húmedos | Con aire comprimido || 1926.62(h).
+Su plomo en la sangre es 52 y una segunda prueba lo confirma. ¿Qué pasa? || Sigue trabajando | Lo retiran del trabajo con plomo, con su pago y beneficios protegidos | Lo despiden | Toma pastillas por su cuenta || Retiro médico con protección, 1926.62(k).
+Un compañero le ofrece pastillas que "limpian" el plomo de la sangre. Usted: || Toma una | Las rechaza: solo un médico puede decidir ese tratamiento | Toma dos antes de la prueba | Las comparte || La quelación sin un médico puede ser peligrosa.
+
+@@ Flagging and work-zone traffic
+T: Bandereros y tráfico en zonas de trabajo
+D: Cómo controlar el tráfico con seguridad alrededor de una zona de trabajo. Las carreteras de SCDOT y NCDOT también exigen un curso con un proveedor aprobado por el estado.
+## Quién puede ser banderero
+- Solo personas capacitadas dirigen el tráfico. OSHA exige que el trabajo y la ropa de los bandereros sigan el manual nacional de tráfico, el MUTCD (1926.201).
+- En trabajos de SCDOT debe terminar un curso de banderero con un proveedor aprobado por SCDOT antes de hacerlo. NCDOT tiene su propia lista de proveedores aprobados. Esta lección no reemplaza esos cursos. Pregunte a la oficina cuál necesita cada trabajo.
+- Trabajar en una vía pública o junto a ella también requiere un plan de tráfico, y muchas veces un permiso de la ciudad, el condado o el estado. Sin plan no hay trabajo en la vía.
+## Cómo instalar la zona
+- Una zona de trabajo tiene cuatro partes, en este orden: letreros de advertencia, la transición donde los conos mueven el tráfico, el área de trabajo con un espacio de protección, y el final donde el tráfico vuelve a lo normal.
+- Los conductores ven primero los letreros y luego al banderero. Ponga los letreros antes de empezar, y cúbralos o quítelos cuando nadie esté dirigiendo el tráfico.
+- Deje vacío el espacio de protección: sin camiones, gente ni material.
+## Qué se pone y qué lleva
+- Ropa de alta visibilidad que cumpla con ANSI/ISEA 107, Clase 2 o 3. De noche, use Clase 3 y párese en un lugar iluminado. Casco, botas de trabajo y nada de audífonos.
+- Use una paleta STOP/SLOW: de por lo menos 18 pulgadas de ancho con letras de por lo menos 6 pulgadas de alto, y reflectante de noche. Las banderas rojas son solo para emergencias.
+- Un radio de dos vías si no puede ver al otro banderero.
+## Dónde pararse
+- En el acotamiento, de frente al tráfico, donde los conductores lo vean desde lejos. Nunca en el carril abierto.
+- Solo. No deje que la gente se junte a su alrededor, y no se pare cerca de equipo estacionado ni en la sombra.
+- Sepa por dónde salir. Busque una ruta de escape antes de que llegue el primer auto y manténgala libre. Nunca le dé la espalda al tráfico.
+## Señales
+- Parar: mire de frente al conductor, muestre el lado STOP hacia el tráfico y levante la otra mano con la palma hacia afuera. Cuando el primer auto se haya detenido, puede moverse a donde lo vean más conductores.
+- Seguir: gire la paleta a SLOW y dé paso al tráfico con la mano libre. Nunca haga señas con la paleta ni con una bandera.
+- Despacio: muestre el lado SLOW y mueva la mano libre arriba y abajo, con la palma hacia abajo.
+- Dos bandereros: acuerden quién manda. El otro lado se queda detenido hasta que el que manda diga que el carril está libre.
+- Deje pasar a ambulancias, bomberos y policía en cuanto sea seguro.
+## Cómo tratar a los conductores
+- Sea tranquilo y amable. No discuta ni se apoye en los autos. Si un conductor no le hace caso, quítese, avise a la cuadrilla por radio o silbato y anote la placa.
+- Nada de teléfono mientras dirige el tráfico. Pida descansos: a los bandereros cansados los atropellan.
+## Dentro de la zona
+- La mayoría de los trabajadores que mueren en zonas de trabajo mueren por vehículos, y muchos por nuestros propios camiones en reversa. Use señaleros, alarmas de reversa y pasillos separados para peatones.
+- Los camiones entran y salen de la zona por lugares planeados, con ayuda de un banderero o señalero.
+Q:
+Un trabajo en carretera de SCDOT necesita un banderero. Usted aprobó esta lección. Usted: || Puede hacerlo | Todavía necesita un curso con un proveedor aprobado por SCDOT | Puede hacerlo por una hora | Puede hacerlo con una bandera roja || SCDOT solo acepta proveedores aprobados.
+¿Dónde debe pararse un banderero? || En el carril abierto | En el acotamiento, de frente al tráfico, donde lo vean los conductores | Detrás de un camión | En la sombra con la cuadrilla || Visible, solo y con una salida.
+¿Cuál es la herramienta principal para dirigir el tráfico? || Una camisa roja | Una paleta STOP/SLOW | Una linterna | La mano sin nada || Las banderas rojas son solo para emergencias.
+Para detener el tráfico, usted muestra STOP y: || Agita la paleta | Levanta la otra mano con la palma hacia el conductor | Se mete al carril | Se da la vuelta || MUTCD Parte 6.
+Para dejar pasar el tráfico, usted: || Agita el lado STOP | Gira la paleta a SLOW y hace señas con la mano libre | Se va | Toca la bocina || Nunca haga señas con la paleta.
+Antes de que llegue el primer auto, usted debe saber: || El nombre del conductor | Su ruta de escape | El récord de velocidad | Nada || Si un auto no se detiene, usted necesita una salida.
+El espacio de protección debe tener: || La mesa del almuerzo | Camiones estacionados | Nada adentro | Tubos de sobra || Le da espacio para detenerse a un auto que no paró.
+Para dirigir el tráfico de noche necesita: || Ropa oscura | Ropa de alta visibilidad Clase 3 y un lugar iluminado | Solo un casco | Audífonos || Los conductores deben verlo.
+El trabajo para por el almuerzo y nadie dirige el tráfico. El letrero de banderero debe estar: || Puesto | Cubierto o quitado | En el carril | Al revés || Los letreros que no dicen la verdad enseñan a los conductores a ignorarlos.
+Un conductor grita y se pasa su STOP. Usted: || Lo persigue | Se quita, avisa a la cuadrilla y anota la placa | Le avienta la paleta | Se para frente al auto || Primero protéjase usted y a la cuadrilla.
+
+@@ Concrete formwork, shoring and tilt-up walls
+T: Cimbras, apuntalamiento de concreto y muros tilt-up
+D: Cómo armar y quitar cimbras y puntales, colar con seguridad, y levantar paneles tilt-up y prefabricados. Tome primero Concreto y mampostería.
+## Antes de armar cimbras
+- Las cimbras y los puntales deben aguantar toda carga sin fallar: concreto fresco, varilla, gente, equipo y la presión lateral al colar (1926.703(a)). El concreto fresco pesa unas 150 libras por pie cúbico.
+- Los planos de las cimbras, puntales, gatos y plataformas de trabajo, con todos los cambios, deben estar en la obra. Ármelo como está dibujado. No cambie piezas ni omita riostras.
+- No ponga cargas de construcción sobre una estructura de concreto hasta que una persona calificada diga que las puede aguantar.
+## Apuntalamiento
+- Inspeccione todo el equipo de apuntalamiento antes de montarlo. Las piezas dañadas no se usan.
+- Inspeccione los puntales justo antes, durante y justo después del colado. Si algo está débil o dañado, refuércelo de inmediato.
+- Los durmientes deben estar sanos, rígidos y capaces de aguantar la carga. Las placas base, cabezales y tornillos deben quedar firmes contra el suelo y la cimbra.
+- Manténgalo a plomo. Nunca cargue un puntal fuera de su centro, a menos que esté diseñado para eso.
+- Encimar puntales de poste sencillo requiere el diseño de un diseñador calificado y la inspección de un ingeniero estructural.
+## Colado
+- Cuele a la velocidad que permite el plan. Colar demasiado rápido puede reventar las cimbras.
+- Nadie se mete debajo de las cimbras durante el colado, a menos que sea necesario y esté planeado. Esté atento a fugas, abultamientos, crujidos o movimiento: pare el colado y aleje a la gente.
+- Nunca se suba a un bote de concreto ni trabaje debajo de uno. Manténgase lejos del extremo de la manguera de la bomba, y nunca se pare sobre ella cuando la destapan.
+- Ponga tapas o protección en cada varilla sobre la que alguien pueda caer. Arriostre las columnas y muros altos de varilla para que no se vengan abajo.
+- Quemaduras por cemento: guantes impermeables, botas y protección para los ojos. Lávese de inmediato.
+- Caídas: a 6 pies o más en la cara de las cimbras o de la varilla se necesita arnés, un dispositivo de posicionamiento o una red.
+## Cómo quitar las cimbras
+- No quite cimbras ni puntales hasta que el concreto pueda sostener su propio peso y las cargas que tiene encima. Eso se demuestra cumpliendo las condiciones de los planos o con una prueba de resistencia. Adivinar no cuenta.
+- Reapuntale como dice el plan, y deje esos puntales hasta que el concreto tenga suficiente resistencia.
+- Quite las cimbras en orden, no deje a nadie abajo, baje las piezas y saque los clavos.
+## Tilt-up y prefabricados
+- Los insertos de izaje en paneles tilt-up deben aguantar por lo menos 2 veces la carga. Los insertos en otras piezas prefabricadas, 4 veces. Los herrajes de izaje, 5 veces.
+- Los paneles se arriostran para que no se caigan ni se volteen hasta que estén hechas las conexiones permanentes. Nunca afloje ni quite una riostra sin el visto bueno del ingeniero.
+- Nadie se mete debajo de un panel mientras lo levantan o inclinan. Solo puede estar cerca la gente necesaria para el izaje, y nunca del lado hacia donde podría caer.
+- Planee el izaje: grúa y aparejos revisados, líneas eléctricas, límite de viento, riostras fijadas al panel y zapatas listas. Con viento fuerte se para el izaje.
+## Postensado
+- No se pare detrás del gato mientras tensan los cables. Solo puede estar ahí quien hace el trabajo. Use letreros y barreras.
+Q:
+Los planos de cimbras y apuntalamiento deben estar: || En la casa del ingeniero | En la obra, con todos los cambios | Memorizados | No hacen falta || 1926.703(a)(2).
+¿Cuándo se inspeccionan los puntales? || Una vez al mes | Justo antes, durante y justo después del colado | Solo si se caen | Después de quitar las cimbras || 1926.703(b)(3).
+Durante el colado un puntal empieza a doblarse. Usted: || Cuela más rápido para terminar | Para el colado, aleja a la gente y hace que lo refuercen | Lo endereza a patadas | Lo observa || Un puntal débil se refuerza de inmediato.
+¿Cuándo se pueden quitar cimbras y puntales? || Siempre a la mañana siguiente | Cuando se cumplen las condiciones del plan o una prueba muestra que el concreto tiene suficiente resistencia | Cuando la superficie se ve seca | Cuando necesitamos la madera || 1926.703(e)(1).
+Colar más rápido de lo que permite el plan puede: || Hacer un concreto más fuerte | Reventar las cimbras | Ahorrar varilla | No hacer nada || La presión lateral sube con la velocidad del colado.
+Los insertos de izaje de un panel tilt-up deben aguantar por lo menos: || El peso del panel una vez | 2 veces la carga | 10 veces la carga | La mitad de la carga || 1926.704(b).
+Los herrajes de izaje deben aguantar por lo menos: || 5 veces la carga | La carga una vez | 2 veces la carga | 3 veces la carga || 1926.704(d).
+Un panel tilt-up está parado sobre sus riostras. ¿Cuándo se pueden quitar? || Después del almuerzo | Cuando están hechas las conexiones permanentes y el ingeniero lo aprueba | Cuando estorban | Cuando deja de soplar el viento || 1926.704(a).
+¿Quién puede estar debajo de un panel que están inclinando a su lugar? || El aparejador | Nadie, excepto quienes la regla permite para colocarlo, y nunca del lado hacia donde podría caer | Cualquiera con casco | El inspector || 1926.704(e).
+La varilla que sobresale donde alguien podría caer sobre ella debe estar: || Pintada de naranja | Protegida para que nadie se ensarte | Doblada a mano | Como está || 1926.701(b).
+Mientras se postensan los cables, quédese: || Detrás del gato | Fuera del área detrás del gato | Encima del gato | Junto a la punta del cable || Un cable que falla sale disparado como una bala.

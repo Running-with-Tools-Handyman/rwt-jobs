@@ -775,10 +775,11 @@ def sql_str(s):
 
 def merged():
     """The original catalog with the overhaul in trainings_more.py applied."""
+    import trainings_commercial as C
     import trainings_more as M
     old_urls = {V[k][1]: k for k in M.V_MORE if k in V}
     allv = {**V, **M.V_MORE}
-    allr = {**R, **M.R_MORE}
+    allr = {**R, **M.R_MORE, **C.R_NEW}
 
     def link(key):
         if key.startswith('r:'):
@@ -816,15 +817,40 @@ def merged():
         out.append(t)
     unknown = set(M.EXTRA) - {t['title'] for t in T}
     assert not unknown, unknown
-    for n in M.NEW:
+    for n in M.NEW + C.NEW:
         n = dict(n)
         links = add_links([], [link(k) for k in n['links']])
         n['links'] = [l for l in links if l['kind'] == 'video'] + [l for l in links if l['kind'] != 'video']
         out.append(n)
     # keep the tab order: core, equipment, trades
-    order = {'core': 0, 'equipment': 1, 'trade': 2}
+    order = {'core': 0, 'commercial': 1, 'equipment': 2, 'trade': 3}
     out.sort(key=lambda t: order[t['category']])
+    for t in out:
+        finish(t, C)
     return out
+
+
+def finish(t, C):
+    """Repeats dropped, the Dec 28 fixes applied, hands-on checklist and Spanish added."""
+    title = t['title']
+    drop = set(C.DROP.get(title, []))
+    t['questions'] = [x for i, x in enumerate(t['questions']) if i not in drop]
+    fix = C.FIX.get(title, {})
+    for old, new in fix.get('replace', []):
+        assert t['lesson'].count(old) == 1, (title, old)
+        t['lesson'] = t['lesson'].replace(old, new)
+    if fix.get('more'):
+        t['lesson'] += '\n' + fix['more']
+    for old, new in fix.get('qreplace', []):
+        t['questions'] = [(a, [c.replace(old, new) for c in b], k, e) for a, b, k, e in t['questions']]
+    t['questions'] = list(t['questions']) + fix.get('questions', [])
+    t.update(fix.get('fields', {}))
+    t['practical'] = C.PRACTICAL.get(title, C.GENERIC) if t['hands_on'] else []
+    t['links'] = [dict(l) for l in t['links']]
+    for l in t['links']:
+        es = C.VIDEO_ES.get(l['url'].replace(YT, '')) if l['kind'] == 'video' else None
+        if es:
+            l['es'] = {'title': es[1], 'url': YT + es[0]}
 
 
 def main():
