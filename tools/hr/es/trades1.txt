@@ -1,0 +1,98 @@
+@@ Electrical trade work
+T: Trabajo eléctrico
+D: Para empleados que hacen trabajo eléctrico bajo un electricista con licencia: tomacorrientes, lámparas, bajo voltaje y cableado inicial.
+## Lo básico
+- Regla de la compañía: el trabajo en paneles, los cambios de servicio y los circuitos nuevos los hace nuestro electricista con licencia. Usted solo hace el trabajo eléctrico para el que está capacitado, asignado y (donde el estado lo exige) con licencia.
+- Primero corte la energía. Apague el interruptor y póngale candado y etiqueta, y pegue una nota en el panel. Luego pruebe antes de tocar, con un medidor que ya comprobó en una fuente con corriente.
+- Los neutros compartidos y los circuitos multifilares pueden tener corriente aunque "su" interruptor esté apagado. Pruebe cada conductor.
+- Use herramientas aisladas para ese voltaje. Use lentes de seguridad, y ropa contra arco eléctrico cuando el trabajo la pida (NFPA 70E).
+- Tierra y GFCI: nunca anule una tierra. Instale protección GFCI y AFCI donde lo exija el código.
+- Capacidad de cajas, conexiones y apriete: siga las instrucciones del dispositivo. Las conexiones flojas causan incendios.
+- Áticos y espacios bajo el piso: cuidado con el calor, los clavos y el cableado viejo dañado (de perillas y tubos, circuitos de aluminio). Repórtelo; no lo mueva.
+## Qué hacemos y qué no hacemos
+- Regla de la compañía: paneles, cambios de servicio y circuitos nuevos van con nuestro electricista con licencia. Revise las reglas de licencia del estado antes de cualquier trabajo eléctrico.
+## Trabajo seguro en dispositivos
+- Identifique el circuito, apague el interruptor, póngale candado o etiqueta, y pruebe con el método vivo-muerto-vivo. Recuerde que algunas cajas reciben dos circuitos (circuitos multifilares e interruptores de tres vías).
+- Nunca confíe solo en el apagador o en la etiqueta del interruptor.
+- El cableado de aluminio en casas viejas necesita conectores especiales. Llame a la oficina si lo encuentra.
+## Arco eléctrico
+- Puede haber un arco eléctrico cuando una herramienta o un cable se resbala en un panel con corriente. Solo gente calificada con el EPP correcto trabaja en partes energizadas o cerca de ellas (NFPA 70E).
+## Áticos y espacios bajo el piso
+- Busque cables dañados, empalmes abiertos y cables mordidos por roedores en áticos y espacios bajo el piso. No los toque, repórtelos.
+Q:
+Con el interruptor apagado, el circuito: || Es seguro sin duda | Todavía se debe probar antes de tocarlo | Es seguro si la luz está apagada | Se puede trabajar con corriente || Neutros compartidos y paneles mal etiquetados.
+Un medidor se comprueba en una fuente con corriente: || Nunca | Antes y después de probar el circuito | Una vez al año | Solo si suena || Vivo-muerto-vivo.
+¿Quién hace paneles y circuitos nuevos en nuestra compañía? || Cualquier ayudante capacitado | Nuestro electricista con licencia | El dueño de la casa | El plomero || Regla de la compañía.
+Los circuitos multifilares pueden: || Nunca tener corriente | Tener corriente en el neutro con un interruptor apagado | Ser solo de 240 V | Ignorarse || Pruebe cada conductor.
+Los requisitos de ropa contra arco eléctrico vienen de: || La NFPA 70E | La tienda de pintura | Ningún lado | El dueño de la casa || Seguridad eléctrica en el lugar de trabajo.
+Una caja puede seguir con corriente después de apagar un interruptor porque: || Puede recibir más de un circuito | No puede | Los interruptores nunca sirven | Por el clima || Pruebe cada cable.
+Un arco eléctrico ocurre cuando: || Una herramienta o cable hace falla en equipo con corriente | Usa una linterna | Hace sol | Nunca || El trabajo energizado es para gente calificada.
+Encuentra cableado de aluminio: || Usa conectores normales | Llama a la oficina: necesita conectores especiales | Lo ignora | Le pone cinta || Riesgo de incendio.
+¿Debe confiar en la etiqueta de un interruptor? || Siempre | No, pruebe antes de tocar | Solo si está a máquina | Solo en paneles nuevos || Las etiquetas muchas veces están mal.
+
+@@ Plumbing
+T: Plomería
+D: Líneas de agua y drenaje, calentadores de agua, aparatos de gas, soldadura y espacios bajo el piso.
+## Lo básico
+- Antes de cortar un tubo, cierre y drene el agua, y revise si hay conexión a tierra eléctrica o cables cerca.
+- Soldadura blanda y fuerte: solo soldadura sin plomo en líneas de agua potable. Use un protector contra calor y tenga cerca un rociador con agua y un extintor. Mantenga una vigilancia contra incendios después de usar el soplete.
+- El limpiador y el cemento para PVC y ABS son inflamables y sueltan vapores. Ventile el área y aleje las llamas.
+- Calentadores de agua: cierre el gas o apague el interruptor, y póngale candado. La válvula de alivio T&P y su tubo de descarga deben estar bien instalados. Peligro de quemadura: drene con cuidado.
+- Líneas de gas: busque fugas con solución de jabón o un detector aprobado, nunca con llama. Si huele gas, salga y llame a la compañía de gas.
+- Aguas negras: use guantes y protección para los ojos, y lávese antes de comer. La hepatitis A y las bacterias son peligros reales.
+- Espacios bajo el piso: reglas de espacios confinados, nada de motores de gasolina, y cuidado con cables, plagas y objetos filosos.
+- Zanjas para líneas de drenaje y agua: llame al 811. Las zanjas de 5 pies o más necesitan protección.
+## Calentadores de agua (los instalamos nosotros)
+- Gas: cierre la válvula, busque fugas con solución de jabón (nunca con llama), y asegúrese de que la ventilación suba con pendiente, esté sellada y tenga el espacio libre correcto. Mala ventilación significa monóxido de carbono.
+- Eléctrico: ponga candado al interruptor y pruebe que no hay corriente antes de tocar los cables.
+- Instale la válvula de alivio T&P y su tubo de descarga según el código. Nunca la tape.
+- Use una carretilla o dos personas. Un tanque lleno puede pesar más de 400 libras; drénelo antes de moverlo.
+## Sopletes y soldadura
+- Reglas de trabajo en caliente: aleje los combustibles, use un protector contra calor, tenga cerca un extintor y mantenga vigilancia por lo menos una hora después.
+- Use soldadura sin plomo en líneas de agua potable.
+## Alcantarillado y drenajes
+- El gas de alcantarilla contiene ácido sulfhídrico y metano. Ventile, y nunca entre en un pozo o fosa sin los procedimientos de espacios confinados.
+- Los destapacaños son corrosivos. Use goggles y guantes, y nunca mezcle productos. Avise a la siguiente persona si usó uno.
+- Use guantes al manejar aguas negras, y lávese antes de comer.
+Q:
+La soldadura en líneas de agua potable debe ser: || 50/50 con plomo | Sin plomo | Cualquiera | Con núcleo ácido || Sin plomo en agua potable.
+¿Cómo se revisa si hay fuga en una conexión de gas? || Con un encendedor | Con solución de jabón o un detector aprobado | Solo por el olor | Con una vela || Nunca con llama.
+Después de soldar cobre cerca de la estructura de madera: || Se va de inmediato | Mantiene una vigilancia contra incendios | Rocía solvente | Cierra la pared || Los incendios ocultos arden lentamente.
+Los vapores del cemento para PVC: || Son inofensivos | Son inflamables: ventile y aleje las llamas | Ayudan a secar la unión | Solo importan afuera || Lea la SDS.
+Al trabajar con aguas negras debe: || Almorzar en el espacio bajo el piso | Usar guantes y protección para los ojos y lavarse antes de comer | No usar guantes para agarrar mejor | Enjuagarse solo con la manguera || Peligros biológicos.
+La válvula de alivio T&P de un calentador de agua: || Se puede tapar | Nunca se debe tapar y necesita un tubo de descarga correcto | Es opcional | Apunta hacia el dueño de la casa || Evita que el tanque explote.
+La mala ventilación de un calentador de agua puede causar: || Envenenamiento por monóxido de carbono | Más calor | Recibos más bajos | Nada || El CO mata.
+Alguien usó destapacaños antes de que usted llegara. Usted: || Usa la bomba con fuerza | Pregunta qué usaron y se pone goggles y guantes | Mezcla otro limpiador | Usa las manos || Quemaduras químicas.
+
+@@ Welding, cutting and brazing
+T: Soldadura, corte y soldadura fuerte
+D: Electrodo, MIG y soplete: cilindros, prevención de incendios, humos y descargas eléctricas.
+## Lo básico
+- Cilindros de gas comprimido: guárdelos y muévalos parados, asegurados y con la tapa de la válvula puesta. Mantenga el oxígeno a por lo menos 20 pies del gas combustible, o sepárelos con una pared contra fuego de 5 pies de alto.
+- Nunca use oxígeno para soplar polvo o la ropa. El aceite y la grasa cerca del oxígeno pueden explotar.
+- Antes del trabajo en caliente: mueva o cubra los combustibles, y tenga listo un extintor. Ponga una vigilancia contra incendios donde las chispas puedan llegar a combustibles, y siga vigilando después de terminar.
+- Humos: ventile. Los metales galvanizados, pintados y recubiertos sueltan humos tóxicos, así que use extracción local o un respirador.
+- Ojos y piel: use una careta con el tono correcto, más lentes de seguridad debajo, ropa resistente al fuego y guantes. Proteja a los demás del destello del arco.
+- Descarga eléctrica: guantes y ropa secos. Nunca se pare en agua. Revise los cables y la pinza de tierra, y conecte a tierra la pieza.
+- Los recipientes que tuvieron combustible o químicos se deben limpiar y dejar seguros antes de cortarlos.
+## Cilindros de gas
+- Guarde y use los cilindros parados y asegurados (con cadena o en un carro). Tapa de la válvula puesta cuando no se usan.
+- Guarde el oxígeno a por lo menos 20 pies del gas combustible, o detrás de una barrera no combustible de 5 pies que resista media hora.
+- Use arrestaflamas y válvulas de retención. Nunca use acetileno a más de 15 psi. Busque fugas con solución de jabón.
+- Nunca use oxígeno para soplar la ropa o el polvo; el aceite con oxígeno puede explotar.
+## Soldadura de arco
+- Inspeccione los cables y portaelectrodos. Manténgase seco y aislado. Conecte bien a tierra la pieza.
+- Proteja a la gente cercana del destello del arco con pantallas.
+## Humos
+- El acero galvanizado, los recubrimientos y el acero inoxidable producen humos tóxicos. Use ventilación o extracción local, y un respirador cuando se requiera.
+## Incendio
+- Permiso de trabajo en caliente cuando el trabajo lo pida. Vigilancia contra incendios durante el trabajo y por lo menos una hora después.
+Q:
+Los cilindros de oxígeno y de gas combustible almacenados deben estar separados por: || 5 pies | 20 pies o una pared contra fuego de 5 pies de alto | 1 pie | Nada || 1926.350(a)(10).
+Los cilindros se guardan: || Acostados | Parados, asegurados y con la tapa puesta | Sueltos en la camioneta | Cerca del calor || Si se daña la válvula, el cilindro puede salir disparado.
+Usar oxígeno para soplar el polvo de la ropa: || Está bien | Puede hacer que la ropa se encienda en llamas | Lo refresca | Ahorra tiempo || La tela con mucho oxígeno arde violentamente.
+Soldar metal galvanizado requiere: || Nada especial | Ventilación o un respirador para los humos de zinc | Solo guantes | Agua || Fiebre por humos metálicos y cosas peores.
+Para evitar una descarga al soldar: || Trabaje con guantes mojados | Mantenga secos los guantes y la ropa y nunca se pare en agua | Toque el electrodo | Quite la pinza de tierra || El video del soldador de reparaciones muestra por qué.
+El acetileno no se debe usar a más de: || 15 psi | 50 psi | 100 psi | Sin límite || Es inestable a más de 15 psi.
+Alguien trabaja a su lado mientras usted suelda con arco. Usted: || Le dice que mire a otro lado | Pone una pantalla de soldadura y se asegura de que esté protegido | Suelda más rápido | No hace nada || El arco quema los ojos en segundos.
+Antes de cortar un tambor o tanque usado: || Simplemente córtelo | Primero se debe limpiar y dejar seguro | Llénelo de oxígeno | Píntelo || Los vapores que quedan pueden explotar.

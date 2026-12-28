@@ -1,6 +1,10 @@
 """The safety training catalog: lessons, official OSHA links and test questions.
 
-    python3 tools/hr/trainings.py > supabase/migrations/20261216_hr_training_catalog.sql
+    python3 tools/hr/trainings.py     # writes supabase/migrations/20261228_training_catalog_v3_*.sql
+
+The list below is the first version. trainings_more.py adds deeper lessons and 16 trainings (Dec 16),
+trainings_commercial.py adds 10 commercial trainings, fixes and the hands-on checklists (Dec 28), and
+es/*.txt holds the Spanish version of every lesson and test (checked by spanish.py).
 
 STARTER CONTENT FOR THE OWNER TO REVIEW. It is written from the OSHA construction standards (29 CFR 1926)
 but is not legal advice and does not replace hands-on training by a competent person.
@@ -9,8 +13,11 @@ Every video link was checked on Dec 15, 2026: the YouTube ids are U.S. Departmen
 (checked one by one with YouTube's oEmbed, which returns the real title and channel), and the
 osha.gov pages and PDFs came from searches limited to osha.gov / epa.gov.
 """
+import glob
 import json
+import os
 
+MAX_BYTES = 450_000   # per migration file
 YT = 'https://www.youtube.com/watch?v='
 V = {  # verified video titles, exactly as the Department of Labor channel names them
     'ladders': ('OSHA: 5 Things to Know about Ladder Safety', YT + 'GuPdykagKMg'),
@@ -770,47 +777,149 @@ def sql_str(s):
     return "'" + str(s).replace("'", "''") + "'"
 
 
+def merged():
+    """The original catalog with the overhaul in trainings_more.py applied."""
+    import trainings_commercial as C
+    import trainings_more as M
+    old_urls = {V[k][1]: k for k in M.V_MORE if k in V}
+    allv = {**V, **M.V_MORE}
+    allr = {**R, **M.R_MORE, **C.R_NEW}
+
+    def link(key):
+        if key.startswith('r:'):
+            t, u = allr[key[2:]]; return {'title': t, 'url': u, 'kind': 'read'}
+        if key in allv:
+            t, u = allv[key]; return {'title': t, 'url': u, 'kind': 'video'}
+        t, u = allr[key]; return {'title': t, 'url': u, 'kind': 'read'}
+
+    def add_links(links, new):
+        seen = {l['url'] for l in links}
+        for l in new:
+            if l['url'] not in seen:
+                links.append(l); seen.add(l['url'])
+        return links
+
+    out = []
+    for t in T:
+        t = dict(t)
+        links = []
+        for l in t['links']:   # old osha.gov video pages -> the YouTube ids they embed
+            k = old_urls.get(l['url'])
+            links.append(link(k) if k else dict(l))
+        ex = M.EXTRA.get(t['title'])
+        if ex:
+            t['lesson'] = '## The basics\n' + t['lesson'] + '\n' + ex['more']
+            add_links(links, [link(k) for k in ex['videos']] + [link('r:' + k) for k in ex['reads']])
+            t['questions'] = list(t['questions']) + ex['questions']
+        keep = M.KEEP_VIDEOS.get(t['title'])
+        if keep:
+            urls = [allv[k][1] for k in keep]
+            links = [l for l in links if l['kind'] != 'video'] + sorted([l for l in links if l['kind'] == 'video' and l['url'] in urls], key=lambda l: urls.index(l['url']))
+            assert sum(l['kind'] == 'video' for l in links) == len(keep), t['title']
+        # videos first, then reading
+        t['links'] = [l for l in links if l['kind'] == 'video'] + [l for l in links if l['kind'] != 'video']
+        out.append(t)
+    unknown = set(M.EXTRA) - {t['title'] for t in T}
+    assert not unknown, unknown
+    for n in M.NEW + C.NEW:
+        n = dict(n)
+        links = add_links([], [link(k) for k in n['links']])
+        n['links'] = [l for l in links if l['kind'] == 'video'] + [l for l in links if l['kind'] != 'video']
+        out.append(n)
+    # keep the tab order: core, equipment, trades
+    order = {'core': 0, 'commercial': 1, 'equipment': 2, 'trade': 3}
+    out.sort(key=lambda t: order[t['category']])
+    for t in out:
+        finish(t, C)
+    return out
+
+
+def finish(t, C):
+    """Repeats dropped, the Dec 28 fixes applied, hands-on checklist and Spanish added."""
+    title = t['title']
+    drop = set(C.DROP.get(title, []))
+    t['questions'] = [x for i, x in enumerate(t['questions']) if i not in drop]
+    fix = C.FIX.get(title, {})
+    for old, new in fix.get('replace', []):
+        assert t['lesson'].count(old) == 1, (title, old)
+        t['lesson'] = t['lesson'].replace(old, new)
+    if fix.get('more'):
+        t['lesson'] += '\n' + fix['more']
+    for old, new in fix.get('qreplace', []):
+        t['questions'] = [(a, [c.replace(old, new) for c in b], k, e) for a, b, k, e in t['questions']]
+    t['questions'] = list(t['questions']) + fix.get('questions', [])
+    t.update(fix.get('fields', {}))
+    t['practical'] = C.PRACTICAL.get(title, C.GENERIC) if t['hands_on'] else []
+    t['links'] = [dict(l) for l in t['links']]
+    for l in t['links']:
+        es = C.VIDEO_ES.get(l['url'].replace(YT, '')) if l['kind'] == 'video' else None
+        if es:
+            l['es'] = {'title': es[1], 'url': YT + es[0]}
+
+
 def main():
-    titles = [t['title'] for t in T]
+    """Write supabase/migrations/20261228_training_catalog_v3_<n>.sql, split so each file is small enough to apply."""
+    import spanish
+    cat, es = merged(), spanish.load()
+    titles = [t['title'] for t in cat]
     assert len(titles) == len(set(titles)), 'duplicate title'
-    out = ['-- Safety training catalog: lessons, verified OSHA links and test questions. Generated by tools/hr/trainings.py.',
-           '-- STARTER CONTENT FOR THE OWNER TO REVIEW. Run after 20261216_hr_tests.sql.',
-           '-- Safe to re-run: updates trainings by title, adds new ones, and only fills tests that have no questions yet.',
-           '-- Old starter rows that this catalog split up are switched off (kept if anyone has records for them).',
-           'begin;',
-           "update public.safety_trainings set active = false where title in ('Ladders and fall protection', 'Fire extinguishers and hot work')",
-           "  and not exists (select 1 from public.training_records r where r.training_id = safety_trainings.id);",
-           "delete from public.safety_trainings where title in ('Ladders and fall protection', 'Fire extinguishers and hot work')",
-           "  and not exists (select 1 from public.training_records r where r.training_id = safety_trainings.id);"]
-    for i, t in enumerate(T, 1):
-        cols = dict(sort=i, title=t['title'], category=t['category'], osha_ref=t['osha_ref'], description=t['description'],
-                    renew_months=t['renew_months'], required_for_all=t['required_for_all'], hands_on=t['hands_on'],
-                    lesson=t['lesson'])
-        vals = ', '.join([str(cols['sort']), sql_str(cols['title']), sql_str(cols['category']), sql_str(cols['osha_ref']),
-                          sql_str(cols['description']), 'null::int' if cols['renew_months'] is None else str(cols['renew_months']),
-                          'true' if cols['required_for_all'] else 'false', 'true' if cols['hands_on'] else 'false',
-                          sql_str(cols['lesson']), sql_str(json.dumps(t['links'])) + '::jsonb'])
-        out.append(f"""with v(sort, title, category, osha_ref, description, renew_months, required_for_all, hands_on, lesson, links) as (values ({vals})),
-  up as (update public.safety_trainings s set sort = v.sort, category = v.category, osha_ref = v.osha_ref, description = v.description,
-           renew_months = v.renew_months, required_for_all = v.required_for_all, hands_on = v.hands_on, lesson = v.lesson, links = v.links,
+    assert set(es) == set(titles), set(es) ^ set(titles)
+    out = []
+    for i, t in enumerate(cat, 1):
+        assert all(l['url'].startswith('https://') for l in t['links']), t['title']
+        assert t['questions'] or t['title'] == 'OSHA 10-hour construction card', t['title']
+        e = es[t['title']]
+        problems = spanish.check(t, e)
+        assert not problems, (t['title'], problems)
+        cols = {
+            'sort': str(i), 'title': sql_str(t['title']), 'category': sql_str(t['category']), 'osha_ref': sql_str(t['osha_ref']),
+            'description': sql_str(t['description']), 'renew_months': 'null::int' if t['renew_months'] is None else str(t['renew_months']),
+            'required_for_all': str(bool(t['required_for_all'])).lower(), 'hands_on': str(bool(t['hands_on'])).lower(),
+            'lesson': sql_str(t['lesson']), 'links': sql_str(json.dumps(t['links'], ensure_ascii=False)) + '::jsonb',
+            'practical': sql_str(json.dumps(t['practical'], ensure_ascii=False)) + '::jsonb',
+            'title_es': sql_str(e['title']), 'description_es': sql_str(e['description']), 'lesson_es': sql_str(e['lesson']),
+        }
+        names = ', '.join(cols)
+        sets = ', '.join(f'{c} = v.{c}' for c in cols if c != 'title')
+        parts = [f"""with v({names}) as (values ({', '.join(cols.values())})),
+  up as (update public.safety_trainings s set {sets},
            topics = null, active = true, updated_at = now()
          from v where s.title = v.title returning s.id)
-insert into public.safety_trainings (sort, title, category, osha_ref, description, renew_months, required_for_all, hands_on, lesson, links)
-select * from v where not exists (select 1 from up);""")
+insert into public.safety_trainings ({names})
+select * from v where not exists (select 1 from up);"""]
         if t['questions']:
-            rows = []
-            for k, (qq, ch, ans, ex) in enumerate(t['questions'], 1):
-                arr = 'array[' + ', '.join(sql_str(c) for c in ch) + ']'
-                rows.append(f"({k}, {sql_str(qq)}, {arr}, {ans}, {sql_str(ex)})")
-            out.append(f"""insert into public.training_questions (training_id, sort, question, choices, answer, explain)
-select s.id, x.sort, x.question, x.choices, x.answer, x.explain
+            arr = lambda ch: 'array[' + ', '.join(sql_str(c) for c in ch) + ']'
+            rows = [f"({k}, {sql_str(qq)}, {arr(ch)}, {ans}, {sql_str(ex)}, {sql_str(q2)}, {arr(c2)}, {sql_str(e2)})"
+                    for k, ((qq, ch, ans, ex), (q2, c2, e2)) in enumerate(zip(t['questions'], e['questions']), 1)]
+            untaken = (f"(select id from public.safety_trainings where title = {sql_str(t['title'])}) s "
+                       "where not exists (select 1 from public.training_attempts a where a.training_id = s.id) "
+                       "and not exists (select 1 from public.sub_training_attempts a where a.training_id = s.id)")
+            parts.append(f"""delete from public.training_questions q using {untaken} and q.training_id = s.id;
+insert into public.training_questions (training_id, sort, question, choices, answer, explain, question_es, choices_es, explain_es)
+select s.id, x.*
 from public.safety_trainings s, (values
   {(',' + chr(10) + '  ').join(rows)}
-) as x(sort, question, choices, answer, explain)
+) as x(sort, question, choices, answer, explain, question_es, choices_es, explain_es)
 where s.title = {sql_str(t['title'])}
   and not exists (select 1 from public.training_questions q where q.training_id = s.id);""")
-    out.append('commit;')
-    print('\n\n'.join(out))
+        out.append('\n'.join(parts))
+    files, size = [[]], 0
+    for x in out:
+        if files[-1] and size + len(x.encode()) > MAX_BYTES:
+            files.append([]); size = 0
+        files[-1].append(x); size += len(x.encode())
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'supabase', 'migrations')
+    for old in glob.glob(os.path.join(folder, '20261228_training_catalog_v3_*.sql')):
+        os.remove(old)
+    for n, chunk in enumerate(files, 1):
+        head = f"""-- Safety training catalog v3, part {n} of {len(files)}: 60 trainings, English and Spanish, with hands-on checklists.
+-- Generated by tools/hr/trainings.py. Do not edit by hand. Run after 20261228_training_osha.sql, in order.
+-- Safe to re-run: updates trainings by title and adds new ones. A training's test questions are replaced only if
+-- nobody (employee or sub) has taken that test yet, so scores already on file keep matching their questions."""
+        path = os.path.join(folder, f'20261228_training_catalog_v3_{n}.sql')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('\n\n'.join([head, 'begin;', *chunk, 'commit;']) + '\n')
+        print(os.path.basename(path), os.path.getsize(path))
 
 
 if __name__ == '__main__':

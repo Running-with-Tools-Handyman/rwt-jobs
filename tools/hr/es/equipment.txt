@@ -1,0 +1,161 @@
+@@ Aerial lifts (boom lifts)
+T: Plataformas elevadoras de pluma (boom lifts)
+D: Elevadores de pluma articulados y telescópicos, y camiones con canastilla.
+## Lo básico
+- Solo personas capacitadas y autorizadas pueden operar un elevador. La capacitación incluye familiarizarse en persona con el modelo exacto que va a usar.
+- Antes de cada uso: inspeccione el elevador y pruebe los controles (de tierra y de plataforma), el descenso de emergencia, llantas, estabilizadores, alarmas y letreros. Revise si en el área hay pendientes, hoyos, suelo blando y líneas aéreas.
+- Use un arnés de cuerpo completo con la línea enganchada al anclaje de la pluma o la canastilla. Nunca se amarre a un poste o estructura cercana.
+- Párese firme en el piso de la canastilla. Nunca se siente ni se suba a las barandas, y nunca use tablones ni escaleras dentro de la canastilla.
+- Nunca exceda la carga nominal (gente más herramientas más materiales), y nunca use el elevador como grúa.
+- Ponga los frenos, y use los estabilizadores sobre placas cuando el elevador los tenga. Calce las ruedas en una pendiente.
+- Manténgase a por lo menos 10 pies de líneas eléctricas (de hasta 50 kV), contando la canastilla, la pluma y todo lo que tenga en las manos.
+- No use el elevador con vientos por encima del límite del fabricante ni durante una tormenta.
+## Antes de usarlo
+- Solo personas capacitadas y autorizadas operan elevadores aéreos. Lea el manual y las calcomanías de esa máquina.
+- Pruebe los controles del elevador todos los días antes de usarlo (1926.453(b)(2)(i)): controles de tierra, controles de plataforma, parada de emergencia y descenso de emergencia.
+- Recorra el área: hoyos, desniveles, suelo blando, pendientes, líneas aéreas y obstáculos.
+## Mientras trabaja
+- Párese firme en el piso de la plataforma. Nunca se siente ni se suba al borde o las barandas, y nunca use tablones, escaleras ni cajas para llegar más alto.
+- Use un arnés de cuerpo completo con la línea enganchada al anclaje de la canastilla. Nunca se amarre a un poste, viga o estructura cercana.
+- No exceda la capacidad de la plataforma, y no maneje con la plataforma elevada a menos que el fabricante lo permita.
+- Manténgase a por lo menos 10 pies de líneas eléctricas de hasta 50 kV. Tenga a alguien vigilando la distancia.
+- Cuidado con el aplastamiento: quedar prensado entre la canastilla y una viga, alero o techo es una forma común de morir en un elevador de pluma.
+- Pare el trabajo cuando el viento pase del límite del fabricante.
+Q:
+En un elevador de pluma, su línea se engancha a: || Un poste cercano | El anclaje de la pluma o la canastilla | La baranda de un edificio | Nada || 1926.453(b)(2)(v).
+Antes de cada uso debe: || Probar los controles e inspeccionar el elevador | Solo revisar el combustible | Nada si funcionó ayer | Lavarlo || 1926.453(b)(2)(i).
+Para llegar más alto en la canastilla puede: || Pararse en la baranda | Usar una escalera en la canastilla | Bajar y reubicar el elevador | Pararse en una cubeta || Los pies se quedan en el piso.
+Distancia de una línea eléctrica de hasta 50 kV: || 3 pies | 10 pies | 20 pulgadas | Ninguna si está aislada || Incluye herramientas y materiales.
+¿Quién puede operar un elevador aéreo? || Cualquiera | Solo personas capacitadas y autorizadas que conocen ese modelo | Cualquier adulto | El dueño de la casa || Capacitación más familiarización.
+Usar un elevador de pluma para levantar materiales como grúa: || Está bien | No se permite a menos que el fabricante lo apruebe | Es obligatorio | Está bien con menos de 500 lb || Siga las instrucciones del fabricante.
+Un peligro mortal común en elevadores de pluma: || Quedar aplastado entre la canastilla y una estructura de arriba | Quemadura de sol | Ruido | Pintura || Mire hacia arriba.
+En su revisión nota una fuga hidráulica en el elevador. Usted: || Lo usa solo para trabajos cortos | Lo saca de servicio y lo reporta | La limpia y sigue | Lo estaciona en una pendiente || Los defectos se reparan antes de usarlo.
+
+@@ Scissor lifts
+T: Elevadores de tijera
+D: Elevadores de tijera eléctricos y todo terreno. OSHA los trata como andamios móviles.
+## Lo básico
+- OSHA trata los elevadores de tijera como andamios móviles. Las barandas son su protección contra caídas, así que manténgalas en su lugar y la puerta o cadena cerrada.
+- Capacítese en el modelo que va a usar, e inspecciónelo antes de cada turno: controles, parada y descenso de emergencia, barandas, llantas, protectores contra baches y alarmas.
+- Úselo solo en suelo firme y nivelado, dentro del límite de pendiente del fabricante. Cuidado con hoyos, desniveles, suelo blando y aberturas en el piso.
+- Nunca se pare en las barandas ni use una escalera o cubeta sobre la plataforma.
+- Mire hacia arriba antes de elevarlo. Las vigas, viguetas y marcos de puertas pueden aplastarlo contra los controles.
+- No maneje con la plataforma elevada a menos que el fabricante lo permita, y entonces solo despacio y en suelo nivelado.
+- No pase de la carga nominal, y no lo use afuera con vientos por encima del límite del fabricante.
+- Manténgase a por lo menos 10 pies de líneas eléctricas aéreas.
+## Inspeccione y pruebe
+- Antes de cada turno: barandas y puerta, controles, parada y descenso de emergencia, llantas, protectores contra baches, fugas, y la batería o el combustible.
+- Lea el manual y la placa de capacidad. Conozca el límite de viento; muchos elevadores de tijera son solo para interiores.
+## Cómo trabajar con seguridad
+- La protección contra caídas en un elevador de tijera son las barandas. Mantenga cerrada la puerta o cadena, y nunca se pare ni se suba a las barandas.
+- Maneje elevado solo en suelo firme y nivelado, despacio, y solo si el fabricante lo permite. Busque hoyos, desniveles, escombros y aberturas en el piso.
+- Mire hacia arriba por si hay vigas, viguetas y ductos. Hay gente que muere aplastada entre la plataforma y el techo.
+- No lo sobrecargue. Mantenga los materiales dentro de las barandas.
+- Manténgase a 10 pies de líneas eléctricas.
+Q:
+OSHA trata un elevador de tijera como: || Una grúa | Un andamio móvil | Un montacargas | Una escalera || Por eso se aplican las reglas de andamios.
+Su principal protección contra caídas en un elevador de tijera es: || Las barandas | Una cuerda | Agarrarse | Un casco || Mantenga la puerta cerrada.
+Antes de elevar la plataforma debe: || Mirar hacia arriba por peligros de aplastamiento | Cerrar los ojos | Pararse en la baranda | Quitar las barandas || Las lesiones por aplastamiento contra los controles pasan rápido.
+Para llegar más alto puede: || Pararse en la baranda intermedia | Usar una escalera sobre la plataforma | Bajar y reubicarlo, o usar un elevador más alto | Apilar cubetas || Nunca se suba a las barandas.
+Los elevadores de tijera se deben usar en: || Cualquier pendiente | Suelo firme y nivelado, dentro de los límites del fabricante | Lodo | Junto a aberturas en el piso || Las volcaduras matan.
+Manejar un elevador de tijera elevado se permite: || En cualquier lugar | Solo en suelo firme y nivelado cuando el fabricante lo permite | Bajando rampas | Sobre banquetas || Riesgo de volcadura.
+Antes de cada turno debe: || Inspeccionarlo y probar los controles | No revisar nada | Revisar solo la bocina | Preguntarle a un amigo || Inspección antes del uso.
+Usar afuera con viento un elevador de tijera solo para interiores: || Está bien | No se permite | Solo de noche | Solo si está abajo || Respete el límite de viento.
+
+@@ Forklifts and telehandlers
+T: Montacargas y manipuladores telescópicos
+D: Montacargas de almacén y manipuladores telescópicos todo terreno en obras comerciales y patios de materiales.
+## Lo básico
+- OSHA exige tres partes: instrucción en clase, práctica, y una evaluación de cómo opera en el lugar de trabajo. Se le evalúa otra vez por lo menos cada 3 años, y antes si hay un accidente, un casi accidente, manejo peligroso o un cambio a otro tipo de máquina.
+- Nadie menor de 18 puede operar un montacargas.
+- Revise la máquina antes de cada turno: horquillas, cadenas, sistema hidráulico, llantas, frenos, dirección, bocina, luces y cinturón de seguridad. Sáquela de servicio si algo está mal.
+- Use el cinturón de seguridad. Si empieza a volcarse, quédese en el asiento, agárrese e inclínese al lado contrario de la caída.
+- Viaje con la carga baja e inclinada hacia atrás. Mire hacia donde va. Si la carga le tapa la vista, maneje en reversa.
+- En rampas, mantenga la carga del lado de arriba. Nunca dé vuelta en una pendiente.
+- Nada de pasajeros. Nunca levante a una persona en las horquillas, a menos que use una plataforma de trabajo aprobada y asegurada.
+- Manipuladores telescópicos: use la tabla de cargas según el ángulo y la extensión de la pluma, ponga los estabilizadores donde se requieran y nivele el chasis antes de levantar la carga.
+## Capacitación y evaluación
+- Necesita capacitación formal, práctica y una evaluación de su manejo en el tipo de máquina que va a usar. La evaluación se repite por lo menos cada 3 años, y después de cualquier accidente, casi accidente o manejo peligroso (1910.178(l)).
+## Revisión antes del turno
+- Revise horquillas, cadenas, mástil, llantas, frenos, dirección, bocina, luces, cinturón, fugas y la placa de datos antes de cada turno.
+## Manejo
+- Use el cinturón de seguridad. Viaje con la carga baja e inclinada hacia atrás. Maneje en reversa cuando la carga le tape la vista.
+- Nunca deje que nadie se suba a las horquillas ni se pare debajo de horquillas levantadas.
+- Manipuladores telescópicos: use la tabla de cargas según el ángulo y la extensión de la pluma. Una carga segura de cerca puede volcarlo con la pluma totalmente extendida.
+## Si se vuelca
+- Quédese en el asiento. Agárrese, apoye bien los pies e inclínese al lado contrario de la caída. No salte.
+Q:
+El desempeño del operador de montacargas se debe volver a evaluar por lo menos cada: || Año | 3 años | 5 años | Nunca || 1910.178(l)(4)(iii).
+Si un montacargas empieza a volcarse, usted debe: || Saltar | Quedarse en el asiento, agarrarse e inclinarse al lado contrario | Agarrar por fuera la protección del techo | Levantar la carga || Al saltar es como la gente muere aplastada.
+Viaje con la carga: || Levantada para ver mejor | Baja e inclinada hacia atrás | Inclinada hacia adelante | Fuera de las horquillas || Así se mantiene estable.
+En una rampa con carga, la carga va hacia: || Abajo | Arriba | Un lado | No importa || La carga del lado de arriba.
+Levantar a un compañero en las horquillas sin plataforma: || Está bien por un minuto | Nunca se permite: use una plataforma aprobada y asegurada | Está bien si se agarra | Está bien a menos de 6 pies || Nada de pasajeros.
+La capacitación de montacargas debe incluir: || Solo un video | Clase, práctica y una evaluación en el lugar de trabajo | Solo leer el manual | Nada para gente con experiencia || 1910.178(l)(2).
+La tabla de cargas de un manipulador telescópico le dice: || El consumo de combustible | Cuánto puede levantar en cada ángulo y alcance de la pluma | La presión de las llantas | Nada || La capacidad cambia con el alcance.
+La bocina no funciona en su revisión antes del turno. Usted: || Maneja y grita | Saca el montacargas de servicio y lo reporta | Lo usa solo afuera | La arregla la próxima semana || 1910.178(q): con defectos, sale de servicio.
+
+@@ Heavy equipment (skid steers, mini excavators, backhoes)
+T: Equipo pesado (minicargadores, miniexcavadoras, retroexcavadoras)
+D: Cargadores compactos, miniexcavadoras, retroexcavadoras y remolques en obras residenciales y comerciales.
+## Lo básico
+- Solo operadores capacitados y autorizados. Lea el manual del operador y practique en esa máquina antes de trabajar con ella.
+- Dé una vuelta alrededor de la máquina antes de arrancar: fugas, orugas o llantas, accesorios, pasadores, luces, alarmas, cinturón de seguridad y la estructura ROPS o cabina.
+- Use el cinturón de seguridad y mantenga abajo la barra del asiento. Nunca anule un seguro.
+- Suba y baje con 3 puntos de contacto, de frente a la máquina. Nunca salte.
+- El equipo con la vista trasera bloqueada necesita una alarma de reversa que funcione o un señalero. Mantenga a la gente fuera del radio de giro y del camino. Ponga barreras si hace falta.
+- Llame al 811 antes de excavar, y excave a mano cerca de los servicios marcados.
+- Nunca levante ni lleve gente en un cucharón. No trabaje debajo de un cucharón o brazo levantado a menos que esté bloqueado.
+- Para estacionar: baje el cucharón o la hoja al suelo, ponga el freno, apague la máquina y cálcela en una pendiente.
+- Remolque: cargue en suelo nivelado, centre el peso y encadene la máquina en cuatro puntos. Revise la capacidad del remolque y del vehículo que jala.
+## Todos los días
+- Dé una vuelta alrededor: llantas u orugas, sistema hidráulico, accesorios asegurados, luces, alarma de reversa, cinturón, y la barra del asiento o el seguro de los brazos.
+- Suba y baje con tres puntos de contacto. Nunca salte.
+## Operación
+- Use el cinturón de seguridad. La protección contra volcaduras (ROPS) solo sirve si usted se queda adentro.
+- Minicargadores: nunca anule la barra del asiento ni los seguros. Nunca se meta debajo de los brazos levantados a menos que esté puesto el soporte de los brazos.
+- Mantenga bajo el cucharón al desplazarse. Suba y baje pendientes en línea recta, con el lado pesado hacia arriba.
+- Miniexcavadoras: ponga barreras en el radio de giro. Nunca pase una carga por encima de la gente.
+- Llame al 811 antes de excavar. Excave a mano cerca de los servicios marcados.
+## Al estacionar
+- Baje el cucharón o accesorio al suelo, ponga el freno, apáguela y llévese la llave.
+Q:
+El equipo con la vista trasera obstruida necesita: || Una radio más fuerte | Una alarma de reversa que funcione o un señalero | Nada | Una bandera || 1926.602(a)(9).
+Al estacionar un minicargador: || Deje el cucharón levantado | Baje el cucharón al suelo, ponga el freno y apáguelo | Déjelo encendido | Estaciónelo en una pendiente sin calzas || 1926.600(a)(3).
+Ir en el cucharón de una excavadora: || Está bien en trayectos cortos | Nunca se permite | Está bien con arnés | Se permite solo al operador || Los cucharones no son elevadores de personas.
+Al bajarse de la máquina debe: || Saltar | Usar 3 puntos de contacto, de frente a la máquina | Resbalarse por la oruga | Bajar de espaldas sin mirar || Las caídas del equipo son comunes.
+Antes de excavar con una miniexcavadora: || Llame al 811 | Pregunte al dueño de la casa dónde están las líneas | Excave con cuidado | Nada || Primero se marcan los servicios.
+El seguro de la barra del asiento en un minicargador: || Se puede amarrar para ahorrar tiempo | Nunca se debe anular | Es opcional | Solo importa en pendientes || Detiene los brazos y la marcha cuando usted deja el asiento.
+En un minicargador, puede meterse debajo de los brazos levantados cuando: || El motor está apagado | Está puesto el soporte de los brazos | Alguien sostiene los controles | Nunca, ni con soporte || Dispositivo de soporte de los brazos.
+La ROPS lo protege solo si: || Usa el cinturón de seguridad | Salta lejos | La puerta está abierta | Está pintada || Quédese en el asiento.
+Desplazarse con el cucharón cargado en una pendiente: || Lado pesado hacia arriba, cucharón bajo | Cucharón en alto | De lado | Rápido || Estabilidad.
+
+@@ Cranes, boom trucks and rigging awareness
+T: Conocimiento básico de grúas, camiones con pluma y aparejos
+D: Trabajo cerca de entregas de material, camiones con pluma y grúas: líneas eléctricas, radio de giro, señales y lo básico de aparejos.
+## Cuándo nos toca
+- Las cerchas, tejas, tablaroca y acero muchas veces llegan en camiones con pluma o grúas, y en trabajos grandes podemos colocar cerchas o vigas con grúa.
+- Esta es una capacitación de conocimiento básico. Operar una grúa requiere certificación de operador (1926.1427). Aparejar una carga requiere un aparejador calificado, y dar señales requiere un señalero calificado (1926.1428).
+## Líneas eléctricas: lo que más mata con grúas
+- Antes de instalar una grúa o camión con pluma, se identifican la zona de trabajo y las líneas eléctricas. Si alguna parte pudiera acercarse a menos de 20 pies de una línea de hasta 350 kV, se requieren precauciones adicionales: cortar la energía, un vigilante dedicado, líneas de advertencia y más (1926.1408).
+- Nunca toque una grúa, su cable ni la carga mientras la pluma esté cerca de una línea eléctrica. Si la pluma toca una línea, aléjese y mantenga lejos a los demás. El operador se queda en la cabina, a menos que haya un incendio.
+## Radio de giro y cargas suspendidas
+- Ponga barreras en el radio de giro del contrapeso de la grúa. Ha muerto gente aplastada entre la parte que gira y un objeto fijo.
+- Nunca camine ni trabaje debajo de una carga suspendida. Use cuerdas guía para controlar la carga, no las manos.
+## Señales
+- Una sola persona da señales, y se acuerda quién. Cualquiera puede dar la señal de parada de emergencia.
+- Use las señales de mano estándar, o radios cuando el operador no pueda ver.
+## Lo básico de aparejos
+- Inspeccione eslingas y aparejos antes de cada turno. Saque de servicio: eslingas de banda cortadas o deshilachadas, cable de acero con alambres rotos o dobleces, ganchos y grilletes estirados o agrietados, etiquetas faltantes.
+- Conozca el peso de la carga y la capacidad de la eslinga en el ángulo que usa. Los ángulos bajos aumentan mucho la carga en cada ramal.
+- Mantenga manos y dedos fuera de los puntos de aplastamiento cuando se tensa la eslinga.
+Q:
+¿Quién puede operar una grúa? || Cualquiera con licencia de manejo | Un operador certificado | El dueño de la casa | El aparejador || 1926.1427.
+¿A cuántos pies de una línea eléctrica de hasta 350 kV se requieren precauciones adicionales si alguna parte de la grúa pudiera acercarse? || 5 pies | 20 pies | 100 pies | No hay regla || 1926.1408.
+La pluma de una grúa toca una línea eléctrica. Usted debe: || Correr y agarrar la carga | Alejarse y mantener lejos a los demás | Tocar el camión para hacer tierra | Subirse a la cabina || El suelo puede estar energizado.
+El radio de giro del contrapeso debe ser: || Un pasillo | Un área cerrada con barreras | Un área de descanso | Ignorado || Zona de aplastamiento.
+Para guiar a su lugar una cercha suspendida: || Párese debajo | Use cuerdas guía y manténgase fuera de abajo | Agárrela con las dos manos | Súbase a ella || Cuerdas guía.
+¿Quién puede dar la señal de parada de emergencia? || Solo el señalero | Cualquiera | Solo el operador | Nadie || Cualquiera puede pararla.
+Una eslinga de banda con un borde cortado se debe: || Usar para cargas ligeras | Sacar de servicio | Pegar con cinta | Voltear || Inspeccione antes de cada turno.
+Un ángulo más bajo de la eslinga: || Reduce la carga en cada ramal | Aumenta la carga en cada ramal | No cambia nada | Siempre es más seguro || Factor de ángulo de la eslinga.
+¿Dónde deben estar las manos cuando se tensa la eslinga? || En la eslinga, junto al gancho | Fuera de los puntos de aplastamiento | Debajo de la carga | Dentro del grillete || Puntos de aplastamiento.
+Antes de usar una grúa, los aparejos se deben inspeccionar: || Cada turno | Una vez al año | Nunca | Solo si son nuevos || 1926.251.

@@ -1,0 +1,214 @@
+@@ Commercial jobsite orientation
+T: Orientación para obras comerciales
+D: Cómo funcionan las obras grandes compartidas: reglas del lugar, quién está a cargo de la seguridad y qué hacer con un peligro de otra compañía. Para la cuadrilla y los subcontratistas.
+## Antes de su primer día en una obra
+- La mayoría de las obras comerciales tienen su propia orientación, dada por el contratista general. Tómela, regístrese y use la calcomanía o credencial de la obra. Esta lección no la reemplaza.
+- Conozca tres nombres: nuestra persona a cargo, el superintendente del contratista general y el contacto de seguridad de la obra. Si no sabe quiénes son, pregunte antes de empezar.
+- Equipo básico en toda obra comercial: casco, lentes de seguridad, chaleco de alta visibilidad, botas con puntera de seguridad y guantes para la tarea. La obra puede exigir más, nunca menos.
+## Quién es responsable
+- Varias compañías comparten la obra, y OSHA puede hacer responsable a más de una por el mismo peligro: la que lo creó, la que tiene trabajadores expuestos, la contratada para corregirlo y la que controla la obra.
+- Eso significa que "no es nuestro" no es una respuesta. Si nuestra cuadrilla está expuesta a un peligro de otra compañía, tenemos que actuar: alejarnos, avisar al superintendente y llamar a la oficina.
+- Nunca use, cambie ni quite el andamio, la baranda, la tapa de piso, el candado o la etiqueta de otra compañía. Si tiene que mover una baranda o tapa para hacer su trabajo, pida permiso, proteja la abertura mientras no esté y vuelva a ponerla de inmediato.
+## Subcontratistas
+- Los subcontratistas capacitan y supervisan a sus propios trabajadores y siguen las reglas de la obra y las de OSHA. Aprobar esta lección demuestra que sabe cómo funcionan nuestras obras. No reemplaza la capacitación de su propia compañía.
+## Todos los días
+- Vaya a la charla de seguridad de la mañana. Primero recorra su área: aberturas, trabajo en alto, equipo en movimiento, líneas eléctricas, cables y salidas.
+- Quédese en los pasillos marcados. No entre en áreas con cinta: la cinta roja significa peligro, no entre; la amarilla significa precaución, conozca el peligro antes de entrar.
+- Caídas: a 6 pies o más se necesita protección. Fíjese en las tapas del piso y nunca pise una que no esté asegurada y marcada.
+- Permisos: el trabajo en caliente, los espacios confinados, las excavaciones y el trabajo eléctrico energizado normalmente necesitan un permiso de la obra. Sin permiso no hay trabajo.
+- Entregas y grúas: nunca camine bajo una carga y manténgase fuera del área de giro.
+- Limpie sobre la marcha. Las salidas, escaleras, paneles y extintores se mantienen despejados.
+## En una emergencia
+- Aprenda desde el primer día la alarma, las salidas, el punto de reunión y la dirección de la obra. Llame primero al 911, luego al superintendente y a la oficina.
+- En el punto de reunión, asegúrese de que lo cuenten. Nunca vuelva a entrar por herramientas.
+## Hable
+- Cualquiera puede parar un trabajo peligroso. Usted tiene derecho a capacitación en un idioma que entienda, y nadie puede castigarlo por señalar un peligro.
+Q:
+Usted terminó esta lección. En una obra comercial nueva todavía necesita: || Nada más | La orientación propia de la obra y registrarse | Solo un pase de estacionamiento | Una nota del dueño de la casa || Cada obra tiene sus propias reglas.
+Otra compañía dejó destapada una abertura en el piso por donde camina nuestra cuadrilla. Usted: || La ignora, no es nuestra | Mantiene lejos a todos, avisa al superintendente y llama a la oficina | Salta por encima | Toma una foto y sigue trabajando al lado || OSHA también puede hacer responsable a la compañía con trabajadores expuestos.
+¿A qué compañías puede OSHA hacer responsables por un mismo peligro? || Solo a la que lo creó | A la que lo creó, a la que expone a sus trabajadores, a la que debe corregirlo o a la que controla la obra | Solo al contratista general | A ninguna en obras compartidas || Política de OSHA para obras con varios empleadores, CPL 2-0.124.
+Tiene que quitar una baranda para meter material. Usted: || La quita y la deja así | Pide permiso, protege la abertura mientras no está y la vuelve a poner de inmediato | La corta | Espera a que nadie esté mirando || Alguien más depende de esa baranda.
+La cinta roja significa: || Atajo | Peligro, no entre | Pintura fresca | Área de descanso || Amarilla es precaución. Roja es no entrar.
+El permiso para trabajo en caliente no está listo. Usted: || Empieza de todos modos | Espera: sin permiso no hay trabajo | Suelda rápido | Lo firma usted mismo || El permiso asegura que se revisaron los peligros.
+¿Quién capacita a los trabajadores de un subcontratista? || Nadie | El subcontratista, que también sigue las reglas de la obra | El dueño de la casa | OSHA || Cada empleador capacita a sus propios trabajadores (1926.21).
+Suena la alarma de la obra. Usted: || Termina su corte | Va al punto de reunión y se asegura de que lo cuenten | Va por sus herramientas | Se esconde en la camioneta || El conteo muestra si alguien sigue adentro.
+Dan una charla de seguridad solo en inglés y usted no la entiende. Usted: || Dice que sí y se va a trabajar | Lo dice: tiene derecho a capacitación que entienda | Se va de la obra | Adivina || OSHA exige capacitación en un idioma y con palabras que los trabajadores entiendan.
+En obras comerciales, la protección contra caídas se requiere a: || 6 pies o más | 20 pies o más | Solo en techos | Solo para subcontratistas || 1926.501. Los andamios y el montaje de acero tienen sus propias alturas.
+
+@@ Site supervisor and competent person duties
+T: Deberes del supervisor de obra y de la persona competente
+D: Para líderes y supervisores: inspecciones diarias, corregir peligros, capacitar a la cuadrilla, reportar lesiones y tratar con inspectores de OSHA.
+## Qué es una persona competente
+- La definición de OSHA tiene dos partes: alguien que puede ver los peligros existentes y previsibles, Y que tiene autoridad para corregirlos de inmediato (1926.32(f)). Saber sin tener autoridad no cuenta. Tener autoridad sin saber tampoco.
+- Una persona calificada es otra cosa: alguien que ha demostrado, con un título, un certificado o mucha experiencia, que puede resolver problemas en ese tema (1926.32(m)).
+- Usted es competente para cosas específicas. Ser la persona competente para escaleras no lo hace competente para zanjas. La oficina lo nombra por escrito para cada tipo de trabajo.
+## Dónde la pide OSHA
+- Capacitación contra caídas, andamios, zanjas, capacitación en escaleras, sílice, inspección previa a demolición, evaluación de espacios confinados, inspecciones de grúas y aparejos, y más. Si el trabajo necesita una y no hay ninguna en la obra, el trabajo espera.
+## Su trabajo diario
+- Inspeccione la obra, los materiales y el equipo con frecuencia y regularidad (1926.20(b)(2)). Hágalo antes de empezar y otra vez cuando cambien las condiciones: lluvia, viento, otros oficios, equipo nuevo.
+- Saque de servicio las herramientas y máquinas peligrosas: etiquételas, póngales candado o sáquelas de la obra.
+- Corrija los peligros en este orden: eliminar, sustituir, poner guardas, cambiar la forma de trabajar y, al final, el EPP.
+- Escríbalo: qué revisó, qué encontró, qué corrigió y cuándo. Si no está escrito, no puede demostrar que se hizo.
+## Cómo capacitar a su cuadrilla
+- A cada trabajador se le debe enseñar a reconocer y evitar los peligros de su trabajo (1926.21(b)(2)). Revise en la aplicación que cada persona esté al día antes de darle una tarea.
+- Capacite en un idioma y con palabras que entiendan. Pídales que le muestren, no solo que digan que sí.
+- Firme la aprobación práctica solo después de ver a la persona hacerlo con seguridad. Su nombre queda en el registro.
+- Capacite otra vez cuando alguien trabaje de forma peligrosa, cambie el trabajo o llegue equipo nuevo.
+- Dé una charla corta de seguridad por lo menos cada semana, y antes de cualquier tarea nueva o riesgosa.
+## Cuando alguien se lastima
+- Primero consiga ayuda: 911, primeros auxilios, dejar segura el área. Luego llame a la oficina de inmediato.
+- La compañía debe reportar una muerte dentro de 8 horas, y una hospitalización, amputación o pérdida de un ojo dentro de 24 horas. En las Carolinas eso va a SC OSHA o a NC OSH.
+- Después de una lesión grave no mueva ni limpie nada, excepto para ayudar a la gente o evitar más daño. Tome fotos y anote los nombres de los testigos.
+- Las lesiones registrables se anotan en el registro de la compañía dentro de 7 días calendario, si la compañía debe llevarlo. Cuéntele todo a la oficina y deje que ellos decidan.
+## Si llega un inspector de OSHA
+- Sea amable, pida ver su identificación y llame a la oficina de inmediato. Pídale que espere a la persona de la compañía si es posible.
+- Acompáñelo, tome las mismas fotos y notas que él, y corrija lo que pueda en el momento.
+- Diga la verdad. Nunca oculte un peligro, cambie un registro ni adivine. Los trabajadores pueden hablar con el inspector en privado, y nadie puede castigarlos por eso.
+## Obras compartidas
+- Usted cuida a nuestra cuadrilla aunque el peligro sea de otra compañía. Aleje a la gente, avise al superintendente y dé seguimiento por escrito.
+Q:
+Una persona competente debe poder ver los peligros Y: || Tener un título universitario | Tener autoridad para corregirlos de inmediato | Ser el dueño | Trabajar solo || 1926.32(f): las dos partes.
+Usted es la persona competente para escaleras. ¿Eso cubre una zanja de 7 pies? || Sí | No, para eso se necesita alguien capacitado en zanjas | Solo cuando está seca | Solo por un día || Se es competente para un trabajo específico.
+¿Con qué frecuencia se debe inspeccionar la obra? || Una vez al año | Con frecuencia y regularidad, por una persona competente | Solo después de un accidente | Nunca en trabajos pequeños || 1926.20(b)(2).
+¿Cuál es la mejor primera opción para controlar un peligro? || Repartir EPP | Eliminar el peligro | Poner un letrero | Decirle a la gente que tenga cuidado || El EPP es lo último.
+Encuentra una sierra con la guarda rota. Usted: || Deja que la use el mejor trabajador | La etiqueta o le pone candado, o la saca de la obra | La deja para el siguiente turno | Pega la guarda con cinta || 1926.20(b)(3).
+Un trabajador dice "sí" a todo pero se ve inseguro. Usted: || Sigue adelante | Le pide que le muestre y se lo explica en su idioma | Le firma la aprobación | Lo manda a subir primero || La capacitación solo cuenta si la entienden.
+¿Cuándo puede firmar la aprobación de una habilidad práctica? || Cuando se aprueba el examen | Después de ver a la persona hacerlo con seguridad | Cuando se lo piden | A fin de año || Su nombre dice que usted lo vio.
+Hospitalizan a un trabajador después de una caída. La compañía debe reportarlo dentro de: || 24 horas | 7 días | 30 días | No hay que reportarlo || Una muerte: 8 horas. Hospitalización, amputación o pérdida de un ojo: 24 horas.
+Llega un inspector de OSHA. Primero: || Le dice que se vaya | Es amable, pide su identificación y llama a la oficina | Manda a la cuadrilla a casa | Arregla los papeles || Honesto y con calma.
+Después de una lesión grave, el lugar se debe: || Limpiar de inmediato | Dejar como está, excepto para ayudar a la gente o evitar más daño | Fotografiar solo por las noticias | Usar para capacitar || Hay que entender la causa.
+Llovió mucho en la noche. Antes de empezar, usted: || Empieza como siempre | Inspecciona otra vez, porque cambiaron las condiciones | Espera una semana | Le pide al trabajador más nuevo que revise || Vuelva a inspeccionar cuando cambien las condiciones.
+
+@@ Trenching competent person
+T: Persona competente en zanjas
+D: Para la persona a cargo de una zanja: probar el suelo, elegir la protección, inspecciones diarias y sacar a la gente. Tome primero Excavaciones y zanjas.
+## Su trabajo
+- Usted puede ver los peligros de una zanja y tiene autoridad para parar el trabajo y sacar a todos de inmediato. Si no puede hacer las dos cosas, no es la persona competente.
+- Carolina del Sur espera que la persona competente tenga capacitación específica en tres cosas: análisis de suelos, sistemas de protección y lo que exige la norma de excavaciones. Esta lección las cubre, y una revisión práctica con suelo real la completa. Para trabajo frecuente o profundo en zanjas, tome también una clase completa de persona competente.
+## Clasifique el suelo
+- Haga por lo menos una prueba visual y por lo menos una prueba manual en cada zanja (Apéndice A). Si no hace pruebas, trátelo como Tipo C.
+- Visual: busque grietas, capas, filtración de agua, tierra que ya se excavó antes y vibración del tráfico o de máquinas.
+- Prueba del pulgar en un trozo fresco y sin alterar: el Tipo A se marca solo con mucho esfuerzo, el Tipo B se marca pero no se hunde fácilmente, el Tipo C deja que el pulgar entre varias pulgadas con poco esfuerzo.
+- Penetrómetro de bolsillo (toneladas por pie cuadrado): el Tipo A es 1.5 o más, el Tipo B está entre 0.5 y 1.5, el Tipo C es 0.5 o menos.
+- Otras pruebas manuales: haga un hilo de tierra para ver si hay arcilla, y vea si un trozo seco se desmorona.
+- No puede ser Tipo A si está agrietado, si ya se excavó antes o si recibe vibración del tráfico o de hincado de pilotes. Alrededor de servicios existentes la tierra ya se excavó, así que cuente con Tipo B o C.
+- El suelo bajo el agua, o con agua que se filtra libremente, es Tipo C. Cuando cambien las condiciones, clasifique otra vez.
+- Si hay capas, guíese por la más débil, a menos que una capa más débil esté debajo de una más fuerte y usted trate cada una correctamente. Si tiene duda, llámelo Tipo C.
+## Elija la protección
+- 5 pies o más de profundidad: se requiere protección, a menos que sea toda de roca estable. Con menos de 5 pies: omítala solo si examinó el terreno y no ve ninguna señal de posible derrumbe.
+- Talud (horizontal a vertical): Tipo A 3/4 a 1, Tipo B 1 a 1, Tipo C 1-1/2 a 1. El Tipo C no se puede escalonar.
+- Cajas de zanja y apuntalamiento: úselos dentro de los datos tabulados del fabricante, y tenga esos datos en la obra mientras construye la protección.
+- Cuando los lados por encima de la caja están en talud, la caja debe llegar por lo menos 18 pulgadas por encima de la base del talud. Puede excavar hasta 2 pies por debajo de la caja solo si está clasificada para toda la profundidad y no entra tierra por detrás ni por debajo.
+- Nadie se queda dentro de la caja mientras la ponen, la sacan o la mueven hacia arriba o abajo.
+- Instale el apuntalamiento de arriba hacia abajo. Quítelo de abajo hacia arriba.
+- Más de 20 pies de profundidad: un ingeniero profesional registrado diseña la protección.
+## Inspeccione
+- Antes del turno, según se necesite durante el turno, y después de cada lluvia u otro cambio. Escríbalo.
+- Busque grietas a lo largo del borde, paredes abultadas, trozos que caen, agua, tierra excavada a menos de 2 pies, apuntalamiento dañado, y equipo pesado o tráfico cerca del borde.
+- Revise edificios, postes, muros y banquetas cercanos. Si la zanja puede quitarles apoyo, necesitan soporte, y tal vez lo tenga que aprobar un ingeniero profesional.
+- Una escalera de mano, rampa o escalera fija a no más de 25 pies de cada trabajador cuando hay 4 pies de profundidad.
+- Pruebe el aire cuando haya más de 4 pies y pueda haber aire malo: alcantarillas, rellenos sanitarios, combustible, escape de motores.
+- Servicios: llamada al 811 hecha y marcas puestas, líneas localizadas excavando a mano y líneas expuestas con soporte.
+## Saque a la gente
+- Cualquier señal de posible derrumbe, protección que falla, aire malo o agua que no puede controlar: todos afuera de inmediato. Nadie regresa hasta que lo corrija e inspeccione otra vez.
+- Si alguien queda enterrado: llame al 911, no deje entrar a otros, apague las máquinas y nunca excave con el cucharón.
+Q:
+¿Qué pruebas se requieren para clasificar el suelo? || Ninguna si se ve bien | Por lo menos una visual y una manual | Solo una de laboratorio | Preguntarle al operador || Apéndice A de la Subparte P.
+Su penetrómetro de bolsillo marca 0.4 toneladas por pie cuadrado. El suelo es: || Tipo A | Tipo B | Tipo C | Roca estable || El Tipo C es 0.5 o menos.
+Una arcilla firme marca 2.0, pero los camiones hacen vibrar el suelo todo el día. No puede ser: || Tipo A | Tipo B | Tipo C | De ningún tipo || La vibración descarta el Tipo A.
+Al excavar junto a una línea de agua vieja, debe esperar: || Suelo Tipo A | Tierra que ya se excavó antes, así que no es Tipo A | Roca sólida | Que no hace falta probar || La tierra ya alterada nunca puede ser Tipo A.
+La pendiente más empinada permitida para suelo Tipo C es: || Vertical | 3/4 a 1 | 1 a 1 | 1-1/2 a 1 || Unos 34 grados.
+Se usa una caja de zanja debajo de lados en talud. ¿Cuánto debe sobresalir por encima de la base del talud? || Puede quedar al ras | Por lo menos 18 pulgadas | 5 pies | 2 pulgadas || 1926.652(g)(2) y Apéndice B.
+¿Pueden quedarse los trabajadores en la caja mientras la sacan? || Sí | No | Solo uno | Si se agarran de la escalera || 1926.652(g)(1)(iv).
+El apuntalamiento se quita: || De arriba hacia abajo | De abajo hacia arriba | Todo a la vez | Jalándolo con un camión || Despacio, para que una falla se note antes de que alguien quede expuesto.
+¿Cuándo debe inspeccionar la zanja? || Una vez al empezar el trabajo | Antes de cada turno, según se necesite durante el turno, y después de lluvia u otros cambios | Cada viernes | Solo si alguien lo pide || 1926.651(k)(1).
+Ve una grieta nueva a lo largo del borde con dos personas adentro. Usted: || La vigila por una hora | Saca a todos ahora | La llena de tierra | Agrega más tierra excavada || 1926.651(k)(2): afuera hasta que sea seguro.
+Una zanja necesita escalera de mano, rampa o escalera fija cuando tiene: || 4 pies de profundidad | 8 pies de profundidad | 10 pies de profundidad | 20 pies de profundidad || A no más de 25 pies de cada trabajador.
+Los datos tabulados del fabricante de la caja de zanja deben estar: || En la oficina | En la obra mientras se construye la protección | En la basura | En la memoria || 1926.652(c)(2).
+La zanja tiene 22 pies de profundidad. ¿Quién diseña la protección? || Usted | Un ingeniero profesional registrado | El operador | El chofer de la tienda que renta las cajas || Más de 20 pies.
+
+@@ Scaffold building and inspection
+T: Montaje e inspección de andamios
+D: Para quienes montan, mueven, desmontan o inspeccionan andamios. Tome primero Andamios.
+## Quién puede hacerlo
+- Los andamios se montan, mueven, cambian y desmontan solo bajo la supervisión de una persona competente que esté calificada para ello, y solo por trabajadores que esa persona eligió y capacitó (1926.451(f)(7)).
+- OSHA exige capacitación por una persona competente para quien monte, desmonte, mueva, repare o inspeccione andamios (1926.454(b)): los peligros, los procedimientos correctos para ese tipo de andamio, su diseño, cuánto aguanta y cómo se usará.
+- Usar un andamio y montarlo son dos capacitaciones distintas.
+## Planéelo
+- ¿Qué carga va a aguantar? Cada pieza debe aguantar su propio peso más 4 veces lo máximo que le vaya a poner. Los cables de andamios colgantes deben aguantar 6 veces.
+- Los andamios de marco de más de 125 pies de altura, y otros especiales, necesitan un diseño de un ingeniero profesional registrado.
+- Busque líneas eléctricas antes de empezar: 10 pies o más de líneas de hasta 50 kV. Cuente el largo de los postes y marcos que carga.
+- Use piezas del mismo fabricante. Mezcle piezas solo si encajan sin forzarlas y la persona competente dice que sigue siendo resistente.
+- Inspeccione primero cada pieza. Marcos doblados, soldaduras agrietadas, mucho óxido, tablones partidos: córtelos o etiquételos fuera de servicio.
+## Móntelo
+- Placas base en cada pata, sobre durmientes u otra base firme. Nada de bloques, ladrillos ni cubetas.
+- Nivele y aplome el primer nivel antes de subir. Revíselo otra vez en cada nivel. Ponga las crucetas sobre la marcha.
+- Amárrelo o arrióstrelo cuando la altura pase de 4 veces el ancho de la base. Ponga el primer amarre en el punto más cercano a esa altura y repita en vertical cada 20 pies en andamios de 3 pies de ancho o menos, o cada 26 pies en los más anchos, y en cada extremo y cada 30 pies a lo largo.
+- Cubra todo con tablones. Espacios de no más de 1 pulgada. Plataformas de por lo menos 18 pulgadas de ancho. El borde del frente a no más de 14 pulgadas del trabajo, o 18 pulgadas para enyesar y poner malla.
+- Los tablones pasan del soporte por lo menos 6 pulgadas, a menos que tengan topes o ganchos. En tablones de 10 pies o menos, no más de 12 pulgadas. Donde se traslapan, por lo menos 12 pulgadas, y solo sobre un soporte.
+- Ponga pasadores entre los marcos donde puedan levantarse y separarse.
+- Cuelgue escaleras o accesos en cuanto el nivel lo permita, para que los montadores no suban por las crucetas.
+- Barandas: la superior de 38 a 45 pulgadas, la intermedia más o menos a la mitad, y rodapiés de por lo menos 3-1/2 pulgadas de alto donde haya gente abajo.
+## Cómo proteger a los montadores
+- La persona competente decide si la protección contra caídas es posible y segura en cada paso del montaje y desmontaje (1926.451(g)(2)). Si lo es, úsela.
+- No deje que otros pasen por debajo. Baje las piezas a mano o con cuerda. Nunca las tire.
+- Desmóntelo en orden inverso. Nunca quite amarres ni riostras antes de bajar el nivel de arriba.
+## Inspecciónelo
+- Una persona competente lo revisa antes de cada turno y después de cualquier cosa que pueda debilitarlo: una tormenta, un golpe, un cambio (1926.451(f)(3)).
+- Revise base, plomo, riostras, pasadores, amarres, tablones, barandas, acceso, cargas y líneas eléctricas.
+- Una etiqueta en la escalera ayuda: verde listo, amarilla reglas especiales, roja no usar. OSHA no exige etiquetas, pero muchas obras sí. Nadie usa un andamio que no esté terminado o inspeccionado.
+- Las piezas dañadas o debilitadas se reparan, reemplazan o refuerzan de inmediato, o el andamio sale de uso.
+Q:
+¿Quién puede montar o cambiar un andamio? || Cualquiera que lo necesite | Trabajadores capacitados elegidos por una persona competente y bajo su supervisión | Solo el dueño | El chofer de la entrega || 1926.451(f)(7).
+Usted está capacitado para usar andamios. ¿Puede montar uno? || Sí | No, montarlo requiere su propia capacitación | Solo de marco | Solo de menos de 20 pies || 1926.454(b).
+Cada pieza debe aguantar su propio peso más: || La misma carga una vez | El doble de la carga | 4 veces lo máximo que le vaya a poner | 10 veces la carga || 1926.451(a)(1).
+Un andamio de marco se debe amarrar o arriostrar cuando su altura es más de: || 2 veces el ancho de su base | 4 veces el ancho de su base | 10 veces el ancho de su base | Nunca necesita amarres || 1926.451(c)(1).
+En un andamio de 5 pies de ancho, los amarres se repiten en vertical por lo menos cada: || 26 pies | 50 pies | 100 pies | Solo arriba || Cada 20 pies si tiene 3 pies de ancho o menos, 26 pies si es más ancho.
+Dos tablones se traslapan en una plataforma. El traslape debe ser: || De 2 pulgadas, donde sea | De por lo menos 12 pulgadas y sobre un soporte | Pegado con cinta | Entre los soportes || 1926.451(b)(7).
+Un marco de otro fabricante solo entra a martillazos. Usted: || Le pega más fuerte | No lo usa: las piezas deben encajar sin forzarlas | Lo dobla | Usa alambre || 1926.451(b)(10).
+¿Quién decide sobre la protección contra caídas de los que montan el andamio? || Nadie | La persona competente | El dueño de la casa | El trabajador más nuevo || 1926.451(g)(2).
+Al desmontar el andamio, ¿cuándo quita un amarre? || Primero, para ahorrar tiempo | Solo después de bajar los niveles de arriba | En cualquier momento | El día anterior || Los amarres evitan que se caiga.
+Un camión golpea el andamio al mediodía. Usted: || Sigue trabajando | Deja de usarlo hasta que lo inspeccione una persona competente | Lo empuja a su lugar | Lo revisa mañana || 1926.451(f)(3).
+Las placas base deben apoyarse en: || Ladrillos sueltos | Durmientes u otra base firme | Cubetas | Una tarima || 1926.451(c)(2).
+
+@@ Structural steel erection
+T: Montaje de acero estructural
+D: Colocar columnas, vigas, viguetas y láminas: protección contra caídas, conexiones, estabilidad e izaje. Se debe completar en persona con una persona calificada.
+## Quién puede hacerlo
+- Una persona calificada debe capacitarlo en peligros de caída antes de trabajar en acero (1926.761). Los conectores, los que trabajan en una zona controlada de láminas y los que aparejan izajes múltiples necesitan cada uno capacitación adicional.
+- Esta lección es la parte teórica. No puede montar acero hasta que la persona calificada lo haya capacitado en la obra y haya firmado.
+## Antes de levantar el acero
+- El contratista general debe informarnos por escrito que el concreto de los cimientos y muros tiene suficiente resistencia: por lo menos el 75% de la de diseño, o suficiente para sostener el acero. Sin aviso escrito no hay acero (1926.752).
+- La obra necesita acceso y áreas de almacenaje firmes, drenadas y niveladas, y un plan para izar por encima de otros trabajadores.
+- Las columnas se anclan con por lo menos 4 pernos de anclaje. Los pernos no se pueden reparar ni cambiar en la obra sin la aprobación del ingeniero.
+## Alturas para la protección contra caídas
+- El montaje de acero tiene sus propios números. Todos necesitan protección contra caídas cuando están a más de 15 pies sobre un nivel inferior.
+- Conectores: siempre protegidos por encima de dos pisos o 30 pies, lo que sea menos. Entre 15 y 30 pies deben llevar el equipo puesto y poder amarrarse.
+- Zona controlada de láminas: solo para el borde de avance entre 15 y 30 pies, de no más de 90 por 90 pies, marcada con líneas de control, y solo con trabajadores capacitados para el borde de avance. No más de 3,000 pies cuadrados de lámina sin fijar.
+- Nuestra regla es más estricta: amárrese a 6 pies o más siempre que haya un anclaje que pueda sostenerlo. Muchos contratistas generales también lo exigen.
+- Los cables de seguridad del perímetro se ponen en cuanto está la lámina. Déjelos para el siguiente oficio solo si el contratista general los acepta.
+## Conexiones
+- No suelte la línea de izaje hasta que cada extremo de la viga tenga por lo menos dos pernos por conexión, apretados con llave, o una conexión equivalente aprobada por el ingeniero.
+- Viguetas de acero: fíjelas como dicen los planos, con el arriostramiento en su lugar, antes de ponerles carga. Nunca ponga paquetes de lámina sobre viguetas que no estén totalmente fijadas y arriostradas.
+- Nunca camine bajo una carga ni deje que una pase por encima de usted. Use cuerdas guía.
+- Mantenga las columnas y marcos aplomados y con vientos hasta que una persona competente diga que son estables.
+## Láminas y aberturas
+- Ponga la lámina bien junta y fíjela sobre la marcha. Las hojas sueltas vuelan con el viento.
+- Los huecos cubiertos con lámina se quedan cubiertos hasta que el oficio que los necesita esté listo para usarlos. Las tapas aguantan el doble de la carga, están aseguradas y marcadas HOLE o COVER.
+- Los pernos de cortante y otros peligros de tropiezo se ponen después de que la lámina sirva como superficie de trabajo.
+## Izaje
+- Una persona competente inspecciona la grúa antes de cada turno. Un aparejador calificado inspecciona los aparejos antes de cada turno.
+- Izaje múltiple: no más de 5 piezas, solo vigas o piezas similares, aparejadas de arriba hacia abajo con por lo menos 7 pies de separación, y solo con gente capacitada y equipo aprobado.
+- Acero mojado, con hielo o aceite, viento fuerte o rayos: bájese del acero.
+Q:
+¿Quién debe capacitar a los montadores de acero en peligros de caída? || Cualquier compañero | Una persona calificada | Nadie | El chofer del proveedor de acero || 1926.761(a).
+Antes de colocar columnas, ¿qué nos debe dar el contratista general? || Almuerzo | Aviso escrito de que el concreto tiene suficiente resistencia | Un visto bueno verbal | Una grúa || 1926.752(a).
+En la regla de OSHA para montaje de acero, los trabajadores en general necesitan protección contra caídas cuando están a más de: || 6 pies de altura | 15 pies de altura | 40 pies de altura | 100 pies de altura || 1926.760(a)(1). Nuestra regla es amarrarse a 6 pies donde haya un anclaje.
+Un conector debe estar protegido de caídas de más de: || 30 pies o dos pisos, lo que sea menos | 50 pies | 100 pies | Nunca || 1926.760(b)(1).
+¿Cuántos pernos de anclaje necesita una columna como mínimo? || 1 | 2 | 4 | 10 || 1926.755(a)(1).
+¿Cuándo se puede soltar la línea de izaje de una viga? || Cuando toca la columna | Después de poner y apretar con llave por lo menos dos pernos por conexión | Después de un perno | Cuando el operador esté listo || 1926.756(a)(1).
+¿Quién puede entrar en una zona controlada de láminas? || Cualquiera con casco | Solo trabajadores capacitados del borde de avance | Los choferes de entregas | Todos a la hora del almuerzo || 1926.760(c)(2).
+¿Puede poner un paquete de lámina sobre viguetas que todavía no están arriostradas y fijadas? || Sí | No | Si es ligero | Si no hay nadie abajo || Las viguetas pueden voltearse o colapsar.
+Un perno de anclaje está doblado. Usted: || Lo calienta y lo endereza | Para: no se puede reparar sin la aprobación del ingeniero | Lo corta | Usa tres pernos || 1926.755(b).
+En un izaje múltiple, el máximo de piezas permitido es: || 5 | 10 | 20 | Las que quepan || 1926.753(e)(1).
+Usted aprobó este examen. ¿Puede empezar a montar acero? || Sí | No, no hasta que una persona calificada lo capacite en la obra y firme | Sí, por debajo de 15 pies | Sí, con un amigo || Esta es la parte teórica.

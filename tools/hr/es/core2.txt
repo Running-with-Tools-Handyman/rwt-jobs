@@ -1,0 +1,380 @@
+@@ Lockout/tagout (hazardous energy)
+T: Bloqueo y etiquetado (energía peligrosa)
+D: Cómo dejar seguros los equipos y circuitos antes de darles servicio: electricidad, gas, agua, aire y energía almacenada.
+## Lo básico
+- El bloqueo evita que una máquina o circuito arranque o lo enciendan mientras usted trabaja en él.
+- Los pasos: 1) avisar a las personas afectadas, 2) apagarlo, 3) aislarlo (interruptor, válvula, desconectar), 4) poner su propio candado y etiqueta, 5) liberar la energía almacenada (purgar el aire, drenar el agua, bloquear piezas que se puedan mover, descargar capacitores), 6) verificar tratando de encenderlo o probándolo.
+- Cada persona que trabaja en el equipo pone su propio candado. Solo quien puso el candado lo quita.
+- Una etiqueta sola es una advertencia, no una barrera. Use candado siempre que el dispositivo lo permita.
+- En las casas, esto significa los interruptores de calentadores de agua, trituradores y aire acondicionado, además de las llaves de gas y de agua. Avise al dueño de la casa y pegue una nota en el panel para que nadie lo vuelva a encender.
+- Antes de quitar su candado: ponga las guardas, saque sus herramientas y asegúrese de que todos estén lejos.
+## Los seis pasos
+- 1. Prepárese: conozca cada fuente de energía (eléctrica, gas, presión de agua, resortes, gravedad, aire almacenado).
+- 2. Avise a las personas afectadas: dueño de la casa, inquilinos, otros oficios.
+- 3. Apague el equipo de la forma normal.
+- 4. Aísle: interruptor apagado, válvula cerrada, enchufe desconectado.
+- 5. Ponga candado y etiqueta: los suyos, con su nombre. Un candado por cada persona que trabaja.
+- 6. Verifique: trate de encenderlo, pruebe el voltaje, abra un drenaje para comprobar que no hay presión. Solo entonces empiece a trabajar.
+## Energía almacenada
+- Purgue tanques y mangueras de aire, bloquee piezas levantadas, descargue capacitores (el equipo de aire acondicionado guarda carga), drene el agua caliente y deje que se enfríe.
+## Cómo quitar los candados
+- Solo la persona que puso el candado lo quita. Si ya se fue, la oficina sigue un procedimiento escrito para quitarlo.
+- Antes de devolver la energía: herramientas afuera, guardas puestas, todos lejos.
+## Ejemplos en nuestros trabajos
+- Calentador de agua: electricidad o gas cerrado, agua fría cerrada, tanque drenado, válvula T&P revisada.
+- Abridor o resorte de puerta de garaje: desconecte, baje la puerta y deje el trabajo de resortes a una persona capacitada.
+- Triturador o lavavajillas: interruptor apagado y con candado, probado sin voltaje.
+Q:
+¿Quién puede quitar su candado? || Cualquiera con llave | Solo usted | El dueño de la casa | El primero que termine || Solo la persona que lo puso.
+Después de aislar la energía y poner el candado, usted debe: || Empezar a trabajar de inmediato | Verificar que está muerto probándolo o tratando de encenderlo | Quitar el candado | Irse || Verifique antes de confiar.
+La energía almacenada incluye: || Resortes, presión de aire, presión de agua, capacitores | Solo electricidad | Solo gas | Nada una vez apagado || Libérela o bloquéela toda.
+Una etiqueta sola es: || Tan buena como un candado | Solo una advertencia | Innecesaria | Mejor que un candado || Use candado siempre que el dispositivo lo permita.
+Dos personas que trabajan en la misma unidad deben: || Compartir un candado | Poner cada una su propio candado | No usar candado | Usar solo una etiqueta || Un candado por persona.
+¿Cuántos candados se ponen cuando tres personas trabajan en el mismo equipo? || Uno | Tres: uno por persona | Ninguno | Dos || Cada persona controla su propia seguridad.
+Antes de devolver la energía usted debe: || Asegurarse de que las herramientas estén afuera y todos estén lejos | Simplemente encenderla | Dejar el candado puesto | Pedirle al dueño de la casa que lo haga || Revise antes de energizar.
+Antes de apagar un equipo para trabajar en él, avise a: || Nadie | Todos los que lo usan o podrían verse afectados | Solo la oficina | Solo su ayudante || Para que nadie lo vuelva a encender.
+Un calentador de agua tiene electricidad, gas y agua. Usted bloquea: || Solo la electricidad | Toda fuente de energía que pueda lastimarlo | Solo el gas | La que esté más cerca || Todas las fuentes, siempre.
+
+@@ Silica and dust
+T: Sílice y polvo
+D: Cómo cortar loseta, concreto, piedra, ladrillo, fibrocemento y mortero sin respirar el polvo.
+## Lo básico
+- El concreto, ladrillo, piedra, loseta, lechada, mortero y el revestimiento de fibrocemento contienen sílice cristalina. Respirar el polvo fino causa silicosis, cáncer de pulmón y enfermedad de los riñones, y el daño es permanente.
+- La regla de sílice de OSHA (1926.1153) tiene una Tabla 1 que dice exactamente cómo controlar el polvo con cada herramienta. Normalmente significa agua, o una cubierta con aspiradora que tenga el filtro y el flujo de aire correctos.
+- Corte en húmedo: mantenga el agua cayendo sobre el disco todo el tiempo que esté cortando.
+- Aspiradora para polvo: use la cubierta de la herramienta con una aspiradora que tenga filtro de alta eficiencia y sistema de limpieza del filtro.
+- Nunca barra en seco ni use aire comprimido para limpiar polvo de sílice. Use una aspiradora HEPA o métodos húmedos.
+- Algunas tareas de la Tabla 1 también requieren respirador, sobre todo adentro o en cortes largos. Revise la tabla según la herramienta y el tiempo de uso.
+- La compañía mantiene un plan escrito de control de exposición y nombra a una persona competente para la sílice.
+- Revestimiento de fibrocemento: use una cizalla, o una sierra con colector de polvo.
+## Por qué importa
+- Hay sílice cristalina en concreto, ladrillo, bloque, piedra, mortero, loseta, lechada y cubiertas de cuarzo. Al cortar, esmerilar, taladrar y picar se produce un polvo tan fino que deja cicatrices en los pulmones de por vida (silicosis), y causa cáncer de pulmón y enfermedad de los riñones.
+- El límite de OSHA es de 50 microgramos por metro cúbico en 8 horas. Es una cantidad tan pequeña que no se ve.
+## Tabla 1: la forma fácil de cumplir
+- La Tabla 1 de OSHA (1926.1153) enumera las tareas y los controles que funcionan para cada una, como agua en el disco o una cubierta con aspiradora, y cuándo también se necesita respirador.
+- Siga la Tabla 1 exactamente: el flujo de agua correcto, una aspiradora con el flujo de aire correcto y filtro HEPA o de alta eficiencia, y función de limpieza del filtro.
+## Limpieza
+- No barra ni cepille en seco el polvo de sílice, ni use aire comprimido para limpiarlo, si se puede usar un método húmedo o una aspiradora HEPA.
+## Nuestro plan
+- La compañía mantiene un plan escrito de control de exposición y nombra a una persona competente en cada trabajo.
+- Si tiene que usar respirador por la sílice 30 días o más al año, recibe un examen médico pagado por la compañía cada 3 años.
+Q:
+¿Qué material contiene sílice cristalina? || Concreto y loseta | Madera de pino | Tubo de cobre | Revestimiento de vinilo || También ladrillo, piedra, lechada y fibrocemento.
+¿Cómo se limpia el polvo de sílice? || Barriendo en seco | Con aire comprimido | Con aspiradora HEPA o métodos húmedos | Con sopladora de hojas || No se permite barrer en seco cuando se puede evitar.
+La Tabla 1 de la regla de sílice le dice: || Precios de herramientas | Los controles de polvo y el respirador que necesita con cada herramienta | A quién contratar | Colores de pintura || Sígala exactamente.
+El corte en húmedo funciona solo si: || Rocía antes de cortar | El agua cae sobre el disco durante todo el corte | Llovió hace poco | Usa guantes || Agua continua.
+La silicosis es: || Curable con descanso | Un daño permanente en los pulmones | Un sarpullido | Una enfermedad solo de fumadores || No tiene cura.
+El límite de sílice de OSHA en 8 horas es: || 50 microgramos por metro cúbico | 5 gramos | Solo el polvo visible | No hay || 1926.1153.
+Los trabajadores que usan respirador por la sílice 30 días o más al año reciben: || Un bono | Un examen médico pagado por la compañía | Nada | Un día libre || Vigilancia médica.
+¿Quién revisa que se siga el plan de sílice en el trabajo? || El dueño de la casa | La persona competente nombrada en el plan | Nadie | La tienda de herramientas || 1926.1153(g)(4).
+Un compañero corta concreto con controles que no funcionan. Usted: || Se queda mirando | Para el trabajo, se mantiene fuera del polvo y avisa a su supervisor | Se da la vuelta | Sopla el polvo || Si puede ver el polvo, hay demasiada sílice.
+
+@@ Lead-safe work practices (EPA RRP)
+T: Trabajo seguro con plomo (EPA RRP)
+D: Requerida antes de alterar pintura en casas y edificios con niños construidos antes de 1978.
+## Lo básico
+- Toda casa, o edificio donde pasan tiempo niños, construido antes de 1978 puede tener pintura con plomo. El polvo de plomo daña el cerebro de los niños y los riñones y nervios de los adultos.
+- La regla RRP de la EPA: la compañía debe estar certificada por la EPA, y un renovador certificado dirige todo trabajo que altere más pintura que una reparación menor (más de 6 pies cuadrados adentro, o 20 pies cuadrados afuera, o cualquier cambio de ventanas).
+- El curso de renovador certificado es una clase de un día con práctica. La renovación se hace cada 5 años, o cada 3 años si la renovación se tomó en línea sin parte práctica.
+- Antes del trabajo: entregue al dueño de la casa el folleto "Renovate Right". Instale la contención con plástico y letreros, y no deje entrar a nadie.
+- Prácticas prohibidas: quemar con llama abierta, pistola de calor a 1100°F o más, y lijar o esmerilar con máquina sin cubierta y aspiradora HEPA.
+- Limpie con aspiradora HEPA y trapo húmedo, y luego verifique con las tarjetas de verificación de limpieza.
+- Protéjase: no coma, beba ni fume en el área de trabajo. Lávese las manos y la cara antes de comer, y cámbiese de ropa para no llevar plomo a su familia.
+## Cuándo se aplica la regla RRP
+- Trabajo pagado que altera pintura en una casa o edificio con niños construido antes de 1978: más de 6 pies cuadrados adentro, más de 20 pies cuadrados afuera, o cualquier cambio de ventanas o demolición.
+- La compañía debe estar certificada por la EPA, y un renovador certificado debe dirigir el trabajo. El dueño recibe el folleto "Renovate Right" antes de empezar.
+## Preparación
+- Ponga letreros de advertencia. Adentro, cubra los pisos con plástico y cierre y cubra las rejillas de ventilación. Afuera, cubra el suelo 10 pies más allá del trabajo, o más.
+- Mantenga a todos los demás fuera del área, sobre todo a niños y mujeres embarazadas.
+## Prácticas prohibidas
+- No queme la pintura con llama abierta ni soplete.
+- No lije, esmerile, cepille ni limpie a chorro con máquina, a menos que la herramienta tenga cubierta con aspiradora HEPA.
+- No use pistolas de calor a 1100 grados F o más.
+## Limpieza y verificación
+- Humedezca y doble el plástico con el lado sucio hacia adentro. Aspire con HEPA y luego pase un trapo húmedo. El renovador certificado verifica la limpieza con la tarjeta de la EPA.
+- No lleve polvo de plomo a su casa: cámbiese de ropa y lávese antes de salir del trabajo.
+## Reglas de plomo de OSHA para usted
+- La norma de plomo de OSHA (1926.62) protege a los trabajadores: el límite es de 50 microgramos por metro cúbico. Algunas tareas, como raspar, lijar, usar soplete y demoler, necesitan protección hasta que las pruebas de aire muestren lo contrario.
+Q:
+Las reglas RRP se aplican a casas construidas antes de: || 1950 | 1978 | 1990 | 2000 || Viviendas y lugares con niños de antes de 1978.
+¿Cuál es una práctica prohibida con pintura de plomo? || Raspar en húmedo | Quemar con llama abierta | Aspirar con HEPA | Rociar agua || También las pistolas de calor a 1100°F o más y lijar con máquina sin cubierta.
+¿Por cuánto tiempo vale el certificado de renovador RRP si la renovación tuvo parte práctica? || 1 año | 3 años | 5 años | Para siempre || 5 años (3 si la renovación no tuvo parte práctica).
+Para no llevar plomo a su casa usted debe: || Irse con la ropa de trabajo puesta | Lavarse y cambiarse de ropa antes de salir | Sacudirse el polvo en la camioneta | Comer en el área de trabajo || El plomo que se lleva a casa envenena a las familias.
+La limpieza en un trabajo RRP usa: || Aspiradora de taller y escoba | Aspiradora HEPA, trapo húmedo y verificación de limpieza | Aire comprimido | Sopladora de hojas || Luego verifique con las tarjetas.
+Adentro, las reglas RRP se aplican cuando se alteran más de: || 1 pie cuadrado | 6 pies cuadrados | 100 pies cuadrados | Cualquier cantidad || 6 pies cuadrados adentro, 20 pies cuadrados afuera.
+Las pistolas de calor sobre pintura con plomo deben estar por debajo de: || 500 F | 1100 F | 2000 F | Sin límite || Regla RRP.
+Antes de empezar a trabajar en una casa de antes de 1978, el dueño recibe: || Un descuento | El folleto "Renovate Right" de la EPA | Un respirador | Nada || Regla RRP de la EPA.
+
+@@ Asbestos awareness
+T: Conocimiento básico del asbesto
+D: Cómo reconocer materiales que pueden contener asbesto en edificios viejos, y qué hacer.
+## Lo básico
+- En edificios construidos en 1980 o antes, OSHA presume que el aislamiento de tuberías y calderas y los recubrimientos rociados o aplicados con llana contienen asbesto hasta que una prueba demuestre lo contrario.
+- Otros sospechosos comunes: techos tipo palomitas, losetas de piso de 9 por 9 pulgadas y adhesivo negro, respaldo de vinilo en rollo, pasta para juntas y texturas viejas, revestimiento y paneles de cemento (transite), aislamiento de vermiculita en áticos y envoltura de ductos.
+- El asbesto es peligroso cuando se altera: al cortarlo, lijarlo, romperlo o taladrarlo. Las fibras causan asbestosis, cáncer de pulmón y mesotelioma, muchas veces 20 a 40 años después.
+- Si sospecha que hay asbesto, no lo toque. Pare el trabajo y llame a la oficina. Las pruebas las hace un inspector con licencia.
+- Solo un contratista con licencia lo puede retirar. Nosotros no retiramos asbesto.
+- Nunca barra en seco ni aspire escombros sospechosos con una aspiradora de taller.
+## Dónde se esconde en casas y edificios viejos
+- Techos tipo palomitas, losetas de 9 por 9 y adhesivo negro, algunos vinilos en rollo, pasta para juntas vieja y paredes con textura, aislamiento de tuberías y calderas, aislamiento de vermiculita en áticos, revestimiento y techos de cemento, cinta y envoltura vieja de ductos.
+- OSHA dice que se debe presumir que el aislamiento térmico y los recubrimientos en edificios construidos antes de 1981 contienen asbesto, a menos que se hayan analizado.
+## Qué hace usted
+- Esta capacitación significa que usted sabe dónde puede haberlo y que no lo altera. Retirar o reparar material con asbesto requiere capacitación específica de OSHA (Clase I a IV) y muchas veces licencia estatal.
+- Si encuentra algo sospechoso, pare, no deje entrar a nadie y llame a la oficina. Se puede enviar una muestra a un laboratorio.
+- Nunca lije, taladre, raspe, corte ni rompa material sospechoso. Nunca lo barra en seco ni lo aspire con una aspiradora de taller común.
+## Por qué importa
+- Las fibras pueden causar asbestosis, cáncer de pulmón y mesotelioma, muchas veces 20 a 40 años después. Una vez respiradas, no se pueden sacar.
+- El límite de OSHA es de 0.1 fibras por centímetro cúbico en 8 horas.
+Q:
+OSHA presume que hay asbesto en algunos materiales de edificios construidos en o antes de: || 1960 | 1980 | 1995 | 2010 || Material que se presume con asbesto: edificios construidos a más tardar en 1980.
+¿Cuál es un sospechoso común de asbesto? || Losetas de 9x9 y adhesivo negro | Piso nuevo de vinilo LVP | Tubo PEX | Fibra de vidrio de 2015 || También techos tipo palomitas, envoltura de tubos y vermiculita.
+Sospecha que hay asbesto en un techo que tiene que cortar. Usted: || Corta despacio | Para y llama a la oficina | Lo moja y sigue | Se pone una mascarilla y sigue || Primero la prueba; si es positiva, un contratista con licencia.
+El asbesto es más peligroso cuando está: || Pintado y sin tocar | Alterado: cortado, lijado, roto | En un ático sellado | Frío || Las fibras se sueltan cuando se altera.
+¿Quién retira el asbesto? || Cualquier empleado con mascarilla | Un contratista con licencia para asbesto | El dueño de la casa | Nosotros, en trabajos pequeños || Nosotros no retiramos asbesto.
+¿Cuál de estos puede contener asbesto? || Aislamiento de vermiculita en el ático | Fibra de vidrio nueva | Tablas de pino | Tubo PEX || Común en casas viejas.
+El aislamiento de tuberías en un edificio de 1970 se debe: || Presumir con asbesto hasta que se analice | Considerar seguro | Lijar hasta que quede liso | Retirar por cualquiera || Material que se presume con asbesto.
+¿Puede aspirar polvo sospechoso de asbesto con una aspiradora de taller común? || Sí | No | Solo con bolsa nueva | Solo afuera || Esparce las fibras.
+Las enfermedades por asbesto normalmente aparecen: || Al día siguiente | De 20 a 40 años después | Nunca | En una semana || Tardan mucho.
+Esta capacitación le permite: || Retirar asbesto | Reconocerlo y evitar alterarlo | Firmar pruebas de limpieza | Capacitar a otros para retirarlo || Retirarlo necesita más capacitación.
+
+@@ Respiratory protection
+T: Protección respiratoria
+D: Cuándo se requiere respirador, evaluación médica, prueba de ajuste y cuidado.
+## Lo básico
+- Cuando se requiere respirador, por ejemplo en ciertas tareas con sílice, espuma en aerosol o solventes, se aplica la regla de respiradores de OSHA.
+- Antes de usar uno: una evaluación médica y luego una prueba de ajuste con la misma marca, modelo y talla. La prueba de ajuste se repite cada año.
+- Un respirador ajustado necesita la cara afeitada donde sella. La barba rompe el sello.
+- Revise el sello cada vez que se lo ponga, con presión positiva y negativa.
+- Las mascarillas N95 solo detienen polvo. No detienen vapores, gases ni la falta de oxígeno. Los cartuchos para vapores orgánicos son para solventes y pintura, y hay que cambiarlos según el calendario.
+- Limpie, inspeccione y guarde su respirador limpio y seco. Reemplace las piezas dañadas.
+- Puede usar una mascarilla para polvo por su cuenta cuando no es obligatoria. Pida a la oficina la hoja de OSHA sobre uso voluntario.
+## El respirador correcto
+- Las mascarillas para polvo (como las N95) solo filtran partículas. No hacen nada contra vapores, gases o falta de oxígeno.
+- Respiradores de media cara con cartuchos: P100 para polvo y plomo, vapor orgánico para solventes, o cartuchos combinados. Elija el cartucho según el peligro que indica la SDS.
+- Los filtros "N" no son para neblina aceitosa. Use filtros "R" o "P" cerca de aceite.
+## Antes de usar uno (uso obligatorio)
+- Primero la evaluación médica, luego una prueba de ajuste antes del primer uso y cada año después, con la misma marca, modelo y talla que va a usar (1910.134).
+- Afeitado donde el sello toca la cara. La barba rompe el sello.
+- Revise el sello cada vez que se lo ponga: tape e inhale (debe jalarse hacia adentro), tape y exhale (debe empujar un poco hacia afuera).
+## Cuidado
+- Cambie los cartuchos según el calendario que le dé la oficina. No espere a oler el químico: algunos no huelen. Si lo huele o le siente sabor, salga de inmediato. Cambie los filtros de partículas cuando le cueste respirar.
+- Limpie y guarde los respiradores reutilizables en una bolsa limpia, lejos del sol y del polvo.
+## Uso voluntario
+- Si decide usar una mascarilla para polvo cuando no es obligatoria, de todos modos recibe la hoja del Apéndice D de OSHA. Pídala a la oficina.
+Q:
+Antes de usar un respirador ajustado obligatorio usted necesita: || Nada | Una evaluación médica y una prueba de ajuste | Solo un recibo | Barba || 1910.134(e) y (f).
+¿Cada cuánto se repite la prueba de ajuste? || Nunca | Cada año | Cada 5 años | Solo cuando se rompe || Por lo menos una vez al año.
+Una N95 protege contra: || Vapores de solventes | Partículas de polvo | Falta de oxígeno | Monóxido de carbono || Solo partículas.
+La barba debajo del sello: || Está bien | Rompe el sello | Mejora la comodidad y el ajuste | Solo importa con la N95 || Afeitado donde sella.
+Cada vez que se pone el respirador hace: || Una prueba de ajuste | Una revisión del sello | Un examen médico | Nada || Revisiones de presión positiva y negativa.
+¿Qué filtro se usa para neblina aceitosa? || N | R o P | Cualquiera | Ninguno || El N no resiste el aceite.
+Huele el diluyente a través del cartucho para vapores orgánicos. Usted debe: || Seguir trabajando | Salir del área y cambiar los cartuchos | Respirar menos | Ponerle cinta || El cartucho ya no filtra.
+¿Cuándo se cambian los cartuchos para vapores? || Solo cuando huele el químico | Según el calendario para ese químico y trabajo | Una vez al año | Nunca || El olor no es una advertencia segura (1910.134(d)(3)(iii)).
+La correa de su respirador está rota. Usted: || Le hace un nudo | No lo usa hasta que lo reparen o reemplacen | Lo sostiene con la mano | Le pone cinta || Inspecciónelo antes de cada uso.
+
+@@ Heat and cold stress
+T: Estrés por calor y frío
+D: Cómo trabajar con seguridad en los veranos de las Carolinas, en áticos y espacios bajo el piso, y en el frío del invierno.
+## Lo básico
+- Agua, descanso, sombra. Tome un vaso de agua cada 15 a 20 minutos cuando hace calor, aunque no tenga sed.
+- Los trabajadores nuevos, y los que regresan de días libres, corren más riesgo en sus primeros días. Aumente poco a poco su tiempo en el calor.
+- Los áticos pueden estar mucho más calientes que afuera. Trabaje en áticos temprano, limite el tiempo, descanse y trabaje con un compañero.
+- Agotamiento por calor: mucho sudor, debilidad, mareo, dolor de cabeza, náusea. Vaya a un lugar fresco, tome agua y aflójese la ropa.
+- El golpe de calor es una emergencia: confusión, dificultad para hablar, desmayo, convulsiones, temperatura muy alta. Llame al 911 y enfríe a la persona de inmediato con agua, hielo o trapos mojados.
+- Frío: vístase en capas, manténgase seco y esté atento a temblores, confusión y piel entumecida o blanca (hipotermia y congelación).
+## Calor: quién corre riesgo
+- Los trabajadores nuevos y los que regresan después de una semana o más corren el mayor riesgo. La mayoría de las muertes por calor ocurren en los primeros días de trabajo.
+- Aumente despacio: cerca del 20% de la exposición normal al calor el primer día, y 20% más cada día.
+- Los áticos, techos, espacios bajo el piso y casas cerradas sin aire acondicionado pueden estar mucho más calientes que el pronóstico.
+## Agua, descanso, sombra
+- Tome un vaso de agua cada 15 a 20 minutos, aunque no tenga sed. Evite las bebidas energéticas y el alcohol.
+- Descanse en la sombra o con aire acondicionado. Haga temprano las tareas más pesadas.
+## Conozca las señales
+- Agotamiento por calor: mucho sudor, calambres, dolor de cabeza, náusea, mareo. Vaya a un lugar fresco, aflójese la ropa, tome sorbos de agua y avise a su supervisor.
+- Golpe de calor: confusión, dificultad para hablar, desmayo, piel caliente, convulsiones. Es una emergencia médica. Llame al 911 y enfríe a la persona de inmediato con agua fría o hielo.
+## Frío
+- Hipotermia: temblores, confusión, dificultad para hablar. Congelación: piel entumecida, blanca o gris. Entre en calor y busque ayuda.
+- Use capas, manténgase seco y descanse en lugares cálidos. La ropa mojada quita el calor muy rápido.
+Q:
+En el calor, tome agua: || Una vez en el almuerzo | Un vaso cada 15-20 minutos | Solo cuando tenga sed | Solo bebidas energéticas || Antes de sentir sed.
+¿Quién corre más riesgo de enfermarse por el calor? || Los trabajadores en sus primeros días en el calor | El personal de oficina | Cualquiera de más de 6 pies de estatura | Nadie por la mañana || Acostúmbrese poco a poco.
+Confusión y dificultad para hablar en el calor significan: || Cansancio, siga trabajando | Posible golpe de calor: llame al 911 y enfríe a la persona | Hora de comer | Solo deshidratación || El golpe de calor pone en peligro la vida.
+La mejor hora para trabajar en un ático en verano es: || 2 pm | Temprano por la mañana | Cualquier hora | Al final de la tarde || Limite el tiempo y trabaje con un compañero.
+Las tres cosas básicas para el calor son: || Agua, descanso, sombra | Café, música, velocidad | Solo pastillas de sal | Guantes, lentes, botas || El lema de la campaña de OSHA.
+Los áticos en verano están: || Más frescos que afuera | Muchas veces mucho más calientes que el pronóstico | Igual | Sin problema || Planee visitas cortas.
+La congelación se ve como: || Piel roja y sudada | Piel entumecida, blanca o gris | Un sarpullido | Nada || Entre en calor.
+Su primer día de regreso en julio, después de dos semanas libre, usted debe: || Trabajar el día completo a toda velocidad | Aumentar poco a poco durante varios días, empezando con poco tiempo en el calor | No tomar agua | Ponerse más capas || Cerca del 20% de un día normal al principio, luego 20% más cada día.
+Un compañero está mareado y suda mucho. Usted: || Lo manda solo a la camioneta | Lo lleva a un lugar fresco, le da agua y se queda con él | Le dice que termine primero | Le da una bebida energética || El agotamiento por calor puede convertirse en golpe de calor.
+
+@@ Fire prevention and hot work
+T: Prevención de incendios y trabajo en caliente
+D: Extintores, líquidos inflamables, soldadura, sopletes y esmerilado cerca de materiales combustibles.
+## Lo básico
+- Tenga un extintor (2A o mayor) cerca. En una obra nunca debería tener que caminar más de 100 pies para llegar a uno. Lleve uno en cada camioneta.
+- Cómo usarlo (PASS): Jale el seguro, Apunte a la base del fuego, Apriete la manija, Mueva de lado a lado. Si no se apaga rápido, salga y llame al 911.
+- Trabajo en caliente (sopletes, soldadura, esmerilado): aleje los combustibles o cúbralos con mantas contra fuego, y tenga agua o un extintor a la mano.
+- Mantenga una vigilancia contra incendios durante el trabajo en caliente y por lo menos una hora después de terminar (NFPA 51B). Los incendios muchas veces empiezan dentro de las paredes y arden lentamente.
+- Guarde y transporte gasolina y solventes solo en recipientes de seguridad aprobados. No fume cerca de materiales inflamables.
+- Los trapos con aceite o tinte para madera pueden encenderse solos. Extiéndalos para secar afuera, o guárdelos en una lata de metal cerrada con agua.
+- Nunca bloquee las salidas ni los paneles eléctricos.
+## Extintores
+- En obras: un extintor de por lo menos 2A por cada 3,000 pies cuadrados, a no más de 100 pies de recorrido (1926.150).
+- A menos de 50 pies de más de 5 galones de líquidos inflamables o 5 libras de gas inflamable, tenga uno de por lo menos 10B.
+- PASS: Jale el seguro, Apunte a la base, Apriete, Mueva de lado a lado. Combata solo incendios pequeños con una salida libre detrás de usted.
+## Líquidos inflamables
+- Guarde la gasolina en recipientes de seguridad aprobados, nunca en envases caseros. Llene las herramientas afuera, con el motor apagado y frío.
+- Los trapos con aceite o tinte pueden encenderse solos. Extiéndalos afuera para secar o póngalos en una lata de metal con tapa, y sáquelos del trabajo.
+## Trabajo en caliente: soldar, cortar, esmerilar
+- Aleje los combustibles (35 pies es la regla común) o cúbralos con mantas resistentes al fuego. Cuidado con combustibles escondidos detrás de paredes y bajo pisos.
+- Tenga un extintor a la mano, y mantenga una vigilancia contra incendios durante el trabajo y por lo menos una hora después (NFPA 51B). Revise otra vez más tarde.
+- No use sopletes sobre pintura vieja ni en paredes con estructura de madera cuando haya otro método.
+Q:
+PASS significa: || Empujar, Apuntar, Rociar, Parar | Jalar, Apuntar, Apretar, Mover de lado a lado | Jalar, Preguntar, Gritar, Salvar | Señalar, Activar, Rociar, Girar || Apunte a la base del fuego.
+Después de soldar cerca de la estructura de madera, mantenga una vigilancia contra incendios por lo menos: || 5 minutos | 1 hora | Hasta el almuerzo | No se necesita || Los incendios ocultos arden dentro de las paredes.
+Los trapos con tinte aceitoso se deben: || Hacer bola en una bolsa de basura | Extender para secar o guardar en una lata de metal cerrada con agua | Dejar en la camioneta | Quemar adentro || Pueden encenderse solos.
+La gasolina se transporta en: || Una jarra de leche | Un recipiente de seguridad aprobado | Una cubeta | Cualquier botella || 1926.152.
+Distancia máxima de recorrido a un extintor en una obra: || 100 pies | 500 pies | 1 milla | Con tenerlo en la camioneta basta || 1926.150(c)(1).
+Encuentra un incendio demasiado grande para un extintor. Usted: || Sigue combatiéndolo | Saca a todos, cierra las puertas al salir y llama al 911 | Va a buscar agua | Abre las ventanas || Combata solo incendios pequeños con una salida libre detrás de usted.
+¿Qué tan lejos se deben mover los combustibles del trabajo en caliente? || 3 pies | 35 pies, o cubrirlos con mantas contra fuego | 10 pulgadas | Pueden quedarse || La regla de 35 pies de NFPA 51B.
+¿Cuándo se le pone gasolina a una sierra? || Mientras funciona | Afuera, con el motor apagado y frío | Junto a un calentador | Dentro de un clóset || Los vapores se encienden fácilmente.
+
+@@ Struck-by and caught-between hazards
+T: Peligros de ser golpeado o quedar atrapado
+D: Vehículos, equipo, objetos que caen, partículas que vuelan, y quedar prensado o aplastado.
+## Lo básico
+- Ser golpeado: por vehículos o equipo, herramientas y materiales que caen, o partículas que salen de sierras, esmeriladoras y pistolas de clavos.
+- Use un chaleco de alta visibilidad cerca del tráfico y del equipo. Haga contacto visual con los operadores, y nunca camine detrás de un vehículo que retrocede.
+- Manténgase fuera de los puntos ciegos y del radio de giro de excavadoras y cargadores. Si no puede ver los ojos del operador, él no puede verlo a usted.
+- Asegure las herramientas y los materiales cuando trabaje en alto. Use rodapiés y cierre el área de abajo.
+- Quedar atrapado: prensado entre el equipo y una pared, jalado por piezas que giran, o enterrado en el derrumbe de una zanja.
+- Nunca se ponga entre una máquina en movimiento y un objeto fijo.
+- Mantenga la ropa suelta, el cabello largo y las joyas lejos de piezas que giran.
+- Asegure las cargas en camiones y remolques. Las cargas que se mueven lastiman gente al salir y al llegar.
+## Ser golpeado
+- Vehículos y equipo: use ropa de alta visibilidad, manténgase fuera de los puntos ciegos y haga contacto visual con el operador antes de caminar cerca de una máquina.
+- Reversa: el equipo con vista trasera obstruida necesita una alarma de reversa que funcione o un señalero (1926.601 y 1926.602).
+- Objetos que caen: asegure herramientas y materiales en alto, use rodapiés y redes para escombros, y cierre el área de abajo. Nunca camine bajo una carga suspendida.
+- Objetos que vuelan: pistolas de clavos, sierras, esmeriladoras, herramientas de pólvora y aire comprimido. Protección para ojos y cara.
+## Quedar atrapado
+- Las zanjas sin protección son lo que más mata por atrapamiento.
+- Nunca trabaje entre una máquina en movimiento y un objeto fijo, como una pared, un camión o una pila de material.
+- Mantenga las guardas en bandas, poleas y engranajes. Bloquee la máquina antes de destrabarla.
+- La ropa suelta, los guantes, las joyas y el cabello largo pueden ser jalados por herramientas que giran, como taladros y mezcladoras.
+- Radio de giro: manténgase fuera del giro de excavadoras y grúas. Ciérrelo con barreras.
+Q:
+Si no puede ver los ojos del operador del equipo: || Él puede verlo | Probablemente él no puede verlo | Es seguro pasar | Toque la bocina || Manténgase fuera de los puntos ciegos.
+Cuando trabaja en alto, proteja a la gente de abajo: || Gritando de vez en cuando | Asegurando las herramientas y cerrando el área de abajo | Trabajando más rápido | Con nada || Los objetos que caen matan.
+¿Cuál es un peligro de quedar atrapado? || Pararse entre un camión que retrocede y una pared | Usar lentes de seguridad | Usar un GFCI | Tomar agua || Nunca se pare entre objetos en movimiento y objetos fijos.
+Cerca del tráfico y del equipo debe usar: || Ropa oscura | Un chaleco de alta visibilidad | Audífonos | Nada especial || Que lo vean.
+La ropa suelta cerca de un taladro que gira: || Está bien | Puede atorarse y jalarlo | Lo mantiene fresco | Es obligatoria || Asegure la ropa, el cabello y las joyas.
+Antes de caminar cerca de una máquina en marcha: || Haga contacto visual con el operador | Salude y siga | Pase corriendo | Nada || Que lo vean.
+El equipo con la vista trasera bloqueada necesita: || Una radio fuerte | Alarma de reversa o un señalero | Nada | Una calcomanía || 1926.601/602.
+El área de giro de la excavadora debe estar: || Como atajo | Cerrada con barreras y despejada | Para descansar | Ignorada || Zona de aplastamiento.
+El cabello largo cerca de un taladro de banco o mezcladora: || Está bien | Debe estar amarrado | Debe estar suelto | No importa || Se puede enredar.
+Para destrabar una máquina: || Meta la mano mientras funciona | Primero bloquéela | Use el pie | Pregunte al dueño de la casa || Bloqueo.
+
+@@ Excavation and trenching
+T: Excavaciones y zanjas
+D: Cómo excavar para cimientos, drenajes, gas, agua y alcantarillado sin que se derrumbe.
+## Lo básico
+- Llame al 811 antes de excavar, por lo menos 3 días hábiles antes tanto en SC como en NC. Excave a mano cerca de los servicios marcados.
+- Una yarda cúbica de tierra puede pesar tanto como un auto. Los derrumbes ocurren sin aviso.
+- Las zanjas de 5 pies o más de profundidad necesitan un sistema de protección (talud, escalones, apuntalamiento o caja de zanja), a menos que sean totalmente de roca estable. A 20 pies o más, lo tiene que diseñar un ingeniero.
+- A 4 pies o más de profundidad, necesita una escalera de mano, rampa o escalera fija a no más de 25 pies de recorrido para cada trabajador.
+- Mantenga la tierra excavada y el equipo a por lo menos 2 pies del borde.
+- Una persona competente inspecciona la zanja todos los días antes de trabajar y después de la lluvia. El agua en una zanja es señal de peligro.
+- Pruebe el aire en zanjas de más de 4 pies donde pueda acumularse una atmósfera peligrosa, como cerca de alcantarillas o combustible.
+- Nunca entre en una zanja sin protección, ni siquiera "por un minuto".
+## Los números
+- 5 pies o más de profundidad: se requiere un sistema de protección (talud, escalones, apuntalamiento o caja de zanja), a menos que sea toda de roca estable. Con menos de 5 pies, decide una persona competente.
+- 20 pies o más de profundidad: el sistema de protección lo debe diseñar un ingeniero profesional registrado.
+- 4 pies o más de profundidad: una escalera de mano, escalera fija o rampa a no más de 25 pies de recorrido para cada trabajador.
+- Tierra excavada y equipo a por lo menos 2 pies del borde.
+## Suelo
+- El Tipo A es el más estable, el Tipo C el menos. La tierra ya excavada antes, la arenosa y la que tiene filtración de agua son Tipo C.
+- Pendientes máximas: Tipo A 3/4 a 1, Tipo B 1 a 1, Tipo C 1-1/2 a 1 (unos 34 grados).
+## Todos los días
+- Una persona competente inspecciona la zanja antes de cada turno, después de la lluvia y cada vez que cambian las condiciones.
+- Pruebe el aire en zanjas de más de 4 pies donde pueda faltar oxígeno o acumularse gas, como cerca de alcantarillas, rellenos sanitarios o líneas de gas.
+- Llame al 811 antes de excavar. Mantenga el agua fuera de la zanja. Nunca trabaje bajo cargas levantadas o cucharones.
+## Si una zanja se derrumba
+- No salte adentro. Muchas veces hay un segundo derrumbe. Llame al 911.
+Q:
+¿A qué profundidad se requiere un sistema de protección (caja, apuntalamiento, talud)? || 2 pies | 5 pies | 10 pies | 20 pies || A menos que la zanja sea de roca estable.
+¿A qué distancia mínima del borde se debe poner la tierra excavada? || 6 pulgadas | 2 pies | 10 pies | Donde sea || 1926.651(j)(2).
+En una zanja de 4 pies o más, debe haber una salida a no más de: || 25 pies de recorrido | 100 pies | 50 yardas | No se requiere || Escalera de mano, rampa o escalera fija.
+Antes de excavar usted debe: || Llamar al 811 | Preguntar a un vecino | Excavar rápido | Nada, si es propiedad privada || Por lo menos 3 días hábiles antes.
+¿Quién inspecciona la zanja todos los días? || Una persona competente | El dueño de la casa | Nadie | El trabajador más nuevo || Y después de lluvia u otros cambios.
+Una zanja de 20 pies de profundidad necesita un sistema de protección diseñado por: || Un peón | Un ingeniero profesional registrado | El dueño de la casa | Cualquiera || 1926.652.
+¿Qué tipo de suelo es el menos estable? || Tipo A | Tipo B | Tipo C | Roca estable || Tipo C.
+Una zanja se derrumba sobre un compañero. Usted: || Salta adentro y excava | Llama al 911 y se queda afuera | Se va | Usa la excavadora para sacarlo rápido || Puede haber un segundo derrumbe.
+
+@@ Confined spaces
+T: Espacios confinados
+D: Espacios bajo el piso, áticos, fosas, tanques, bóvedas y alcantarillas: cuándo un espacio requiere permiso.
+## Lo básico
+- Un espacio confinado es lo bastante grande para entrar, tiene pocas entradas o salidas y no está hecho para que la gente permanezca ahí. Ejemplos: espacios bajo el piso, áticos, fosas de bombeo, pozos de visita y tanques.
+- Se convierte en un espacio que requiere permiso si tiene una atmósfera peligrosa, puede sepultarlo, tiene una forma que puede atraparlo o tiene otro peligro grave.
+- Nunca entre en un espacio que requiere permiso a menos que la compañía tenga un programa para ello: pruebas de aire, ventilación, un vigilante afuera y un plan de rescate.
+- Pruebe el aire en este orden: primero oxígeno, luego gases inflamables, luego gases tóxicos.
+- Nunca use motores de gasolina ni generadores dentro o cerca de un espacio bajo el piso.
+- La mayoría de los que mueren en espacios confinados eran personas que intentaban rescatar a otra. Nunca entre por alguien. Llame al 911.
+## Qué cuenta
+- Un espacio confinado es lo bastante grande para entrar, tiene pocas entradas o salidas y no está hecho para que la gente permanezca ahí. En nuestros trabajos pueden ser espacios bajo el piso, áticos, tanques, fosas, pozos de alcantarilla, bóvedas y ductos grandes.
+- Requiere permiso si tiene, o puede tener, una atmósfera peligrosa, puede sepultarlo, tiene una forma que puede atraparlo o tiene cualquier otro peligro grave.
+## Antes de entrar (espacios con permiso)
+- La compañía evalúa el espacio y escribe un permiso. Funciones: supervisor de entrada, vigilante que se queda afuera y entrante.
+- Pruebe el aire en este orden: oxígeno (19.5% a 23.5%), gases inflamables (menos del 10% del LEL), y luego tóxicos como monóxido de carbono y ácido sulfhídrico.
+- Ventile con aire fresco, y siga probando mientras haya gente adentro.
+## Rescate
+- La mayoría de las muertes en espacios confinados son de personas que intentaban rescatar. Nunca entre por alguien a menos que sea un rescatista capacitado con el equipo correcto.
+- Llame al 911 y use el rescate sin entrar (una línea de recuperación) cuando esté instalado.
+## En nuestros trabajos
+- Las herramientas de gasolina, los generadores y los calentadores en un sótano o espacio bajo el piso pueden llenarlo de monóxido de carbono. Use herramientas eléctricas.
+- La espuma en aerosol, los solventes y la pintura en espacios pequeños crean aire inflamable y tóxico. Ventile y pruebe.
+## Qué hace y qué no hace esta capacitación
+- Esta lección le enseña a reconocer un espacio confinado y a mantenerse fuera de problemas. NO lo autoriza a entrar en un espacio que requiere permiso.
+- Para entrar, ser vigilante o supervisar una entrada, necesita la capacitación "Entrada a espacios confinados con permiso", práctica en su función y un permiso firmado para esa entrada.
+- Después del examen, el capacitador repasa con usted un espacio real y firma con su nombre y la fecha. OSHA exige ese registro, y la compañía lo guarda mientras usted trabaje aquí (1926.1207(d)).
+Q:
+¿Cuál es un espacio confinado? || Un garaje abierto | Un espacio bajo el piso o una fosa de bombeo | Una sala | Un porche || Entradas y salidas limitadas, no hecho para permanecer ahí.
+Orden para probar el aire: || Tóxicos, inflamables, oxígeno | Oxígeno, inflamables, tóxicos | Inflamables, tóxicos, oxígeno | Cualquier orden || Primero el oxígeno.
+Un compañero se desploma en una fosa. Usted: || Entra por él | Llama al 911 y no entra | Le echa agua | Pone un generador para darle aire || La mayoría de las víctimas intentaban rescatar a alguien.
+Un espacio "requiere permiso" cuando tiene: || Pintura | Una atmósfera peligrosa, o peligro de quedar sepultado o atrapado | Aislamiento | Una luz || U otro peligro grave.
+Usar un generador en un espacio bajo el piso: || Es seguro con un ventilador | Puede matar con monóxido de carbono | Está bien por una hora | Es obligatorio || Nunca.
+Nivel seguro de oxígeno para entrar: || 10% a 15% | 19.5% a 23.5% | 25% a 30% | Cualquier cantidad || Por debajo o por encima es peligroso.
+¿Quién se queda afuera durante una entrada con permiso? || Nadie | El vigilante | El dueño de la casa | El entrante || El vigilante supervisa.
+La mayoría de las muertes en espacios confinados son: || Por caídas | De personas que intentaban rescatar | Por ruido | Por calor || No entre por ellos.
+Pintar en un tanque pequeño y cerrado puede causar: || Nada | Una atmósfera inflamable y tóxica | Mejor pintura | Frío || Ventile y pruebe.
+Usted aprobó esta lección. ¿Puede entrar en un espacio confinado que requiere permiso? || Sí, de inmediato | No, no sin la capacitación de entrada, práctica en su función y un permiso firmado | Sí, si aguanta la respiración | Sí, si son menos de 10 minutos || Esta lección es solo para reconocer los espacios.
+
+@@ Material handling and back safety
+T: Manejo de materiales y cuidado de la espalda
+D: Cómo levantar, cargar, apilar y mantener limpio sin esguinces, torceduras ni tropiezos.
+## Lo básico
+- Los esguinces y torceduras son las lesiones más comunes en nuestro trabajo.
+- Planee la carga. Compruebe el peso, despeje el camino y consiga ayuda o use una carretilla o un elevador para cargas pesadas o incómodas como tablaroca, calentadores de agua y puertas.
+- Levante con las piernas, mantenga la carga cerca y gire con los pies, no con la cintura.
+- Apile los materiales de modo que no puedan deslizarse, caer ni derrumbarse. Mantenga las pilas lejos de los bordes.
+- Limpieza: mantenga los pasillos despejados, y saque o doble los clavos de la madera de desecho. Cables y mangueras fuera del paso.
+- Alterne las tareas y tome descansos cortos en trabajos repetitivos como poner loseta o jalar cable.
+## Levante con inteligencia
+- Planee: cuánto pesa, qué tan lejos va, a dónde va, qué estorba.
+- Acérquese, doble las rodillas, mantenga la espalda recta y levante con las piernas. No se tuerza; gire los pies.
+- Use una carretilla, un carro para electrodomésticos, un elevador de tablaroca o una segunda persona. Calentadores de agua, electrodomésticos, gabinetes, puertas y láminas se cargan entre dos.
+## Cómo almacenar materiales
+- Apile los materiales para que no puedan caer, deslizarse ni derrumbarse. Quite los clavos de la madera usada antes de apilarla.
+- Mantenga el material almacenado a por lo menos 6 pies de aberturas en el piso y a 10 pies de los bordes de paredes exteriores que no sobrepasen el material.
+- Calce las cosas redondas como tubos, rollos de piso y tanques para que no rueden.
+## Trabajo repetitivo
+- Alterne tareas, use rodilleras, mantenga las muñecas rectas y haga pausas cortas para estirarse. Reporte los dolores temprano, antes de que se vuelvan lesiones.
+Q:
+La mejor forma de levantar: || Doblar la cintura | Levantar con las piernas, mantener la carga cerca y girar con los pies | Torcerse para ahorrar tiempo | Jalar rápido hacia arriba || Proteja su espalda.
+Un calentador de agua de 50 galones se debe mover: || Entre una sola persona | Con una carretilla y un ayudante | Rodándolo de lado por las escaleras | Arrastrándolo || Use ayuda y equipo.
+Los clavos que sobresalen de la madera de desecho se deben: || Dejar | Sacar o doblar | Pintar | Cubrir con cinta || Pisar clavos es una lesión común.
+Las pilas de material deben estar: || Estables y aseguradas | Lo más altas posible | Cerca de los bordes | En los pasillos || 1926.250(a).
+Las lesiones más comunes en los oficios de la construcción son: || Quemaduras | Esguinces y torceduras | Picaduras de abeja | Congelación || Planee cada carga.
+Al levantar, evite: || Doblar las rodillas | Torcer la espalda | Acercarse a la carga | Pedir ayuda || Mejor gire los pies.
+El material almacenado cerca de una abertura en el piso debe estar por lo menos: || A 1 pie | A 6 pies | En el borde | No hay regla || 1926.250(b)(1).
+A la madera usada se le quitan los clavos: || Antes de apilarla | Nunca | Después de que se caiga | Solo los viernes || 1926.250(b)(8).
+¿Cuándo debe reportar dolor en las muñecas o la espalda? || Temprano, antes de que se vuelva una lesión | Nunca | Solo si falta al trabajo | Después de un año || Reporte temprano.

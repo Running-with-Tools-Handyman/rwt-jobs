@@ -6,7 +6,9 @@ import { sb, fmtDate, link, smsHref, mailHref, todayET } from './lib.js';
 import { isPhone, openStored, webPhoto } from './platform.jsx';
 import { NavRow } from './nav.jsx';
 import { SignBlock, SignedLine } from './signature.jsx';
-import { TakeTest, Lesson, Links, trainingState, STATE_BADGE } from './hr.jsx';
+import { NoTestYet } from './hr.jsx';
+import { TrainingList, TrainingCertificate, PracticalChecklist, subApi, officeCertificate, trainingState, STATE_BADGE } from './my_trainings.jsx';
+import { videoSummary } from './training_videos.jsx';
 
 export const INSURANCE_REFERRAL = 'https://refer.nextinsurance.com/swbkYix';
 const W9_FORM = 'https://www.irs.gov/pub/irs-pdf/fw9.pdf';
@@ -288,44 +290,18 @@ export const subTrainLink = (portalToken) => link('/subtrain/' + portalToken);
 export function SubTrainings({ token }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
-  const [openT, setOpenT] = useState(null);
-  const [testing, setTesting] = useState(null);
-  const load = () => sb.rpc('sub_trainings', { p_token: token }).then(({ data, error }) => (error ? setErr(error.message) : setD(data)));
+  const [lang, setLang] = useState(null);
+  const load = () => sb.rpc('sub_trainings', { p_token: token }).then(({ data, error }) => (error ? setErr(error.message) : (setD(data), setLang((l) => l || data.lang || 'en'))));
   useEffect(() => { load(); }, [token]);
-  const api = { load: (id) => sb.rpc('sub_test', { p_token: token, p_record: id }), submit: (id, answers) => sb.rpc('sub_submit_test', { p_token: token, p_record: id, p_answers: answers }) };
   const wrap = (body) => <div className="glassy glassy-login"><NavRow top /><div className="wrap"><div className="narrow">{body}</div></div></div>;
   if (err) return wrap(<><h1>Safety trainings</h1><div className="err">{err}</div></>);
   if (!d) return wrap(<p>Loading…</p>);
-  const due = d.trainings.filter((t) => trainingState(t) !== 'current');
-  return wrap(<>
-    <h1>Safety trainings</h1>
-    <p className="small muted">For {d.name}, from Running With Tools Handyman. <a href={`#/sub/${token}`}>Back to my jobs</a></p>
-    <div className="card" id="sub-trainings">
-      {!d.trainings.length ? <p className="small muted" style={{ margin: 0 }}>Nothing assigned to you yet.</p> : (<>
-        {due.length > 0 && <p className="small" style={{ marginTop: 0 }}><strong>{due.length} to do.</strong> Open each one, read the lesson, watch the videos, then take the test.</p>}
-        {d.trainings.map((t) => { const st = trainingState(t); const isOpen = openT === t.record_id; return (
-          <div key={t.record_id} className="trow">
-            <div className="spread">
-              <button type="button" className="link" style={{ fontWeight: 700, textAlign: 'left' }} aria-expanded={isOpen} onClick={() => { setOpenT(isOpen ? null : t.record_id); setTesting(null); }}>{t.title}</button>
-              <span className={STATE_BADGE[st]}>{st}</span></div>
-            <div className="small muted">
-              {t.completed_on ? `Done ${fmtDate(t.completed_on)}${t.expires_on ? ` · next due ${fmtDate(t.expires_on)}` : ''}` : (t.due_on ? `Due ${fmtDate(t.due_on)}` : '')}
-              {t.best_score != null ? ` · best test score ${t.best_score}%` : ''}
-              {t.test_passed_on && t.hands_on && !t.completed_on ? ' · test passed, waiting for a hands-on check from the office' : ''}</div>
-            {isOpen && (<div style={{ marginTop: 10 }}>
-              {t.osha_ref && <div className="small muted">{t.osha_ref}</div>}
-              <Lesson text={t.lesson} />
-              <Links links={t.links} />
-              {testing === t.record_id
-                ? <TakeTest recordId={t.record_id} api={api} onCancel={() => setTesting(null)} onDone={() => { setTesting(null); load(); }} />
-                : Number(t.questions) > 0
-                  ? <div className="btns"><button className="btn sm" onClick={() => setTesting(t.record_id)}>{t.test_passed_on ? 'Retake the test' : 'Take the test'}</button></div>
-                  : <p className="small muted">No online test for this one. The office signs it off.</p>}
-            </div>)}
-          </div>); })}
-      </>)}
-    </div>
-  </>);
+  const es = lang === 'es';
+  return wrap(<div lang={es ? 'es' : 'en'}>
+    <h1>{es ? 'Capacitaciones de seguridad' : 'Safety trainings'}</h1>
+    <p className="small muted">{es ? 'Para' : 'For'} {d.name}, {es ? 'de' : 'from'} Running With Tools Handyman. <a href={`#/sub/${token}`}>{es ? 'Volver a mis trabajos' : 'Back to my jobs'}</a></p>
+    <TrainingList id="sub-trainings" trainings={d.trainings} lang={d.lang} api={subApi(token)} reload={load} onLang={setLang} />
+  </div>);
 }
 
 // A card on the sub's job board when they have trainings.
@@ -336,7 +312,7 @@ export function SubTrainingCard({ token }) {
   const due = d.trainings.filter((t) => trainingState(t) !== 'current').length;
   return (
     <a className={'bigcard' + (due ? '' : ' thin')} href={`#/subtrain/${token}`}>
-      <div className="bigmain"><div className="bigwhat">{due ? `Safety trainings: ${due} to do` : 'Safety trainings: all done'}</div><div className="small muted">Lessons, OSHA videos and a short test for each one.</div></div>
+      <div className="bigmain"><div className="bigwhat">{due ? `Safety trainings: ${due} to do` : 'Safety trainings: all done'}</div><div className="small muted">Lessons, OSHA videos and a short test for each one. En inglés o español.</div></div>
       {due > 0 && <span className="btn bigbtn">Open →</span>}
     </a>);
 }
@@ -348,17 +324,25 @@ export function SubTrainingsPanel({ sub }) {
   const [due, setDue] = useState('');
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
+  const [off, setOff] = useState(null);
+  const [cert, setCert] = useState(null);
   const load = () => Promise.all([
-    sb.from('safety_trainings').select('id, title, active, renew_months').eq('active', true).order('sort'),
+    sb.from('safety_trainings').select('id, title, active, renew_months, links, hands_on, practical').eq('active', true).order('sort'),
     sb.from('sub_training_records').select('*').eq('sub_id', sub.id).order('assigned_on', { ascending: false }),
-  ]).then(([t, r]) => { if (r.error) setErr(r.error.message); else setD({ list: t.data || [], recs: r.data || [] }); });
+    sb.from('training_video_views').select('*').eq('sub_id', sub.id),
+  ]).then(([t, r, v]) => { if (r.error) setErr(r.error.message); else setD({ list: t.data || [], recs: r.data || [], views: v.data || [] }); });
   useEffect(() => { load(); }, [sub.id]);
   if (!d) return err ? <div className="err small">{err}</div> : null;
-  const run = async (p) => { setErr(''); const { error } = await p; if (error) setErr(error.message); else load(); };
+  const run = async (p, after) => { setErr(''); const { error } = await p; if (error) setErr(error.message); else { after?.(); load(); } };
   const title = (id) => d.list.find((t) => t.id === id)?.title || 'Training';
-  const done = (r) => { const t = d.list.find((x) => x.id === r.training_id); const today = todayET();
+  const signOff = async () => {
+    const t = d.list.find((x) => x.id === off.training_id); const today = todayET();
+    const lines = t?.hands_on && Array.isArray(t.practical) ? t.practical : [];
+    if (lines.some((_, i) => !off.checks[i])) return setErr('Check off every hands-on item. If they have not shown you one yet, sign off after they do.');
+    if (!off.name.trim() || !off.sig) return setErr('Print your name and sign to sign off.');
     const exp = t?.renew_months ? (() => { const x = new Date(today + 'T12:00:00'); x.setMonth(x.getMonth() + t.renew_months); return x.toISOString().slice(0, 10); })() : null;
-    return run(sb.from('sub_training_records').update({ completed_on: today, expires_on: exp, trainer: 'Signed off by the office' }).eq('id', r.id)); };
+    await run(sb.from('sub_training_records').update({ completed_on: today, expires_on: exp, trainer: off.name.trim(), signoff_name: off.name.trim(), signoff_png: off.sig, ...(lines.length ? { practical_done: lines } : {}) }).eq('id', off.id), () => setOff(null));
+  };
   return (
     <div className="card soft" style={{ marginTop: 12 }} id="sub-training-panel">
       <div className="spread"><strong>Safety trainings</strong>
@@ -366,9 +350,17 @@ export function SubTrainingsPanel({ sub }) {
       {err && <div className="err">{err}</div>}
       {!d.recs.length ? <p className="small muted">None assigned yet.</p> : d.recs.map((r) => { const st = trainingState(r); return (
         <div key={r.id} className="spread trow small">
-          <span><strong>{title(r.training_id)}</strong> <span className={STATE_BADGE[st]}>{st}</span>{r.best_score != null ? ` · test ${r.best_score}%` : ''}{r.completed_on ? ` · done ${fmtDate(r.completed_on)}` : r.due_on ? ` · due ${fmtDate(r.due_on)}` : ''}</span>
-          <span>{!r.completed_on && <button type="button" className="link" onClick={() => done(r)}>Mark done</button>}{' '}<button type="button" className="link" onClick={() => window.confirm('Remove this training from the sub?') && run(sb.from('sub_training_records').delete().eq('id', r.id))}>Remove</button></span>
+          <span><strong>{title(r.training_id)}</strong> <span className={STATE_BADGE[st]}>{st}</span>{(() => { const v = !r.completed_on && videoSummary(d.list.find((x) => x.id === r.training_id)?.links, d.views.filter((w) => w.sub_record_id === r.id), sub.training_lang); return v ? ` · videos ${v.done} of ${v.total}${v.stuck.length ? ' (one won\'t play)' : ''}` : ''; })()}{r.best_score != null ? ` · test ${r.best_score}%` : ''}{r.completed_on ? ` · done ${fmtDate(r.completed_on)}` : r.due_on ? ` · due ${fmtDate(r.due_on)}` : ''}</span>
+          <span>{r.completed_on ? <button type="button" className="link" onClick={() => setCert(r.id)}>Record</button> : <button type="button" className="link" onClick={() => { setErr(''); setOff({ ...r, checks: [], name: '', sig: '' }); }}>Sign off</button>}{' '}<button type="button" className="link" onClick={() => window.confirm('Remove this training from the sub?') && run(sb.from('sub_training_records').delete().eq('id', r.id))}>Remove</button></span>
         </div>); })}
+      {off && (<div className="card" id="sub-signoff">
+        <strong>Sign off: {title(off.training_id)}</strong>
+        <NoTestYet record={off} training={{ has_test: true }} />
+        <PracticalChecklist lines={d.list.find((x) => x.id === off.training_id)?.hands_on ? d.list.find((x) => x.id === off.training_id).practical : null} value={off.checks} onChange={(checks) => setOff((o) => ({ ...o, checks }))} />
+        <SignBlock name={off.name} setName={(v) => setOff((o) => ({ ...o, name: v }))} setSig={(v) => setOff((o) => ({ ...o, sig: v }))} nameLabel="Trainer, print name" />
+        <div className="btns"><button type="button" className="btn sm" onClick={signOff}>Save sign-off</button><button type="button" className="btn sm alt" onClick={() => setOff(null)}>Cancel</button></div>
+      </div>)}
+      {cert && <TrainingCertificate load={officeCertificate(cert, true)} onClose={() => setCert(null)} />}
       <div className="row" style={{ alignItems: 'end', marginTop: 8 }}>
         <div><label>Assign a training</label><select aria-label="Assign a training" value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Pick one</option>{d.list.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select></div>
         <div style={{ flex: '0 1 170px' }}><label>Due by</label><input type="date" aria-label="Training due by" value={due} onChange={(e) => setDue(e.target.value)} /></div>
