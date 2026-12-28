@@ -4,8 +4,9 @@
 import React, { useMemo, useState } from 'react';
 import { sb, fmt$, fmtDate, telHref, smsHref, mailHref, round2, todayET } from './lib.js';
 import { q } from './owner.jsx';
-import { RecordLog, TradeBoard, TradeSelect, dates, fileSize, note, num, openFile, uploadTo } from './commercial_parts.jsx';
-import { alertsFor, budgetRows, lineDone, liveContracts, payApp, retainageHeld, startLines, subPaperwork } from './commercial_calc.js';
+import { RecordLog, TradeSelect, dates, fileSize, note, num, openFile, uploadTo } from './commercial_parts.jsx';
+import { TradeBoard } from './commercial_schedule.jsx';
+import { alertsFor, budgetRows, deadlinesFor, lineDone, liveContracts, payApp, retainageHeld, startLines, subPaperwork } from './commercial_calc.js';
 
 // Tabs, in groups so a big project doesn't show twenty buttons at once: [group, label, [tab, ...]].
 export const GROUPS = [
@@ -29,14 +30,14 @@ export async function loadCommercial(id) {
   const got = await Promise.all([
     ...LISTS.map(([t, by]) => q(sb.from(t).select('*').eq('request_id', id).order(by).limit(2000))),
     q(sb.from('project_documents').select('*').eq('request_id', id).order('created_at', { ascending: false })),
-    q(sb.from('subcontractors').select('id, name, company, phone, email, active, insurance_expires, wc_expires, license_expires').order('name')),
+    q(sb.from('subcontractors').select('id, name, company, phone, email, trades, active, insurance_expires, wc_expires, license_expires').order('name')),
   ]);
   return { ...Object.fromEntries(LISTS.map(([t], i) => [t, got[i]])), project_documents: got[LISTS.length], allSubs: got[LISTS.length + 1] };
 }
 
 export function CommercialTab({ tab, req, big, x, subs, people, reload }) {
   const p = { req, x, reload };
-  if (tab === 'schedule') return <TradeBoard solo projects={[{ id: req.id, label: big.name }]} items={x.trade_schedule} subs={x.allSubs} people={people} reload={reload} />;
+  if (tab === 'schedule') return <TradeBoard solo projects={[{ id: req.id, label: big.name, starts_on: big.starts_on, ends_on: big.ends_on }]} deadlines={deadlinesFor({ ...req, ...x }, big)} items={x.trade_schedule} subs={x.allSubs} people={people} reload={reload} />;
   if (tab === 'plans') return <Plans {...p} big={big} />;
   if (tab === 'billing') return <Billing {...p} big={big} />;
   if (tab === 'budget') return <Budget {...p} />;

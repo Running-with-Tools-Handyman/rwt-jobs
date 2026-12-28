@@ -69,6 +69,54 @@ export function lanes(items) {
   return rows;
 }
 
+// ---------- schedule views ----------
+export const monday = (d) => addDays(d, -((noon(d).getDay() + 6) % 7));
+export const monthStart = (d) => d.slice(0, 8) + '01';
+export const addMonths = (d, k) => { const x = noon(monthStart(d)); x.setMonth(x.getMonth() + k); return x.toLocaleDateString('en-CA'); };
+export const daysFrom = (d, count) => Array.from({ length: count }, (_, i) => addDays(d, i));
+export const onDay = (i, d) => i.starts_on <= d && i.ends_on >= d;
+
+// What a timeline covers at each zoom: { from, days, step, ticks: [{ d, n, top, sub }] }, n being how many days wide a column is.
+export function scaleFor(zoom, at) {
+  if (zoom === 'month') {
+    const ticks = Array.from({ length: 6 }, (_, k) => { const d = addMonths(at, k); return { d, n: daysBetween(d, addMonths(at, k + 1)), top: noon(d).toLocaleDateString('en-US', { month: 'long' }), sub: d.slice(0, 4) }; });
+    return { from: ticks[0].d, days: ticks.reduce((a, t) => a + t.n, 0), width: 1000, ticks };
+  }
+  const from = monday(at), daily = zoom === 'day', days = daily ? 14 : 42, step = daily ? 1 : 7;
+  return { from, days, width: daily ? 868 : 860, ticks: Array.from({ length: days / step }, (_, k) => { const d = addDays(from, k * step); return { d, n: step, top: daily ? noon(d).toLocaleDateString('en-US', { weekday: 'short' }) : 'Week of', sub: nice(d), off: daily && k % 7 > 4 }; }) };
+}
+
+// Everyone on a piece of work, as row keys: 'sub:<id>', 'emp:<id>', 'txt:<name>' for someone since removed, or 'none'.
+export function crewKeys(i) {
+  const k = [...(i.sub_id ? ['sub:' + i.sub_id] : []), ...(i.employee_ids || []).map((e) => 'emp:' + e)];
+  return k.length ? k : [i.who ? 'txt:' + i.who : 'none'];
+}
+// Hands a piece of work to someone. from: the row key it is taken off, or null to add them beside whoever is on it.
+export function handTo(i, to, from, nameOf) {
+  let sub = i.sub_id || null, emps = [...(i.employee_ids || [])];
+  if (from === 'sub:' + sub) sub = null;
+  if (from?.startsWith('emp:')) emps = emps.filter((e) => 'emp:' + e !== from);
+  if (to?.startsWith('sub:')) sub = to.slice(4);
+  if (to?.startsWith('emp:') && !emps.includes(to.slice(4))) emps.push(to.slice(4));
+  const who = [...(sub ? ['sub:' + sub] : []), ...emps.map((e) => 'emp:' + e)].map(nameOf).filter(Boolean).join(', ') || null;
+  return { sub_id: sub, employee_ids: emps, who };
+}
+export const guessTrade = (text) => TRADES.find(([t]) => t.split(' / ').some((w) => (text || '').toLowerCase().includes(w.toLowerCase().replace(/ing$/, ''))))?.[0] || '';
+
+// Dates that matter on a project besides crews. on: the day, or null when it still needs one. locked: the city sets it, so it can't be dragged.
+export function deadlinesFor(p, big) {
+  const base = (kind, table, row, field, what, tab, more = {}) => ({ id: `${table}:${row.id}:${field}`, table, key: 'id', row: row.id, field, on: row[field] || null, kind, what, tab, request_id: p.id, trade: row.trade || null, ...more });
+  const end = (field, what) => ({ id: `commercial_projects:${p.id}:${field}`, table: 'commercial_projects', key: 'request_id', row: p.id, field, on: big[field], kind: 'Milestone', what, tab: 'overview', request_id: p.id, trade: null, span: [big.starts_on, big.ends_on] });
+  return [
+    ...(p.city_inspections || []).filter((i) => ['to_schedule', 'scheduled'].includes(i.status)).map((i) => base('Inspection', 'city_inspections', i, 'inspect_on', i.name, 'permits', i.status === 'to_schedule' ? { also: { status: 'scheduled' }, was: { status: 'to_schedule' } } : {})),
+    ...(p.project_permits || []).filter((i) => i.status === 'issued' && i.expires_on).map((i) => base('Permit expires', 'project_permits', i, 'expires_on', i.name, 'permits', { locked: true })),
+    ...(p.rfis || []).filter((i) => i.status === 'open').map((i) => base('RFI answer due', 'rfis', i, 'due_on', `#${i.number} ${i.subject}`, 'rfis')),
+    ...(p.submittals || []).filter((i) => ['to_send', 'sent', 'revise'].includes(i.status)).map((i) => base('Submittal due', 'submittals', i, 'due_on', `#${i.number} ${i.title}`, 'submittals')),
+    ...(big.starts_on && p.status !== 'in_progress' ? [end('starts_on', 'Project starts')] : []),
+    ...(big.ends_on ? [end('ends_on', 'Project finish')] : []),
+  ];
+}
+
 // ---------- progress billing ----------
 export const lineDone = (l) => round2((n(l.amount) * n(l.pct)) / 100);
 // One pay application: done to date, held back to date, billed before, and what is due now.
