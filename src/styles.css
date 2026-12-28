@@ -874,6 +874,18 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
 .ovtag.on { color: #12805c; background: rgba(22,163,74,.12); } .ovtag.drv { color: var(--ov-accent); background: rgba(39,71,216,.12); }
 .ovmore { font-size: .8rem; font-weight: 700; }
 
+/* late and off-site clock-ins */
+.ovwatch { margin-top: 14px; }
+.ovav.warn { background: #d97706; }
+.ovtag.warn { color: #92400e; background: rgba(245,158,11,.18); } .ovtag.bad { color: #b4232a; background: rgba(229,72,77,.12); }
+.ovwrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--ov-line); color: var(--ov-text); text-decoration: none; }
+.ovwrow:first-child { border-top: 0; padding-top: 2px; }
+.ovwtx { flex: 1; min-width: 0; font-size: .85rem; }
+.ovwtx b { display: block; }
+.ovwtx span { display: block; font-size: .78rem; color: var(--ov-muted); overflow-wrap: anywhere; }
+.ovwtags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.ovwnote { margin: 10px 0 0; }
+
 /* tracker */
 .ovtrack { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: 16px; align-items: center; }
 .ovtrack select { width: auto; max-width: 220px; padding: 6px 10px; font-size: .8rem; border-radius: 10px; border: 1px solid var(--ov-line); background: #fff; }
@@ -911,6 +923,7 @@ table.fintable tr.darkrow th.fl { background: #000; color: #fff; }
   .ovchips { position: static; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; pointer-events: auto; }
   .ovchip { flex-direction: column; align-items: flex-start; gap: 6px; padding: 9px; box-shadow: none; }
   .ovlist { max-height: none; }
+  .ovwtags { flex-direction: column; align-items: flex-end; }
   .ovtrack { grid-template-columns: minmax(0, 1fr); }
   .ovsteps { grid-template-columns: repeat(4, 1fr); row-gap: 14px; }
   .ovsteps::before, .ovsteps::after { display: none; }

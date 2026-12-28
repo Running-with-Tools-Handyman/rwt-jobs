@@ -14,7 +14,7 @@ import { Sidebar } from './sidebar.jsx';
 import { CLIENT_ROLES, COMMERCIAL_AGREEMENT } from './agreements.js';
 import { SubPacketNew, SubPacketPanel, SubTrainingsPanel } from './subs_onboard.jsx';
 import { AccessList } from './access.jsx';
-import { OverviewHead, MoneyCard, SpeedWin, WeekCard, MapCard, DoPanel, CrewCard, Tracker, useCrew } from './overview.jsx';
+import { OverviewHead, MoneyCard, SpeedWin, WeekCard, MapCard, DoPanel, CrewCard, Tracker, ClockWatch, useCrew } from './overview.jsx';
 
 // ---------------- shared bits ----------------
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
@@ -248,6 +248,7 @@ export function Dashboard() {
           <Tracker rows={rows} board={board} picked={pickedId} setPicked={setPicked} />
         </div>
         <ReviewQueue />
+        <ClockWatch />
         <div className="btns" style={{ marginTop: 28 }}><button className="btn alt" onClick={() => setShowAll(!showAll)}>{showAll ? 'Hide all jobs' : `All jobs (${rows.length})`}</button></div>
         {showAll && (<div id="alljobs" style={{ marginTop: 14, scrollMarginTop: 16 }}>
           <div className="tabs">{FILTERS.map(([k, label]) => <button key={k} className={'btn sm' + (filter === k ? '' : ' alt')} onClick={() => setFilter(k)}>{label} ({counts[k] || 0})</button>)}</div>
