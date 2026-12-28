@@ -4,6 +4,8 @@
 import { CountUp } from './motion.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { sb, link, FILTERS } from './lib.js';
+import { division, bigProjects } from './division.js';
+import { ACTIVE } from './commercial_calc.js';
 
 const SITE_URL = 'https://runningwithtoolshandyman.com/';
 const LOGO_URL = 'https://runningwithtoolshandyman.com/wp-content/uploads/2023/01/my-project-12.png?w=96';
@@ -31,6 +33,7 @@ const PATHS = {
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   truck: 'M3 6.5h11v9H3zM14 9.5h3.5l3 3.5v2.5H14M6.5 18.5a1.8 1.8 0 1 0 0-.1M17 18.5a1.8 1.8 0 1 0 0-.1',
   money: 'M4 20h16M6 16v-4M10 16V8M14 16v-6M18 16V5',
+  bid: 'M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5H7a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5zM14 3.5V8h4M9.5 12h5M9.5 15h5',
   bug: 'M8 9a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM12 9v9M9 5.5 7.5 4M15 5.5 16.5 4M8 11H4.5M19.5 11H16M8 15.5H5M19 15.5h-3',
 };
 const Icon = ({ name }) => (
@@ -52,6 +55,20 @@ const NAV = [
   { href: '#/marketing', label: 'Marketing', icon: 'megaphone', match: (h) => h.startsWith('/marketing') },
   { href: '#/settings', label: 'Settings', icon: 'settings', match: (h) => h.startsWith('/settings') },
 ];
+
+// The Commercial side's menu: the same shared screens, its own overview, projects, schedule, bids and money.
+const shared = (label) => NAV.find((n) => n.label === label);
+const COMMERCIAL_NAV = [
+  { href: '#/commercial', label: 'Overview', icon: 'today', match: (h) => /^\/commercial(\?|$)/.test(h) },
+  { href: '#/commercial/projects', label: 'Projects', icon: 'project', match: (h) => /^\/(commercial\/projects|project\/|request\/)/.test(h) },
+  { href: '#/commercial/schedule', label: 'Schedule', icon: 'calendar', match: (h) => h.startsWith('/commercial/schedule') },
+  { href: '#/commercial/bids', label: 'Bids', icon: 'bid', match: (h) => h.startsWith('/commercial/bids') },
+  { href: '#/commercial/new', label: 'Add project', icon: 'plus', match: (h) => h.startsWith('/commercial/new') },
+  shared('Subs'), shared('Clients'),
+  { href: '#/commercial/financials', label: 'Financials', icon: 'money', match: (h) => h.startsWith('/commercial/financials') },
+  shared('Assets'), shared('HR'), shared('Settings'),
+];
+const DOTS = ['#2747d8', '#0f766e', '#b45309', '#9d174d', '#6d28d9', '#15803d', '#475569'];
 
 // The stages listed under "Jobs", each with its own colour dot. Keys are the dashboard's filters.
 const STAGES = [ // white through to the dark blue accent, in the order a job moves
@@ -79,9 +96,11 @@ function useStageCounts(h) {
   const [counts, setCounts] = useState(null);
   useEffect(() => {
     let alive = true;
-    sb.from('requests').select('status').limit(2000).then(({ data, error }) => {
-      if (!alive || error || !Array.isArray(data)) return;
-      setCounts(Object.fromEntries(FILTERS.map(([k, , st]) => [k, data.filter((r) => st.includes(r.status)).length])));
+    Promise.all([bigProjects(), sb.from('requests').select('id, status, number').limit(2000)]).then(([big, { data: all, error }]) => {
+      if (!alive || error || !Array.isArray(all)) return;
+      const data = all.filter((r) => !big[r.id]);
+      setCounts({ ...Object.fromEntries(FILTERS.map(([k, , st]) => [k, data.filter((r) => st.includes(r.status)).length])),
+        projects: all.filter((r) => big[r.id] && ACTIVE.includes(r.status)).map((r) => ({ id: r.id, number: r.number, name: big[r.id].name })).sort((a, b) => a.name.localeCompare(b.name)) });
     });
     return () => { alive = false; };
   }, [h.split('?')[0]]);
@@ -106,7 +125,8 @@ const initials = (email) => {
 };
 
 // open / onClose: the phone drawer. On a computer the sidebar is always shown and these do nothing.
-export function Sidebar({ open = false, onClose = () => {} }) {
+export function Sidebar({ open = false, onClose = () => {}, side = division() }) {
+  const commercial = side === 'commercial';
   const h = useHashPath();
   const counts = useStageCounts(h);
   const email = useEmail();
@@ -139,6 +159,7 @@ export function Sidebar({ open = false, onClose = () => {} }) {
   const search = (e) => {
     e.preventDefault();
     const t = term.trim();
+    if (commercial) { window.location.hash = '/commercial/projects' + (t ? '?q=' + encodeURIComponent(t) : ''); return; }
     window.location.hash = '/?' + new URLSearchParams(t ? { f: 'open', q: t } : { f: 'open' }).toString();
   };
   const copyQuote = async () => {
@@ -160,7 +181,7 @@ export function Sidebar({ open = false, onClose = () => {} }) {
       <div className="sidein">
         <div className="sbhead">
           <a className="sblogo" href={SITE_URL} title="Back to runningwithtoolshandyman.com"><img src={LOGO_URL} alt="" /></a>
-          <div className="sbname"><strong>Running With Tools</strong><span>Jobs office</span></div>
+          <div className="sbname"><strong>Running With Tools</strong><span>{commercial ? 'Commercial projects' : 'Jobs office'}</span></div>
           <button type="button" className="sbfold" onClick={() => (open ? onClose() : fold(!folded))}
             aria-label={open ? 'Close menu' : (folded ? 'Open sidebar' : 'Fold sidebar')} title={open ? 'Close menu' : (folded ? 'Open sidebar' : 'Fold sidebar')}>
             <Icon name={isFolded ? 'right' : 'left'} />
@@ -172,14 +193,14 @@ export function Sidebar({ open = false, onClose = () => {} }) {
         ) : (
           <form className="sbsearch" onSubmit={search} role="search">
             <Icon name="search" />
-            <input ref={searchRef} value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search jobs…" aria-label="Search jobs by name, phone, address or job number" />
+            <input ref={searchRef} value={term} onChange={(e) => setTerm(e.target.value)} placeholder={commercial ? 'Search projects…' : 'Search jobs…'} aria-label={commercial ? 'Search projects by name, client, address or number' : 'Search jobs by name, phone, address or job number'} />
             <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
           </form>
         )}
 
         <div className="sbscroll">
           <nav className="sbnav">
-            {NAV.filter((n) => !n.hrOnly || isHr || h.startsWith('/hr')).map((n) => {
+            {(commercial ? COMMERCIAL_NAV : NAV).filter((n) => !n.hrOnly || isHr || h.startsWith('/hr')).map((n) => {
               const on = n.match(h) && !(n.href === '#/' && params.get('f') && params.get('f') !== 'open');
               const badge = n.href === '#/' && counts && counts.new ? counts.new : 0;
               return (
@@ -191,7 +212,13 @@ export function Sidebar({ open = false, onClose = () => {} }) {
             })}
           </nav>
 
-          <div className="sbsec">
+          {commercial ? (
+            <div className="sbsec">
+              {isFolded ? <div className="sbrule" /> : <div className="sbsechead"><span>Active projects{counts ? ` · ${counts.projects.length}` : ''}</span></div>}
+              {(counts?.projects || []).slice(0, 12).map((p, i) => (
+                <a key={p.id} href={`#/project/${p.id}`} className={'sbstage' + (h.startsWith(`/project/${p.id}`) ? ' on' : '')} title={isFolded ? p.name : undefined}>
+                  <span className="sbdot" style={{ background: DOTS[i % DOTS.length] }} /><span className="sblabel">{p.name}</span></a>))}
+            </div>) : (<div className="sbsec">
             {isFolded ? <div className="sbrule" /> : (
               <button type="button" className="sbsechead" onClick={() => setJobsOpen(!jobsOpen)} aria-expanded={jobsOpen}>
                 <span>By stage{openCount != null ? ` · ${openCount} open` : ''}</span><Icon name={jobsOpen ? 'down' : 'right'} />
@@ -208,14 +235,14 @@ export function Sidebar({ open = false, onClose = () => {} }) {
                 </a>
               );
             })}
-          </div>
+          </div>)}
         </div>
 
-        <div className="sbcard" title={isFolded ? 'Copy the homeowner quote form link' : undefined}>
+        {!commercial && <div className="sbcard" title={isFolded ? 'Copy the homeowner quote form link' : undefined}>
           <button type="button" className="sbring" onClick={copyQuote} aria-label="Copy the homeowner quote form link"><Icon name="link" /></button>
           <div className="sbcardtext"><strong>Quote form</strong><span>{copied ? 'Link copied' : 'For homeowners'}</span></div>
           <button type="button" className="sbcardbtn" onClick={copyQuote}>{copied ? 'Copied' : 'Copy'}</button>
-        </div>
+        </div>}
 
         <div className="sbuser">
           <button type="button" className="sbavatar" title={email} onClick={() => setMenu(!menu)} aria-label="Account menu" aria-expanded={menu}>{initials(email)}<i /></button>

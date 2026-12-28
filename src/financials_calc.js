@@ -260,12 +260,13 @@ export function change(row, a, b) {
   return `${pct > 0 ? '+' : ''}${pct}%`;
 }
 
-export function toCsv(view, table, hasAssets = true) {
+// skip: a Set of row keys and section names to leave out.
+export function toCsv(view, table, hasAssets = true, skip = null) {
   const head = ['Line', ...table.cols.map((c) => c.label), ...(table.total ? ['Total'] : []), ...(view === 'ytd' ? ['Change'] : [])];
   const esc = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   const lines = [head];
   for (const row of ROWS) {
-    if (row.assets && !hasAssets) continue;
+    if ((row.assets && !hasAssets) || skip?.has(row.k || row.section)) continue;
     if (row.section) { lines.push([row.section.toUpperCase()]); continue; }
     const vals = table.cols.map((c) => c.v[row.k]);
     const cells = [row.label, ...vals.map((v) => (v == null ? '' : row.kind === '%' ? `${Math.round(v * 100)}%` : String(round2(v))))];

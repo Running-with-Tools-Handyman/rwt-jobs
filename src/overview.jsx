@@ -25,7 +25,7 @@ const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour
 const where = (r) => `${r.properties?.address || ''}${r.properties?.town ? ', ' + r.properties.town : ''}`;
 
 // ---------- header: greeting, one-line status, live clock ----------
-export function OverviewHead({ board, onCount, children }) {
+export function OverviewHead({ board, onCount, children, crumb = 'Overview', title = 'Today', booked = 'booked this week' }) {
   const [now, setNow] = useState(new Date());
   const [name, setName] = useState('');
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
@@ -37,9 +37,9 @@ export function OverviewHead({ board, onCount, children }) {
   return (
     <div className="ovhead">
       <div>
-        <div className="ovcrumb">Office <span>›</span> Overview <span className="ovlive"><i />Live {fmtTime(now.toISOString())}</span></div>
-        <h1>Today</h1>
-        <p className="ovhello">{hello}{name ? `, ${name}` : ''}. <b>{board.doNow.length}</b> to do now · <b>{onCount}</b> crew on the clock · <b>{board.coming.length}</b> booked this week</p>
+        <div className="ovcrumb">Office <span>›</span> {crumb} <span className="ovlive"><i />Live {fmtTime(now.toISOString())}</span></div>
+        <h1>{title}</h1>
+        <p className="ovhello">{hello}{name ? `, ${name}` : ''}. <b>{board.doNow.length}</b> to do now · <b>{onCount}</b> crew on the clock · <b>{board.coming.length}</b> {booked}</p>
       </div>
       {children}
     </div>
@@ -125,7 +125,7 @@ export function MapCard({ rows, board, crew, tab, setTab, picked, setPicked }) {
       if (!s) continue;
       const k = kind[r.id] || (['scheduled', 'in_progress'].includes(r.status) ? 'scheduled' : 'other');
       const onSite = crew.find((c) => c.state === 'on' && c.request_id === r.id);
-      const full = `#${r.number} ${shortName(r.customers?.name)} · ${onSite ? onSite.name + ' on site' : STATUS_LABEL[r.status] || ''}`;
+      const full = `#${r.number} ${r.big ? r.big.name : shortName(r.customers?.name)} · ${onSite ? onSite.name + ' on site' : STATUS_LABEL[r.status] || ''}`;
       // full labels only where they matter (to do now, crew on site, the tracked job); the rest show their number
       out.push({ id: r.id, ...s, color: COLORS[k], href: jobHref(r), selected: r.id === picked, title: full,
         label: r.id === picked || k === 'now' || k === 'on' ? full : `#${r.number}` });
@@ -159,11 +159,12 @@ export function MapCard({ rows, board, crew, tab, setTab, picked, setPicked }) {
 }
 
 // ---------- right column: what to do (tabs), crew ----------
+// href on an entry opens that part of a project; without one the job itself opens.
 export function DoPanel({ board, tab, setTab }) {
   const lists = {
-    now: board.doNow.map(({ r, what, btn }) => ({ key: r.id + what, r, what, sub: `#${r.number} · ${r.customers?.name || ''}${r.properties?.town ? ' · ' + r.properties.town : ''}`, btn, color: COLORS.now, urgent: /emergency/i.test(r.urgency || '') })),
-    waiting: board.waiting.map(({ r, what }) => ({ key: r.id, r, what, sub: `#${r.number} · ${r.customers?.name || ''} · ${where(r)}`, color: COLORS.waiting })),
-    coming: board.coming.map((c, k) => ({ key: k, r: c.r, what: c.when, sub: `${c.label} · #${c.r.number} ${c.r.customers?.name || ''} · ${where(c.r)}`, color: COLORS.scheduled })),
+    now: board.doNow.map(({ r, what, btn, href, urgent }) => ({ key: r.id + what, r, what, href, sub: `#${r.number} · ${r.customers?.name || ''}${r.properties?.town ? ' · ' + r.properties.town : ''}`, btn, color: COLORS.now, urgent, emergency: /emergency/i.test(r.urgency || '') })),
+    waiting: board.waiting.map(({ r, what, href }) => ({ key: r.id + what, r, what, href, sub: `#${r.number} · ${r.customers?.name || ''} · ${where(r)}`, color: COLORS.waiting })),
+    coming: board.coming.map((c, k) => ({ key: k, r: c.r, href: c.href, what: c.when, sub: `${c.label} · #${c.r.number} ${c.r.customers?.name || ''} · ${where(c.r)}`, color: COLORS.scheduled })),
   };
   const empty = { now: "You're all caught up.", waiting: 'Nothing waiting.', coming: 'Nothing scheduled this week.' };
   const list = lists[tab];
@@ -177,9 +178,9 @@ export function DoPanel({ board, tab, setTab }) {
       <div className="ovlist">
         {!list.length && <div className="ovempty">{empty[tab]}</div>}
         {list.map((x) => (
-          <a key={x.key} className="ovjob" href={jobHref(x.r)}>
-            <span className="ovst" style={{ background: x.urgent ? COLORS.now : x.color }} />
-            <span className="ovtx"><b>{x.what}{x.urgent && <span className="ovem">Emergency</span>}</b><span>{x.sub}</span></span>
+          <a key={x.key} className="ovjob" href={x.href || jobHref(x.r)}>
+            <span className="ovst" style={{ background: x.emergency ? COLORS.now : x.urgent === false ? COLORS.waiting : x.color }} />
+            <span className="ovtx"><b>{x.what}{x.emergency && <span className="ovem">Emergency</span>}</b><span>{x.sub}</span></span>
             {x.btn && <span className="ovgo">{x.btn} →</span>}
           </a>))}
       </div>

@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb } from './lib.js';
 import { Page, q } from './owner.jsx';
+import { withCommercial } from './commercial_calc.js';
+import { bigProjects } from './division.js';
 import { VIEWS, ROWS, buildTable, fmtCell, change, toCsv } from './financials_calc.js';
 
 const viewFromHash = () => {
@@ -10,13 +12,17 @@ const viewFromHash = () => {
   return VIEWS.some(([k]) => k === v) ? v : 'monthly';
 };
 
-function useFinancialData() {
+// Company-wide lines that can't be split by project, left off the Commercial side's table.
+const COMPANY_ONLY = new Set(['wages', 'er_taxes', 'payroll', 'Payroll', 'new_requests', 'est_sent', 'est_signed', 'close_rate']);
+
+function useFinancialData(commercial) {
   const [d, setD] = useState({ loading: true });
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const [requests, runs, hr, assets] = await Promise.all([
+        const safe = (t) => sb.from(t).select('*').limit(5000).then(({ data, error }) => (error ? [] : data || []));
+        const [requests, runs, hr, assets, big, apps, contracts] = await Promise.all([
           q(sb.from('requests').select(`id, number, status, created_at, contract_amount,
             estimates(id, number, status, sent_at, signed_at, created_at, tax_rate_pct, estimate_items(qty, unit_price, taxable)),
             invoices(id, status, kind, sent_at, created_at, due_date, tax_rate_pct, invoice_items(qty, unit_price, taxable), payments(amount, paid_at)),
@@ -37,8 +43,12 @@ function useFinancialData() {
             sb.from('asset_service').select('done_on, cost').limit(10000),
             sb.from('mileage_logs').select('trip_date, amount, status').eq('status', 'approved').limit(20000),
           ]).then(([a, s, m]) => (a.error ? null : { assets: a.data || [], service: s.data || [], mileage: m.data || [] })),
+          bigProjects(), safe('pay_apps'), safe('sub_contracts'),
         ]);
-        if (alive) setD({ requests: requests || [], runs, hr, assets });
+        // Pay applications and sub contracts count like invoices and agreed sub amounts. The handyman side's page stays the whole company.
+        const mine = (list, id) => list.filter((x) => x.request_id === id);
+        const all = (requests || []).map((r) => (big[r.id] ? withCommercial(r, { pay_apps: mine(apps, r.id), sub_contracts: mine(contracts, r.id) }) : r));
+        if (alive) setD(commercial ? { requests: all.filter((r) => big[r.id]), runs: [], hr: true, assets: null } : { requests: all, runs, hr, assets });
       } catch (e) { if (alive) setD({ error: e.message }); }
     })();
     return () => { alive = false; };
@@ -46,21 +56,21 @@ function useFinancialData() {
   return d;
 }
 
-export function Financials() {
+export function Financials({ commercial = false }) {
   const [view, setView] = useState(viewFromHash);
   const [open, setOpen] = useState('');
-  const d = useFinancialData();
+  const d = useFinancialData(commercial);
   useEffect(() => { // keep the tab in the address so Back and a refresh land on the same tab
-    const want = `#/financials?view=${view}`;
+    const want = `#/${commercial ? 'commercial/' : ''}financials?view=${view}`;
     if (window.location.hash !== want) window.history.replaceState(null, '', want);
   }, [view]);
   const table = useMemo(() => (d.requests ? buildTable(view, d.requests, d.runs, new Date(), d.assets) : null), [d, view]);
 
   const download = () => {
-    const blob = new Blob([toCsv(view, table, !!d.assets)], { type: 'text/csv' });
+    const blob = new Blob([toCsv(view, table, !!d.assets, commercial ? COMPANY_ONLY : null)], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `rwt-financials-${view}-${new Date().toLocaleDateString('en-CA')}.csv`;
+    a.download = `rwt-${commercial ? 'commercial-' : ''}financials-${view}-${new Date().toLocaleDateString('en-CA')}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -68,13 +78,13 @@ export function Financials() {
   const now = table?.cols[0];
   const tileLabel = { weekly: 'this week', monthly: 'this month', quarterly: 'this quarter', ytd: 'this year' }[view];
   const short = (n) => fmtCell({ kind: '$' }, n).replace('.00', '');
-  const rows = table ? ROWS.filter((r) => !(r.assets && !d.assets)).filter((r) => !r.hideZero || [...table.cols, ...(table.total ? [table.total] : [])].some((c) => c.v[r.k])) : [];
+  const rows = table ? ROWS.filter((r) => !(commercial && COMPANY_ONLY.has(r.k || r.section)) && !(r.assets && !d.assets)).filter((r) => !r.hideZero || [...table.cols, ...(table.total ? [table.total] : [])].some((c) => c.v[r.k])) : [];
   const ncol = table ? table.cols.length + 2 : 0;
 
   return (
     <Page>
       <div className="spread">
-        <h1 style={{ margin: 0 }}>Financials</h1>
+        <h1 style={{ margin: 0 }}>{commercial ? 'Commercial financials' : 'Financials'}</h1>
         {table && <div className="btns noprint" style={{ margin: 0 }}>
           <button className="btn sm alt" onClick={download}>Download CSV</button>
           <button className="btn sm alt" onClick={() => window.print()}>Print</button>
@@ -132,6 +142,7 @@ export function Financials() {
         <p className="small muted">
           Each amount counts in the period of its own date: invoices on the day they were sent, payments on the day they were paid, costs on the receipt or daily report date, payroll on the pay date.
           Tap a line with ⓘ to see how it is worked out. Labor and gross profit are only as good as the cost per hour set for each crew member on the project dashboards.
+          {commercial && ' This page is commercial projects only. Payroll and equipment are company-wide, so they are on the handyman side\'s Financials, which covers the whole business.'}
           {!d.hr && ' Payroll lines show for HR admins only.'} These are management numbers from the app, not your accountant's books.
         </p>
       </>)}
