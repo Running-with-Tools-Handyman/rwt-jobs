@@ -47,14 +47,20 @@ export function OverviewHead({ board, onCount, children, crumb = 'Overview', tit
 }
 
 // ---------- money card (medium) ----------
+// It folds down to its title, which hides the numbers too. The choice is remembered on this device, for both overviews.
+const FOLD = 'rwt_gross_folded';
 export function MoneyCard({ rows }) {
   const m = useMemo(() => money(rows), [rows]);
   const max = Math.max(...m.weeks, 1);
   const pts = m.weeks.map((v, i) => `${(i / 7) * 300},${56 - (v / max) * 46}`).join(' ');
   const month = new Date().toLocaleDateString('en-US', { month: 'long' });
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem(FOLD) !== '1'; } catch { return true; } });
+  const toggle = () => { setOpen(!open); try { localStorage.setItem(FOLD, open ? '1' : '0'); } catch { /* ignore */ } };
   return (
-    <div className="ovcard ovmoney" style={{ gridArea: 'money' }}>
-      <div className="ovk"><span>Gross this month</span></div>
+    <div className={'ovcard ovmoney' + (open ? '' : ' folded')} style={{ gridArea: 'money' }}>
+      <button type="button" className="ovk ovfold" aria-expanded={open} onClick={toggle}><span>Gross this month</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+      {open && <>
       <div className="ovbig"><CountUp value={Math.round(m.gross)} format={(n) => fmt$(n).replace('.00', '')} /></div>
       <div className="ovsub">{m.bills ? `Billed in ${month} · ${m.bills} bill${m.bills === 1 ? '' : 's'}` : `Nothing billed in ${month} yet`}</div>
       <svg className="ovspark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-label="Money collected each week, last 8 weeks">
@@ -65,6 +71,7 @@ export function MoneyCard({ rows }) {
         <div><b>{fmt$(m.billed).replace('.00', '')}</b>Billed this week</div>
         <div><b>{fmt$(m.collected).replace('.00', '')}</b>Collected this week</div>
       </div>
+      </>}
     </div>
   );
 }

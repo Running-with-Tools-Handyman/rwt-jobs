@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { sb, fmt$, fmtDate, telHref, smsHref, mailHref, round2, todayET } from './lib.js';
 import { q } from './owner.jsx';
-import { RecordLog, TradeSelect, dates, fileSize, note, num, openFile, uploadTo } from './commercial_parts.jsx';
+import { CrewOnDay, DayPick, RecordLog, TradeSelect, dates, fileSize, note, num, openFile, uploadTo } from './commercial_parts.jsx';
 import { TradeBoard } from './commercial_schedule.jsx';
 import { alertsFor, budgetRows, deadlinesFor, lineDone, liveContracts, payApp, retainageHeld, startLines, subPaperwork } from './commercial_calc.js';
 
@@ -52,6 +52,17 @@ export function CommercialTab({ tab, req, big, x, subs, people, reload }) {
 }
 
 // ---------------- overview extras ----------------
+export function WhosHere({ x, onTab }) {
+  const today = todayET();
+  const [day, setDay] = useState(today);
+  return (
+    <div className="card" id="whos-here">
+      <div className="spread"><h2 style={{ margin: 0 }}>Who's assigned</h2><button type="button" className="btn sm alt" onClick={() => onTab('schedule')}>Move crews</button></div>
+      <div style={{ margin: '10px 0' }}><DayPick day={day} setDay={setDay} today={today} /></div>
+      <CrewOnDay items={x.trade_schedule} day={day} today={today} />
+    </div>);
+}
+
 export function Attention({ req, x, onTab }) {
   const list = alertsFor({ ...req, ...x }, x.allSubs, todayET());
   return (

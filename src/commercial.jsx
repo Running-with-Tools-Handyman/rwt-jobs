@@ -8,9 +8,9 @@ import { AddressBlock, NameFields } from './address.jsx';
 import { CLIENT_ROLES } from './agreements.js';
 import { notSetUp } from './division.js';
 import { OverviewHead, MoneyCard, MapCard, DoPanel, CrewCard, useCrew } from './overview.jsx';
-import { NotSetUp, RecordLog, dates, note, num, usePeople } from './commercial_parts.jsx';
+import { CrewOnDay, DayPick, NotSetUp, RecordLog, dates, note, num, usePeople } from './commercial_parts.jsx';
 import { TradeBoard } from './commercial_schedule.jsx';
-import { ACTIVE, addDays, alertsFor, deadlinesFor, nice, retainageHeld, tradeColor, withCommercial } from './commercial_calc.js';
+import { ACTIVE, addDays, alertsFor, crewOn, deadlinesFor, nice, retainageHeld, tradeColor, withCommercial } from './commercial_calc.js';
 
 const SELECT = `id, number, status, urgency, progress_pct, contract_amount, work_types, description, business_name, created_at, customers(name, phone),
   properties(address, town, lat, lng, pin_lat, pin_lng), commercial_projects!inner(*),
@@ -116,17 +116,18 @@ function DepartmentsNow({ rows, today }) {
     </div>);
 }
 
-function ProjectRow({ r, today, on = false }) {
+// day: whose crew to list. Crews move between jobs from day to day, so the projects page can look at any day.
+function ProjectRow({ r, today, day = today, on = false }) {
   const b = r.big, left = b.ends_on ? Math.round((new Date(b.ends_on + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5) : null;
-  const now = [...new Set(r.trade_schedule.filter((i) => i.status !== 'done' && i.starts_on <= today && i.ends_on >= today).map((i) => i.trade))];
   const plans = r.project_documents.filter((d) => d.kind === 'plans' && d.is_current !== false).length;
   const done = ['closed', 'paid'].includes(r.status), pct = r.progress_pct || 0;
   return (
     <div className={'cprow' + (on ? ' on' : '')} id={'p-' + r.id}>
       <div className="cpname"><a href={PATH(r)}><b>{b.name}</b></a><span>#{r.number} · {[r.business_name, where(r)].filter(Boolean).join(' · ')}</span></div>
       <div className="cpprog"><span className="pbar"><span style={{ width: `${pct}%` }} /></span><small>{pct}% done{r.contract_amount != null ? ` · ${money0(r.contract_amount)}` : ''}</small></div>
-      <div className="cpwhen"><b>{done ? 'Finished' : r.status === 'approved' ? 'Not started' : left == null ? 'No finish date' : left < 0 ? `${-left} days over` : `${left} days left`}</b><small>{done ? '' : now.length ? `On site: ${now.join(', ')}` : 'Nobody booked today'}</small></div>
+      <div className="cpwhen"><b>{done ? 'Finished' : r.status === 'approved' ? 'Not started' : left == null ? 'No finish date' : left < 0 ? `${-left} days over` : `${left} days left`}</b></div>
       <div className="btns cpbtns"><a className="btn sm alt" href={PATH(r, 'schedule')}>Schedule</a><a className="btn sm alt" href={PATH(r, 'plans')}>Plans{plans ? ` (${plans})` : ''}</a><a className="btn sm alt" href={PATH(r, 'photos')}>Photos{r.project_photos.length ? ` (${r.project_photos.length})` : ''}</a></div>
+      {!done && <CrewOnDay items={r.trade_schedule} day={day} today={today} label />}
     </div>);
 }
 
@@ -138,10 +139,13 @@ export function CommercialProjects() {
   const fromHash = () => new URLSearchParams(window.location.hash.split('?')[1] || '').get('q') || '';
   const [term, setTerm] = useState(fromHash);
   const [list, setList] = useState('active');
+  const [day, setDay] = useState(today);
   useEffect(() => { const on = () => { if (window.location.hash.startsWith('#/commercial/projects')) setTerm(fromHash()); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
   const inList = (k) => (rows || []).filter((r) => LISTS.find((l) => l[0] === k)[2].includes(r.status) || (k === 'active' && !LISTS.some((l) => l[2].includes(r.status))));
   const hit = (r) => JSON.stringify([r.big.name, r.number, r.business_name, r.customers?.name, r.customers?.phone, where(r), r.description]).toLowerCase().includes(term.trim().toLowerCase());
   const shown = term.trim() ? (rows || []).filter(hit) : inList(list);   // a search looks through every project, finished ones too
+  const crews = shown.filter((r) => !['closed', 'paid'].includes(r.status)).map((r) => crewOn(r.trade_schedule, day, today)).filter((c) => c.length);
+  const count = new Set(crews.flat().flatMap((c) => c.names)).size;
   return (
     <Page>
       <div className="spread"><h1 style={{ margin: 0 }}>Projects</h1><a className="btn sm" href="#/commercial/new">+ Add project</a></div>
@@ -149,7 +153,9 @@ export function CommercialProjects() {
         <div className="spread" style={{ margin: '12px 0' }}>
           <div className="tabs" role="group" aria-label="Which projects">{LISTS.filter(([k]) => k !== 'bill' || inList(k).length).map(([k, l]) => <button key={k} type="button" aria-pressed={!term && list === k} className={'btn sm' + (!term && list === k ? '' : ' alt')} onClick={() => { setTerm(''); setList(k); }}>{l} ({inList(k).length})</button>)}</div>
           <input style={{ maxWidth: 300 }} value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search name, client, address, #" aria-label="Search projects" /></div>
-        <div className="card">{!shown.length ? <p className="muted" style={{ margin: 0 }}>{term ? 'No project matches that.' : list === 'active' ? 'No active projects yet.' : 'Nothing here.'}</p> : <div className="cplist">{shown.map((r) => <ProjectRow key={r.id} r={r} today={today} />)}</div>}</div>
+        {list !== 'done' && shown.length > 0 && <div className="spread crewday"><DayPick day={day} setDay={setDay} today={today} />
+          <span className="small muted">{crews.length ? `${count} assigned across ${crews.length} project${crews.length === 1 ? '' : 's'}` : 'Nobody assigned this day'} · <a href="#/commercial/schedule">Move crews</a></span></div>}
+        <div className="card">{!shown.length ? <p className="muted" style={{ margin: 0 }}>{term ? 'No project matches that.' : list === 'active' ? 'No active projects yet.' : 'Nothing here.'}</p> : <div className="cplist">{shown.map((r) => <ProjectRow key={r.id} r={r} today={today} day={day} />)}</div>}</div>
       </>)}
     </Page>);
 }

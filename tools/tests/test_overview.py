@@ -57,6 +57,22 @@ def test_overview_shows_money_counts_map_pins_and_crew(open_app):
     expect(page.locator('.ovperson').first).to_contain_text('On site')
 
 
+def test_gross_card_folds_and_stays_folded(open_app):
+    # Catches: the fold not hiding the numbers, or being forgotten the next time the screen opens.
+    app = open_app(**OWNER, width=1440, height=900, tables={'requests': JOBS, **CREW})
+    app.open('/')
+    page = app.page
+    card, fold = page.locator('.ovmoney'), page.get_by_role('button', name='Gross this month')
+    expect(card).to_contain_text('$1,840')
+    fold.click()
+    expect(card).to_have_text('Gross this month')
+    page.reload()
+    expect(fold).to_have_attribute('aria-expanded', 'false')
+    expect(card).to_have_text('Gross this month')
+    fold.click()
+    expect(card).to_contain_text('$1,840')
+
+
 def test_chips_switch_the_list_and_pins_pick_the_tracked_job(open_app):
     # Catches: the count chips and the map pins doing nothing when tapped.
     app = open_app(**OWNER, width=1440, height=900, tables={'requests': JOBS, **CREW})
