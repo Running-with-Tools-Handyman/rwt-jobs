@@ -1,0 +1,235 @@
+@@ Demolition
+T: Demolición
+D: Demolición interior y selectiva: inspecciones, servicios, materiales peligrosos, estabilidad de la estructura, escombros y polvo.
+## Antes de cualquier demolición
+- OSHA exige una inspección de ingeniería por una persona competente antes de demoler, para revisar la condición de la estructura y la posibilidad de un derrumbe no planeado (1926.850(a)). En trabajos pequeños, el líder recorre el lugar y llama a la oficina si tiene dudas.
+- Cierre, tape o controle todos los servicios: electricidad, gas, agua, vapor, alcantarillado. Compruébelo con un probador; no confíe en las etiquetas. Diga al dueño de la casa qué está cerrado.
+- Busque materiales peligrosos: pintura con plomo (de antes de 1978), asbesto (techos tipo palomitas, pisos viejos, aislamiento), moho y PCB en balastros viejos. Si los sospecha, primero haga la prueba.
+## Estructura
+- No quite un muro hasta saber si es de carga. Primero apuntale o arriostre, y obtenga el visto bueno de la oficina.
+- Trabaje de arriba hacia abajo. No corte viguetas, vigas ni postes sin un plan.
+- Cuidado con pisos debilitados por daño de agua, pudrición o termitas.
+## Aberturas y escombros
+- Los huecos del piso que se usan para tirar escombros necesitan barandas o un ducto cerrado.
+- Los ductos con un ángulo de más de 45 grados deben ser cerrados. Mantenga con barreras el área al pie del ducto.
+- No sobrecargue los pisos con escombros.
+## Herramientas y polvo
+- Sierras sable, martillos, barras, martillos cinceladores. Use careta sobre los lentes, guantes resistentes a cortes y botas resistentes a perforaciones.
+- Controles de sílice de la Tabla 1 para concreto y mampostería. Aspiradoras HEPA para limpiar. Métodos húmedos donde se pueda.
+- Protección auditiva con martillos y sierras.
+## Peligros ocultos
+- Cables y tubos en las paredes: primero corte un agujero pequeño de inspección y mire.
+- Clavos en los escombros: dóblelos o sáquelos.
+Q:
+Antes de empezar a demoler, OSHA exige: || Una inspección de ingeniería de la estructura | Nada | Un permiso del vecino | Una fiesta || 1926.850(a).
+Los servicios se deben: || Dejar abiertos | Cerrar, tapar o controlar, y comprobar | Cerrar solo por el dueño de la casa | Ignorar || El gas y la electricidad matan.
+Antes de quitar un muro debe saber: || Su color | Si es de carga | Solo su edad | Nada || Derrumbe.
+La demolición generalmente avanza: || De abajo hacia arriba | De arriba hacia abajo | Al azar | Primero el medio || Estabilidad.
+Los ductos con más de 45 grados deben ser: || Abiertos | Cerrados | Pintados | Quitados || 1926.852(a).
+Antes de cortar una pared, busque: || Cables y tubos, con un agujero pequeño de inspección | El color de la pintura | Nada | Hormigas || Peligros ocultos.
+Los balastros viejos pueden contener: || PCB | Oro | Agua | Nada || Residuo peligroso.
+Las aberturas del piso para escombros necesitan: || Barandas o un ducto cerrado | Nada | Solo un letrero | Una lona || Peligro de caída.
+Limpie el polvo de demolición con: || Una sopladora de hojas | Una aspiradora HEPA o métodos húmedos | Barrido en seco | Aire comprimido || Sílice y plomo.
+Los pisos con daño de agua o pudrición: || Están bien | Pueden estar débiles: revise antes de cargarlos o caminar | Son más fuertes | Se prueban saltando || Derrumbe.
+
+@@ HVAC
+T: Calefacción y aire acondicionado (HVAC)
+D: Calefacciones, aires acondicionados, mini-splits y ductos: electricidad, refrigerantes, soldadura fuerte, calor en áticos y techos.
+## Electricidad
+- Los condensadores, manejadoras de aire y calefacciones tienen corriente de 120/240 voltios y capacitores que guardan carga después de apagarlos. Ponga candado al desconectador, pruebe que no hay corriente y descargue los capacitores con la herramienta correcta.
+- Los circuitos y desconectadores nuevos van con nuestro electricista con licencia.
+## Refrigerantes
+- Solo técnicos certificados por la EPA bajo la Sección 608 pueden abrir circuitos de refrigerante o comprar la mayoría de los refrigerantes. Soltar refrigerante al aire es ilegal.
+- El refrigerante puede causar congelación, y en un espacio pequeño desplaza el oxígeno. Ventile y use guantes y goggles.
+- Los refrigerantes nuevos A2L (como R-454B y R-32) son ligeramente inflamables. Siga las reglas del fabricante: sin fuentes de ignición, herramientas correctas, revisión de fugas.
+## Soldadura fuerte y blanda
+- Reglas de trabajo en caliente: aleje los combustibles, protectores contra calor, extintor, vigilancia contra incendios por lo menos una hora.
+- Purgue con nitrógeno, nunca con oxígeno. El oxígeno en una línea con aceite puede explotar.
+## Áticos y espacios bajo el piso
+- La temperatura en un ático puede pasar de 130 grados F en verano. Trabaje temprano, limite el tiempo, lleve agua y pida que alguien esté pendiente de usted.
+- Pise solo en viguetas o tablas. La tablaroca del techo no lo sostiene.
+- Cuidado con clavos que atraviesan el techo, avispas, roedores y aislamiento viejo de vermiculita (posible asbesto).
+## Techos y escaleras
+- Unidades en el techo: protección contra caídas a 6 pies o más, o siga las reglas de ese techo. Escaleras que sobresalgan 3 pies del borde y amarradas.
+## Ductos
+- Los bordes de lámina cortan profundo. Guantes y mangas resistentes a cortes. Quite las rebabas de los bordes.
+- El ducto y aislamiento de fibra de vidrio irritan la piel y los pulmones. Manga larga y mascarilla para polvo.
+Q:
+¿Quién puede abrir un circuito de refrigerante? || Cualquier empleado | Un técnico certificado por la EPA bajo la Sección 608 | El dueño de la casa | Nadie, nunca || Regla de la EPA.
+Después de apagar un condensador de aire acondicionado, el capacitor: || Siempre es seguro | Todavía puede tener carga | Está frío | Está desenchufado || Descárguelo.
+Soltar refrigerante al aire: || Está bien | Es ilegal | Es obligatorio | Solo es legal los domingos || Ley de Aire Limpio.
+Al soldar, purgue las líneas con: || Oxígeno | Nitrógeno | Aire comprimido del taller | Acetileno || Oxígeno con aceite puede explotar.
+Los refrigerantes A2L son: || Ligeramente inflamables | Completamente inertes | Agua | Explosivos || Aleje las fuentes de ignición.
+En un ático, pise solo en: || La tablaroca del techo | Viguetas o tablas | El aislamiento | Los ductos || Caídas a través del techo.
+En verano, la temperatura de un ático puede pasar de: || 80 F | 130 F | 60 F | 200 F todos los días || Estrés por calor.
+Una fuga de refrigerante en un clóset pequeño puede: || Desplazar el oxígeno | Agregar oxígeno | No hacer nada | Refrescarlo sin peligro || Ventile.
+Los bordes de los ductos de lámina requieren: || Manos sin guantes | Guantes resistentes a cortes y quitar las rebabas | Nada | Pintura || Cortadas.
+Antes de trabajar en una calefacción, usted: || Pone candado al desconectador y prueba que no hay corriente | Solo la abre | Baja el termostato | Desatornilla la línea de gas || Bloqueo.
+
+@@ Exterior: siding, gutters, windows and doors
+T: Exterior: revestimiento, canaletas, ventanas y puertas
+D: Escaleras, soportes de escalera y andamios de poste, líneas eléctricas, vidrio y puertas pesadas, y pintura con plomo en casas viejas.
+## Escaleras y líneas eléctricas
+- Primero mire hacia arriba. El cable de servicio de la casa y las líneas cercanas son el mayor peligro al mover escaleras largas, canaletas, bajantes y revestimiento.
+- Solo escaleras de fibra de vidrio cerca de las líneas. Mantenga todo a por lo menos 10 pies de líneas de hasta 50 kV. Las escaleras largas se cargan y levantan entre dos.
+- Use estabilizadores (separadores) para que la escalera no se apoye en las canaletas y tenga un apoyo más ancho arriba.
+## Soportes de escalera y andamios de poste
+- Andamios con soportes de escalera: tablones a no más de 20 pies del suelo, escaleras aseguradas y tablones traslapados por lo menos 12 pulgadas. No son para cargas pesadas.
+- Andamios de poste (pump jack): clasificados para 500 libras entre postes, postes a no más de 10 pies de separación, arriostrados, y protección contra caídas a 10 pies o más.
+## Revestimiento y molduras
+- El revestimiento de fibrocemento contiene sílice. Córtelo con cizalla, marcándolo y quebrándolo, o con una sierra con colector de polvo según la Tabla 1. Nunca lo corte en seco con un disco común.
+- Revestimiento viejo de asbesto y cemento: no lo rompa, taladre ni corte. Pare y llame a la oficina.
+- Casas de antes de 1978: reglas RRP de trabajo seguro con plomo para raspar y quitar molduras pintadas.
+## Ventanas y puertas
+- El cambio de ventanas en casas de antes de 1978 siempre está cubierto por la RRP.
+- Las ventanas grandes, puertas corredizas de vidrio y puertas de acero se cargan entre dos. El vidrio pesa más de lo que parece y corta profundo. Use ventosas, y guantes y mangas resistentes a cortes.
+- Trabajar desde adentro junto a la abertura de una ventana en un piso alto es un peligro de caída. Use barandas o protección contra caídas cuando esté cerca de una abertura con una caída de 6 pies o más.
+## Canaletas
+- Limpie las canaletas desde la escalera o un elevador, no desde el borde del techo. Mueva la escalera seguido en vez de estirarse de más.
+Q:
+Antes de levantar una escalera larga cerca de una casa, busque: || Pájaros | El cable de servicio y las líneas eléctricas | Buzones | Nada || Electrocución.
+Los estabilizadores de escalera ayudan a: || Separar la escalera de la canaleta y ensanchar el apoyo de arriba | Hacerla más alta | Nada | Sostener la pintura || Estabilidad.
+Los tablones de un andamio con soportes de escalera no deben estar a más de: || 20 pies | 50 pies | 6 pies | Sin límite || 1926.452(k)(1).
+Cortar revestimiento de fibrocemento en seco con un disco común: || Está bien | Produce polvo de sílice: use cizalla, marcar y quebrar, o colector de polvo | Es obligatorio | Hace menos ruido || Tabla 1.
+Encuentra revestimiento viejo de asbesto y cemento que hay que quitar. Usted: || Lo rompe con un martillo | Para y llama a la oficina | Lo taladra | Lo corta con sierra || No lo altere.
+El cambio de ventanas en una casa de 1965: || Está cubierto por la RRP | No está cubierto | Solo si son más de 100 ventanas | Solo si están pintadas de rosa || Siempre está cubierto.
+Una puerta corrediza grande de vidrio: || La carga una persona | La cargan dos personas con ventosas y guantes | Se avienta | Se rueda || Pesada y filosa.
+Los postes de un andamio pump jack deben tener una separación máxima de: || 10 pies | 30 pies | 50 pies | Sin límite || 1926.452(j)(3).
+Al limpiar canaletas, usted debe: || Trabajar desde el borde del techo | Mover la escalera seguido en vez de estirarse de más | Inclinarse mucho hacia afuera | Pararse en la canaleta || Estirarse de más causa caídas.
+Trabajar adentro junto a la abertura de una ventana alta con una caída de 6 pies o más requiere: || Barandas o protección contra caídas | Nada | Trabajar más rápido | Un ventilador || Peligro de caída.
+
+@@ Insulation and attic work
+T: Aislamiento y trabajo en áticos
+D: Áticos y espacios bajo el piso: calor, caídas a través del techo, fibra de vidrio, espuma en aerosol, vermiculita y cableado.
+## Cómo moverse
+- Pise solo en viguetas o en tablas que usted ponga. La tablaroca del techo no lo sostiene. Caer a través de un techo puede matar.
+- Use una buena luz de trabajo. Cuidado con los clavos que atraviesan el techo sobre su cabeza, y use una gorra protectora.
+- Planee su salida. Mantenga cables y mangueras fuera de ese camino.
+## Calor
+- En verano los áticos pueden pasar de 130 grados F. Trabaje temprano, limite el tiempo, lleve agua y algo para refrescarse, y pida a un compañero que esté pendiente de usted.
+## Vermiculita
+- El aislamiento suelto en piedritas de color café grisáceo o dorado puede ser vermiculita, y alguna contiene asbesto. No lo mueva. Pare y llame a la oficina.
+## Fibra de vidrio y lana mineral
+- Irrita la piel, los ojos y los pulmones. Manga larga, guantes, lentes de seguridad o goggles, y una N95 o mejor.
+## Espuma en aerosol
+- Los químicos de la espuma (isocianatos) pueden causar asma y reacciones alérgicas graves de por vida. Solo la aplican instaladores capacitados, con aire suministrado o el respirador que exige el fabricante.
+- Todos los demás, y la familia, se quedan fuera del área durante la aplicación y por el tiempo de reingreso que dicen las instrucciones del producto (muchas veces 24 horas). Ventile.
+## Electricidad
+- Busque cableado viejo de perillas y tubos, cables dañados y cajas sin tapa. No entierre el cableado de perillas y tubos en aislamiento. Repórtelo.
+- Mantenga el aislamiento lejos de las luces empotradas, a menos que estén clasificadas IC, y de chimeneas y tubos de humo (siga las reglas de separación).
+## Espacios bajo el piso
+- Revise si hay agua estancada, cables, animales y moho. CO de herramientas de gasolina: solo de batería o eléctricas.
+Q:
+En un ático puede caminar sobre: || La tablaroca del techo | Viguetas o tablas para caminar | El aislamiento | Los ductos || Caídas a través del techo.
+El aislamiento suelto en piedritas café grisáceo podría ser: || Vermiculita, posiblemente con asbesto | Algodón | Mantillo | Seguro para aspirar || No lo mueva.
+Los químicos de la espuma en aerosol pueden causar: || Asma y alergias de por vida | Nada | Mejor respiración | Solo mal olor || Isocianatos.
+Después de aplicar espuma, la familia se queda afuera: || El tiempo de reingreso que dicen las instrucciones del producto | 5 minutos | Nada de tiempo | Hasta el almuerzo || Sigue soltando gases.
+El cableado de perillas y tubos se debe: || Enterrar en aislamiento | Reportar y no cubrir | Cortar | Pintar || Riesgo de incendio.
+Las luces empotradas que no son IC necesitan: || Aislamiento apretado alrededor | Separación del aislamiento | Nada | Cinta || Riesgo de incendio.
+Al trabajar con fibra de vidrio, use: || Pantalón corto | Manga larga, guantes, protección para los ojos y mascarilla | Nada | Sandalias || Irritante.
+En verano, el trabajo en áticos se debe hacer: || A las 3 PM | Temprano, con descansos y agua | Sin avisarle a nadie | Sin agua || Calor.
+Los clavos que atraviesan el techo requieren: || Una gorra protectora y cuidado | Nada | Pararse rápido | La cabeza descubierta || Lesiones en la cabeza.
+Herramientas de gasolina en un espacio bajo el piso: || Están bien | No: peligro de CO, use de batería o eléctricas | Solo las pequeñas | Solo en invierno || Monóxido de carbono.
+
+@@ Finish carpentry and cabinets
+T: Carpintería de acabado y gabinetes
+D: Molduras, puertas, gabinetes y muebles empotrados: sierras de mesa e ingletadoras, routers, clavadoras de acabado, polvo de madera y levantamiento.
+## Sierras de mesa
+- Use la guarda del disco y la cuchilla separadora. Use un empujador para todo lo que mida menos de 6 pulgadas de ancho.
+- Párese a un lado del disco para no quedar en el camino de la patada. Nunca meta la mano por encima ni por detrás del disco en marcha.
+- Use la guía paralela para cortes a lo largo y la guía de ángulos o un carro para cortes transversales, nunca las dos a la vez.
+- Altura del disco: apenas por encima de la pieza.
+## Ingletadoras
+- Sostenga la pieza contra la guía con la mano fuera de la zona marcada como prohibida para las manos (a por lo menos 6 pulgadas del disco).
+- Deje que el disco se detenga por completo antes de levantarlo.
+- Apoye las tablas largas por los dos lados.
+## Routers y herramientas oscilantes
+- Cortar a favor del giro de la broca causa patadas. Avance en contra del giro. Sujete la pieza con prensas.
+- Desconecte la herramienta antes de cambiar brocas u hojas.
+## Clavadoras de acabado
+- Los clavos de acabado atraviesan molduras delgadas y llegan a los dedos. Mantenga la mano fuera del camino del clavo, y cuidado con los clavos que salen por el lado de la moldura.
+## Polvo de madera
+- El polvo de madera, sobre todo de maderas duras y MDF, irrita los pulmones y se relaciona con el cáncer. Use colector de polvo y mascarilla cuando lije o corte mucho.
+## Gabinetes
+- Gabinetes de pared: dos personas, o un elevador o gato para gabinetes. Atornille a los postes, no a taquetes de tablaroca.
+- Soportes contra volcadura en gabinetes y muebles altos.
+- Cubiertas: las de piedra y cuarzo son muy pesadas, y al cortarlas sueltan mucho polvo de sílice (el cuarzo tiene hasta 90% de sílice). Deje el corte al fabricante, a menos que siga la Tabla 1.
+Q:
+¿Dónde debe pararse en una sierra de mesa? || Justo detrás del disco | A un lado del disco | Frente a la salida | Donde sea || Camino de la patada.
+Un corte angosto de menos de 6 pulgadas necesita: || Sus dedos | Un empujador | Quitar la guarda | Velocidad || Mantenga las manos lejos.
+Usar juntas la guía paralela y la guía de ángulos: || Es bueno | Nunca se debe hacer | Es obligatorio | Es más rápido || Se atora y patea.
+Con una ingletadora, levante el disco: || De inmediato | Después de que se detenga por completo | Mientras corta | Nunca || Lesiones por el disco en movimiento.
+Antes de cambiar la broca de un router: || Desconecte el router | Déjelo encendido | Sostenga el interruptor | Pídale a un amigo que lo sostenga || Quite la energía.
+Los gabinetes de pared se deben fijar a: || Taquetes de tablaroca | Los postes | Cinta | El techo || Peso.
+Las cubiertas de cuarzo fabricado contienen: || Hasta 90% de sílice | Nada de sílice | Solo madera | Plomo || Hay una epidemia de silicosis entre los fabricantes.
+El polvo de MDF: || Es inofensivo | Irrita los pulmones: recójalo y use mascarilla | Se puede comer | Solo es riesgo de incendio || Polvo de madera.
+Dirección de avance del router: || En contra del giro de la broca | Siempre a favor del giro de la broca | Al azar | Hacia atrás || Cortar a favor del giro causa patadas.
+Los gabinetes y libreros altos necesitan: || Soportes contra volcadura | Nada | Más repisas | Ruedas || Al volcarse aplastan a niños.
+
+@@ Water heaters and gas appliances
+T: Calentadores de agua y aparatos de gas
+D: Quitar e instalar calentadores de agua a gas y eléctricos y conectar aparatos de gas: levantamiento, gas, ventilación, CO y quemaduras.
+## Antes de empezar
+- Revise las reglas locales de permisos y del código. Muchos lugares exigen permiso e inspección para cambiar un calentador de agua.
+- Cierre: el gas en la válvula del aparato, o el interruptor si es eléctrico (con candado y probado sin corriente), y la entrada de agua fría.
+- Drene por completo el tanque viejo antes de moverlo. El agua caliente quema: déjela enfriar o sáquela por una manguera a un drenaje seguro. El agua a 140 F puede quemar la piel en segundos.
+## Cómo moverlo
+- Un tanque lleno de 50 galones pesa más de 400 libras; aun vacíos son incómodos y pesados. Use una carretilla para electrodomésticos y dos personas, amárrelo y baje despacio las escaleras.
+## Conexiones de gas
+- Use las conexiones correctas y un conector flexible aprobado, una trampa de sedimentos donde se requiera, y sellador o cinta clasificados para gas.
+- Pruebe cada unión con solución de jabón o un detector de gas, nunca con llama. Si hay burbujas hay fuga: cierre y hágala de nuevo.
+- Si huele gas y no encuentra de dónde viene: salga, no mueva interruptores y llame a la compañía de gas desde afuera.
+## Ventilación y monóxido de carbono
+- Los calentadores de agua y calefacciones de gas deben ventilar hacia afuera. La ventilación atmosférica sube con la pendiente correcta (por lo menos 1/4 de pulgada por pie hacia arriba) y con la separación correcta de los combustibles. Las unidades con ventilador siguen exactamente las reglas de tubería del fabricante.
+- Después de encenderlo, revise el tiro en la campana (prueba de humo), y mida el CO cuando se pueda.
+- Asegúrese de que haya suficiente aire para la combustión. No deje que el dueño lo encierre en un clóset pequeño sin rejillas.
+## Piezas de seguridad
+- Instale una válvula de alivio de temperatura y presión (T&P) nueva y lleve el tubo de descarga, sin reducirlo, hasta 6 pulgadas o menos del piso o a un drenaje aprobado. Nunca la tape ni la reduzca.
+- Tanque de expansión donde se requiera. Correas contra sismos donde lo exija el código.
+- Ponga la temperatura a 120 F, a menos que le indiquen otra cosa, para evitar quemaduras.
+## Unidades eléctricas
+- Ponga candado al interruptor, pruebe que no hay corriente y luego desconecte. Nunca encienda una unidad eléctrica vacía: se queman las resistencias. Primero llene el tanque y saque el aire.
+Q:
+Antes de mover un calentador de agua viejo: || Drénelo por completo | Déjelo lleno | Caliéntelo | Quite solo la T&P || Peso y quemaduras.
+Busque fugas en una conexión de gas nueva con: || Un encendedor | Solución de jabón o un detector de gas | El oído | Nada || Nunca con llama.
+El tubo de descarga de la T&P debe terminar: || Tapado | A 6 pulgadas o menos del piso o en un drenaje aprobado | En el ático | En el techo || Código.
+El conector de una ventilación atmosférica debe: || Subir con pendiente hacia la chimenea | Bajar con pendiente | Ir plano | Ir de lado hacia el ático || Tiro.
+Encender un calentador eléctrico antes de llenarlo: || Está bien | Quema las resistencias | Calienta más rápido | Es obligatorio || Encendido en seco.
+Temperatura recomendada del tanque para evitar quemaduras: || 120 F | 160 F | 180 F | 90 F || Prevención de quemaduras.
+Después de encender un calentador de agua a gas, revise: || Que tenga buen tiro (prueba de humo) y el CO | Solo el color | Nada | La pintura || Ventilación.
+El agua a 140 F puede quemar la piel en: || Segundos | Horas | Nunca | Un día || Quemaduras.
+Un calentador de agua de 50 galones se debe mover con: || Una persona | Una carretilla para electrodomésticos y dos personas | Una cuerda | Rodándolo || Pesado.
+Cableado de un calentador eléctrico: antes de desconectar || Ponga candado al interruptor y pruebe que no hay corriente | Apague el termostato | Desenchufe el tanque | Simplemente corte el cable || Bloqueo.
+
+@@ Mold and water damage cleanup
+T: Limpieza de moho y daños por agua
+D: Fugas, inundaciones y moho: peligros eléctricos y de la estructura, aguas negras, retiro de moho y EPP.
+## Primero: ¿es seguro entrar?
+- Agua y electricidad: corte la energía en el interruptor principal si puede llegar con seguridad, o pida que lo haga la compañía eléctrica o nuestro electricista. Nunca camine en agua estancada si puede haber corriente.
+- Revise si hay daño en la estructura: techos colgados y llenos de agua, pisos blandos, cimientos agrietados.
+- Gas: si lo huele, salga y llame a la compañía de gas.
+- El agua de inundación y las aguas negras traen bacterias. Trátelas como contaminadas.
+## Protéjase
+- Guantes (de nitrilo o hule), botas, protección para los ojos y manga larga. Lávese las manos antes de comer, beber o fumar.
+- Póngase la vacuna contra el tétanos si han pasado más de 10 años.
+- Equipo para secar: protección GFCI. Generadores solo afuera (CO).
+## Moho
+- El moho crece en 24 a 48 horas sobre materiales mojados. Primero arregle la fuente de agua.
+- Áreas pequeñas (de menos de unos 10 pies cuadrados): use una N95 o mejor, guantes y goggles. Ponga en bolsas la tablaroca, el aislamiento y la alfombra con moho. Limpie las superficies duras con detergente y agua, y seque muy bien.
+- Áreas más grandes, o contaminación en el sistema de aire acondicionado: llame a la oficina; puede necesitar contención, presión negativa y un especialista.
+- No cepille en seco ni lije el moho. No mezcle cloro con amoníaco ni con otros limpiadores.
+- Las personas con asma, alergias o defensas bajas no deben hacer trabajo con moho.
+## Demolición después de daño por agua
+- Corte la tablaroca por encima de la marca del agua. Cuidado con cables y tubos. En casas viejas se siguen aplicando las reglas de plomo y asbesto.
+- Los materiales mojados pesan mucho más. Levántelos con ayuda.
+Q:
+Antes de pisar agua estancada en un sótano: || Asegúrese de que no haya corriente | Simplemente entre | Encienda las luces | Use un palo de metal || Electrocución.
+El agua de inundación se debe tratar como: || Limpia | Contaminada | Potable | Inofensiva || Bacterias y aguas negras.
+El moho puede empezar a crecer en tablaroca mojada en: || 24 a 48 horas | 6 meses | Un año | Nunca || Seque rápido.
+Primer paso para limpiar moho: || Arreglar la fuente de agua | Pintar encima | Lijarlo | Rociar perfume || Control de la humedad.
+Para un área pequeña de moho, use por lo menos: || Nada | Una N95, guantes y goggles | Lentes de sol | Un pañuelo || Guía de OSHA sobre moho.
+Cepillar moho en seco: || Es lo mejor | Esparce las esporas: no lo haga | Es obligatorio | Es rápido y seguro || Limpieza en húmedo.
+Los generadores para secar una casa inundada van: || Adentro | Afuera, lejos de las aberturas | En el garaje | En el sótano || Monóxido de carbono.
+Áreas grandes de moho o aire acondicionado con moho: || Se tratan como áreas pequeñas | Llame a la oficina: puede necesitar contención y un especialista | Se ignoran | Cloro y pintura || A trabajos más grandes, más controles.
+¿Quién no debe trabajar con moho? || Personas con asma o defensas bajas | Nadie | Solo los gerentes | Solo la gente alta || Riesgo para la salud.
+Vacuna contra el tétanos si la última fue hace más de: || 10 años | 50 años | Una semana | Nunca hace falta || Heridas de clavos en los escombros.

@@ -1,0 +1,222 @@
+@@ Painting and coatings
+T: Pintura y recubrimientos
+D: Pintura interior y exterior, preparación, pintura en aerosol, tintes y trabajo seguro con plomo.
+## Lo básico
+- Casas de antes de 1978: suponga que hay pintura con plomo a menos que una prueba diga lo contrario. Siga la EPA RRP: renovador certificado, contención, nada de quemar con llama ni lijar en seco con máquina, y limpieza con HEPA.
+- Escaleras y tablones: siga las reglas de escaleras. Use un plan de protección contra caídas en exteriores de segundo piso.
+- Ventilación: las pinturas de aceite, tintes, lacas y removedores sueltan vapores inflamables y tóxicos. Use ventiladores, aleje las llamas y los pilotos, y lea la SDS.
+- Pintura en aerosol: la neblina y los solventes normalmente requieren un respirador con cartuchos para vapores orgánicos más un prefiltro de partículas. Algunos recubrimientos (de 2 partes, con isocianatos) necesitan aire suministrado, así que revise la SDS.
+- Los trapos con tinte o aceite pueden encenderse solos. Extiéndalos afuera, o guárdelos en una lata de metal cerrada con agua.
+- Raspadores y navajas: corte alejándose del cuerpo, y cambie las navajas seguido.
+- Protección para los ojos en trabajo por encima de la cabeza y al pintar en aerosol.
+## Preparación
+- Casas de antes de 1978: siga las reglas RRP de trabajo seguro con plomo antes de lijar o raspar.
+- Proteja los pisos y muebles, y ponga letreros para que nadie pise ni toque la pintura fresca.
+## Pintura con máquina
+- Las máquinas de pintar sin aire inyectan pintura en la piel a alta presión. Por una herida pequeñita se puede perder un dedo. Nunca apunte la pistola a nadie, ponga el seguro del gatillo y libere la presión antes de limpiar la boquilla. Vaya al hospital de inmediato por cualquier lesión de inyección.
+- Ventile al pintar en aerosol, y use el respirador que indica la SDS del recubrimiento.
+## Solventes e incendios
+- Las pinturas de aceite y los diluyentes son inflamables. Nada de fumar, pilotos encendidos ni chispas cerca.
+- Trapos con aceite: extendidos afuera o en una lata de metal con tapa.
+## Alturas
+- Se aplican las reglas de escaleras y andamios. No se estire de más para recortar; mueva la escalera.
+Q:
+En una casa de 1965, la pintura se debe tratar como: || Sin plomo | Posiblemente con plomo: siga la RRP | Segura para lijar en seco | Segura para quemar || De antes de 1978.
+Para pintar en aerosol adentro con recubrimientos de solvente, normalmente necesita: || Nada | Un respirador para vapores orgánicos con prefiltro (o lo que diga la SDS) | Solo una mascarilla de papel | Lentes de sol || Revise la Sección 8 de la SDS.
+Los trapos con tinte de aceite se deben: || Hacer bola en una cubeta | Extender afuera o guardar en una lata de metal cerrada con agua | Dejar amontonados al sol | Guardar en la cabina de la camioneta || Combustión espontánea.
+Cerca del piloto de una calefacción de gas mientras usa pintura con solvente: || No hay problema | Los vapores pueden encenderse: apáguelo o aléjese | Abra una ventana y olvídelo | Use más pintura || Vapor inflamable.
+Lijar en seco con máquina pintura de plomo sin cubierta HEPA: || Se permite | Está prohibido | Se permite afuera | Se permite si es rápido || Práctica prohibida por la RRP.
+Una lesión por inyección de una máquina de pintar sin aire es: || Una cortada pequeña | Una emergencia médica: vaya al hospital ahora | Algo que basta con vendar | Rara e inofensiva || Puede causar una amputación.
+Antes de limpiar la boquilla de la máquina: || Libere la presión y ponga el seguro del gatillo | Déjela con presión | Use el dedo | Apúntela a su mano || Peligro de inyección.
+Pintar en un cuarto pequeño y cerrado requiere: || Nada | Ventilación y el respirador correcto | Más pintura | Solo un ventilador soplando hacia adentro || Los vapores se acumulan.
+Al recortar en lo alto desde una escalera, usted debe: || Estirarse de más | Mover la escalera | Pararse en el último escalón | Inclinarse mucho || La hebilla del cinturón entre los rieles.
+
+@@ Drywall and finishing
+T: Tablaroca y acabados
+D: Colgar, encintar, aplicar pasta, lijar y dar textura.
+## Lo básico
+- Las hojas son pesadas e incómodas: las de media pulgada de 4 por 12 pesan unas 70 libras o más. Cárguelas en equipo, use un carro para paneles y un elevador de tablaroca para los techos.
+- Guarde las hojas acostadas o bien recargadas para que la pila no se le caiga a nadie encima.
+- Zancos, bancos y andamios de panadero: use barandas en los andamios y ponga el freno a las ruedas. Mantenga el piso libre de desechos y cables cuando use zancos.
+- Polvo de lijado: use lijadoras de extensión o con aspiradora, esponja húmeda, y mascarilla o respirador. Algunas pastas y texturas contienen sílice u otros minerales, así que revise la SDS. La pasta vieja (de antes de 1980 más o menos) puede contener asbesto: haga la prueba antes de lijarla o demolerla.
+- Mezcladoras de pasta: use las dos manos y el mango lateral, y mantenga la paleta dentro de la cubeta. Navajas y tornillos filosos: deséchelos con seguridad.
+- Cortes con rotozip: antes de cortar, revise si hay cables y tubos detrás de la hoja.
+## Cómo cargar y colgar
+- Las hojas pesan de 50 a más de 100 libras. Use dos personas, un carro para paneles y un elevador de tablaroca para los techos.
+- Apile las hojas acostadas, o recargadas en la pared con un poco de ángulo y calzadas para que no se caigan. Las pilas de tablaroca que se caen han matado trabajadores.
+## Zancos y bancos
+- Zancos: solo en pisos limpios, sin escombros, cables ni aberturas. Algunas obras no los permiten; pregunte primero.
+- Andamios de panadero: frene las ruedas, use barandas a las alturas requeridas, y nunca lo mueva con alguien arriba.
+## Polvo
+- Use lijadoras con control de polvo y aspiradora HEPA, o esponjas húmedas. Use respirador cuando lije mucho.
+- La pasta vieja y los techos con textura pueden contener asbesto. Haga la prueba antes de lijar o raspar.
+Q:
+La mejor forma de colgar tablaroca en el techo: || Una persona, por encima de la cabeza | Un elevador de tablaroca o un equipo | Parado en una cubeta | Primero clavar, luego levantar || Proteja la espalda y los hombros.
+Antes de lijar pasta vieja en una casa de los años 1970: || Lije sin más | Primero haga la prueba de asbesto | Use una sopladora de hojas | Nada || Las pastas viejas pueden contener asbesto.
+Control del polvo de tablaroca: || Barrer en seco | Lijadoras con aspiradora, métodos húmedos y mascarilla o respirador | Ventiladores que lo esparcen | No hace falta || Revise la SDS.
+En un andamio de panadero usted debe: || Soltar las ruedas | Frenar las ruedas y usar barandas según se requiera | Pararse en la baranda | Moverlo mientras está parado arriba || Reglas de andamios.
+Antes de un corte con rotozip, revise si hay: || Color de pintura | Cables y tubos detrás de la hoja | Nada | Pasta || Evite descargas y fugas.
+La tablaroca apilada contra una pared debe estar: || Totalmente vertical | Con un poco de ángulo y calzada | Recargada en una persona | Donde sea || Las pilas que se caen aplastan.
+Los zancos para tablaroca se usan solo: || En pisos limpios y sin aberturas | En escaleras | Afuera | Sobre andamios || Tropiezos y caídas.
+La SDS dice que su pasta para juntas contiene sílice. Al lijar: || Usa un ventilador para soplarla | Usa una lijadora con aspiradora o lijado húmedo, y el respirador correcto | Lija en seco sin mascarilla | Aguanta la respiración || Controle el polvo en la fuente.
+
+@@ Flooring and tile
+T: Pisos y loseta
+D: Loseta, madera, vinilo LVP, alfombra y demolición de pisos viejos.
+## Lo básico
+- Sílice: cortar, esmerilar y taladrar loseta, piedra y mortero produce polvo de sílice. Use una sierra con agua, o una cubierta con aspiradora, y siga la Tabla 1.
+- Pisos viejos: las losetas de 9 por 9 pulgadas, el adhesivo negro y algunos vinilos en rollo pueden contener asbesto. Haga la prueba antes de quitarlos, y si lo sospecha pare y llame a la oficina.
+- Adhesivos, selladores y acabados: muchos son inflamables o sueltan vapores fuertes. Ventile, aleje las llamas y lea la SDS.
+- Rodillas: use rodilleras, alterne tareas, y párese y estírese seguido.
+- Pulidoras de piso y orilladoras: use protección auditiva y colector de polvo. El polvo de madera irrita y puede causar cáncer, así que use mascarilla o respirador. Desconecte la máquina antes de cambiar la lija.
+- Navajas: corte alejándose del cuerpo, guarde la hoja y use guantes resistentes a cortes.
+- Clavadoras de piso: apúntelas lejos de la gente, y desconecte la manguera de aire antes de destrabarlas.
+## Corte y esmerilado
+- Sierras con agua: protección GFCI, cables lejos del piso mojado y la guarda del disco puesta.
+- Esmeriladoras angulares para loseta: disco correcto para las RPM, guarda puesta, agarre con las dos manos, careta y controles de sílice.
+## Demolición
+- Al quitar loseta vieja y camas de mortero, los martillos cinceladores hacen mucho ruido y polvo de sílice. Use los controles de la Tabla 1 y protección auditiva.
+- Tiras de clavos y grapas de alfombra: peligro de pinchazos y cortadas. Guantes y rodilleras.
+## Acabados
+- Los acabados y adhesivos para piso pueden ser inflamables. Apague los pilotos del área, ventile y aleje las chispas.
+## Rodillas y espalda
+- Rodilleras, tablas para arrodillarse, y levantarse cada 20 a 30 minutos. Cargue entre dos las cajas de loseta y los rollos de vinilo.
+Q:
+Cortar loseta de porcelana en seco con esmeriladora adentro y sin control de polvo: || Está bien | Produce polvo de sílice: corte en húmedo o use una cubierta con aspiradora | Es obligatorio | Está bien con ventiladores || Tabla 1.
+Antes de quitar losetas de 9x9 y adhesivo negro: || Solo raspe | Haga la prueba de asbesto | Líjelas | Quémelas || Son materiales que comúnmente tienen asbesto.
+Para proteger sus rodillas: || Arrodíllese en la loseta | Use rodilleras y alterne tareas | Trabaje más rápido | Nada ayuda || Daño a largo plazo.
+Antes de destrabar una clavadora de piso: || Apúntela a un compañero | Desconecte la manguera de aire | Dispárela una vez | Golpéela || Quite la energía.
+Una navaja se debe: || Jalar hacia usted | Usar cortando lejos de usted y guardar la hoja después | Dejar abierta en el piso | Usar sin filo || Es la cortada de mano más común.
+Las sierras de agua para loseta se deben conectar a: || Cualquier tomacorriente | Corriente protegida con GFCI | Un portalámparas | Solo un generador || Agua y electricidad.
+Al aplicar acabado de piso con solvente, usted debe: || Dejar encendidos los pilotos | Apagar los pilotos y ventilar | Cerrar las ventanas | Fumar afuera de la puerta || Los vapores se encienden.
+Picar una cama de mortero requiere: || Controles de sílice y protección auditiva | Nada | Solo guantes | Una escoba || Polvo y ruido.
+¿Cada cuánto debe levantarse cuando trabaja de rodillas? || Cada 20 a 30 minutos | Nunca | Una vez al día | Cada 4 horas || Proteja sus rodillas.
+Una esmeriladora angular para loseta debe tener: || Ninguna guarda | La guarda puesta y agarre con las dos manos | Un disco más grande que lo permitido | Una sola mano || Control.
+
+@@ Framing: wood
+T: Estructura de madera
+D: Muros, pisos, techos, terrazas y cerchas.
+## Lo básico
+- Protección contra caídas a 6 pies o más en estructura residencial: barandas, redes de seguridad o sistema personal de detención de caídas. Cubra los huecos del piso, y proteja los huecos de escaleras y las aberturas.
+- Pistolas de clavos: use gatillo secuencial completo, y nunca anule el seguro. Mantenga la mano a por lo menos 12 pulgadas del punto donde clava. Cuidado con nudos, metal y clavos en ángulo, que causan rebotes. Desconecte el aire antes de destrabarla. Use lentes de seguridad, y la persona a su lado también.
+- Levantar muros: tenga suficiente gente, use gatos para muros o riostras, mantenga los pies lejos y arriostre los muros de inmediato.
+- Cerchas: siga el plan de arriostramiento del fabricante. Las cerchas sin riostras caen como dominós.
+- Sierras: mantenga las guardas funcionando. Apoye las tablas largas. Mantenga las manos fuera del camino del disco, y nunca las meta debajo de la base.
+- Terrazas: fijación y tapajuntas correctos en la viga de apoyo, colgadores clasificados, y barandas de 36 pulgadas como mínimo en casas (revise el código local). Nunca se pare en viguetas sin fijar.
+## Más sobre pistolas de clavos
+- NIOSH encontró que las clavadoras de gatillo secuencial reducen el riesgo de lesión a cerca de la mitad en comparación con las de contacto. Nuestra regla: gatillo secuencial completo para estructura.
+- Nunca cargue una clavadora con el dedo en el gatillo, y nunca la baje por la manguera.
+- Cuidado con objetos ocultos (nudos, colgadores de metal, otros clavos) y con clavos que atraviesan material delgado.
+## Trabajo en muros y techos
+- Arriostre los muros en cuanto estén parados, y no deje un muro sin riostras durante la noche.
+- Tablero de techo: instálelo de abajo hacia arriba, con tablas para los pies o soportes de techo en pendientes fuertes, y con protección contra caídas.
+- No se pare en las soleras superiores ni en las cerchas sin protección contra caídas.
+## Seguridad con sierras
+- Las sierras circulares patean hacia atrás cuando el disco se atora. Apoye los dos lados del corte, mantenga el disco afilado y párese a un lado.
+Q:
+La protección contra caídas en estructura residencial empieza a: || 6 pies | 10 pies | 15 pies | 25 pies || 1926.501(b)(13).
+¿A qué distancia mínima del punto donde clava debe estar su mano libre? || 2 pulgadas | 12 pulgadas | 6 pulgadas | No importa || Guía de NIOSH/OSHA para pistolas de clavos.
+Las cerchas sin arriostrar pueden: || Sostenerse solas | Caer como dominós | Caer solo con viento | Pisarse || Siga el plan de arriostramiento.
+Antes de destrabar una pistola de clavos: || Desconecte el aire | Dispárela al aire | Golpéela | Apúntela a su pie || Primero quite la energía.
+¿Quién necesita lentes de seguridad cuando se clava? || Solo el que clava | También todos los que están cerca | Nadie al aire libre | Solo en la mañana || Los rebotes llegan lejos.
+¿Qué gatillo reduce el riesgo de lesión? || De contacto | Secuencial completo | Sin gatillo | Con el seguro anulado || Investigación de NIOSH.
+Al cargar una clavadora, mantenga el dedo: || En el gatillo | Fuera del gatillo | En la punta | En el cargador || Disparo accidental.
+Un muro recién levantado se debe: || Arriostrar de inmediato | Dejar para mañana | Empujar para probarlo | Usar como escalera || El viento tumba los muros.
+La patada de una sierra circular la causa: || Un disco que se atora | Un disco afilado | Un buen apoyo | Los guantes || Apoye los dos lados.
+Bajar una clavadora de un techo: || Por la manguera | Con una cuerda por el mango, descargada o sin aire | Aventándola | Dejándola caer en el pasto || Nunca por la manguera.
+
+@@ Framing: steel (light-gauge and structural)
+T: Estructura de acero (ligera y estructural)
+D: Postes y canales metálicos en interiores comerciales, y conocimiento básico de las reglas de montaje de acero estructural.
+## Lo básico
+- Los postes y canales de acero ligero tienen bordes y rebabas tan filosos como una navaja. Use guantes y mangas resistentes a cortes, y mueva los paquetes con un ayudante.
+- Corte: tijeras, cizalla o tronzadora. Las tronzadoras lanzan chispas y metal caliente, así que es trabajo en caliente. Aleje los combustibles, tenga cerca un extintor, y use careta sobre los lentes de seguridad más protección auditiva.
+- Atornilladoras: cuidado con los tornillos que se resbalan del acero, y no sostenga el poste por detrás de la punta del tornillo.
+- La protección contra caídas sigue las reglas normales de construcción. En un andamio de panadero o elevador, use las barandas.
+- El montaje de acero estructural (vigas, columnas, viguetas, láminas) está cubierto por la Subparte R de OSHA, que tiene sus propias reglas de protección contra caídas, conectores y láminas. No haga trabajo de acero estructural hasta tener la capacitación de la Subparte R y que la obra tenga un plan específico.
+- Trabajo por encima de la cabeza: ponga barreras abajo mientras instala dinteles y rejillas de techo, y asegure los materiales en alto.
+## Manejo
+- Los paquetes de postes y canales se doblan y saltan al cortar los flejes. Córtelos parado a un lado, con guantes y protección para los ojos.
+- Las piezas largas necesitan dos personas, sobre todo en escaleras y esquinas.
+## Fijación
+- Tornillos autoperforantes y herramientas de pólvora: sepa qué hay detrás del acero. Las herramientas de pólvora requieren capacitación y certificación del fabricante para el operador (1926.302(e)).
+## Electricidad
+- La estructura de acero conduce electricidad. Use pasacables donde los cables atraviesan los postes, y nunca deje que un tornillo perfore un cable.
+Q:
+Los postes de acero ligero requieren: || Manos sin guantes para agarrar mejor | Guantes resistentes a cortes | Nada | Zapatos de cuero || Los bordes y rebabas cortan profundo.
+Cortar postes con tronzadora cuenta como: || Trabajo en frío | Trabajo en caliente: chispas, vigilancia contra incendios, extintor cerca | Trabajo de oficina | Pintura || Las chispas inician incendios.
+El montaje de acero estructural (vigas, columnas, láminas) está cubierto por: || La Subparte R, con su propia capacitación | Nada | Las reglas de pintura | Solo el código de construcción || 1926.750-761.
+Con una tronzadora use: || Lentes de sol | Careta sobre lentes de seguridad y protección auditiva | Nada | Solo guantes || Metal que vuela y ruido.
+Mientras otros instalan canales por encima de la cabeza, el área de abajo debe estar: || Abierta | Cerrada con barreras | Usada para descansos | Llena de materiales || Objetos que caen.
+Al cortar los flejes de un paquete de postes: || Párese enfrente | Párese a un lado con guantes y lentes | Use los dientes | Patéelo || Energía almacenada.
+Las herramientas de pólvora las pueden usar: || Cualquiera | Solo operadores capacitados y certificados | Los niños | Los dueños de casa || 1926.302(e)(1).
+Los cables que atraviesan postes de acero necesitan: || Pasacables o bujes | Nada | Cinta | Tornillos || Los bordes filosos cortan el aislamiento.
+Los postes de acero largos en una escalera los deben cargar: || Dos personas | Una persona corriendo | Arrastrándolos | Aventándolos || Controle la carga.
+Una pared de postes de acero donde un tornillo perforó un cable: || Podría estar energizada: repórtela y arréglela | Está bien | Tiene tierra, así que es segura | Necesita pintura || Peligro de descarga.
+
+@@ Roofing
+T: Techado
+D: Demolición de techos, retechado, tejas y techos de poca pendiente: protección contra caídas, escaleras, manejo de materiales, calor y líneas eléctricas.
+## Las caídas son lo principal
+- El techado tiene una de las tasas de muerte por caídas más altas de la construcción. Se requiere protección contra caídas a 6 pies o más.
+- Techos empinados (más de 4 en 12): barandas con rodapiés, redes de seguridad o sistema personal de detención de caídas. Los soportes de techo y las tablas ayudan a pisar, pero por sí solos no cuentan como protección contra caídas.
+- Techos de poca pendiente: barandas, redes, detención de caídas, líneas de advertencia con un monitor de seguridad, o (en techos de 50 pies de ancho o menos) solo un monitor de seguridad.
+- Anclajes: use un anclaje de techo clasificado, instalado según el fabricante, a través del tablero hasta un cabrio o cercha. Instálelo desde una escalera o posición protegida antes de caminar en el techo.
+- Los tragaluces y aberturas del techo son huecos. Cúbralos o póngales malla.
+## Escaleras y acceso
+- La escalera sobresale 3 pies por encima del alero y se amarra arriba. Suba y baje solo por la escalera, no rodeando la punta.
+- Suba los materiales con un malacate, banda transportadora o camión con pluma, no en el hombro por una escalera.
+## Demolición
+- Las tejas y clavos viejos se bajan por un ducto cubierto o con control, no se tiran. Mantenga con barreras la zona de caída.
+- Camine sobre tablero limpio y barrido. Los techos mojados, con escarcha o con polvo son resbalosos; espere o use más protección.
+- Revise si el tablero está podrido antes de caminar. Pise sobre los cabrios.
+## Materiales y herramientas
+- Los paquetes de tejas pesan de 60 a 80 libras. Repártalos a lo largo de la cumbrera para que no sobrecarguen el techo ni se deslicen.
+- Se aplican las reglas de pistolas de clavos. Desconecte la manguera antes de moverse por el techo.
+- Los techos aplicados con soplete y el asfalto caliente requieren reglas de trabajo en caliente y capacitación específica.
+## Calor y líneas eléctricas
+- Los techos pueden estar 30 grados más calientes que el aire. Empiece temprano, tome agua y descanse en la sombra.
+- Mire hacia arriba antes de levantar algo: los cables de servicio llegan al borde del techo. Solo escaleras de fibra de vidrio.
+Q:
+La protección contra caídas en un techo residencial empieza a: || 6 pies | 10 pies | 20 pies | Nunca || 1926.501(b)(13).
+¿Los soportes de techo cuentan por sí solos como protección contra caídas en un techo empinado? || Sí | No | Solo en verano | Solo con tejas || Ayudan a pisar, no protegen.
+Un tragaluz en un techo es: || Seguro para pisar | Un hueco que se debe cubrir o proteger con malla | Decoración | Un buen anclaje || La gente cae a través de ellos.
+Un anclaje de techo se debe instalar: || Solo en el tablero | A través del tablero hasta la estructura, según el fabricante | En la canaleta | En un tubo de ventilación || Anclaje clasificado.
+¿Cuánto debe sobresalir la escalera por encima del alero? || 1 pie | 3 pies | Al ras | 10 pies || 1926.1053(b)(1).
+Los escombros de la demolición deben ir: || Tirados por el borde | Por un ducto cubierto o bajados con control | En las canaletas | En el pasto || Escombros que caen.
+Los paquetes de tejas en un techo se deben: || Apilar en un solo montón alto | Repartir a lo largo de la cumbrera | Poner en el borde | Aventar hacia arriba || Reparta la carga.
+Un techo con escarcha en la mañana: || Está bien | Es resbaloso: espere o agregue protección | Tiene mejor agarre | Se debe caminar rápido || Resbalones.
+En verano, la superficie de un techo puede estar: || Más fresca que el aire | Hasta 30 grados más caliente que el aire | Igual | Congelada || Estrés por calor.
+Subir paquetes al hombro por una escalera: || Es lo mejor | Se debe reemplazar por un malacate o camión con pluma | Es obligatorio | Es seguro con una mano || Tres puntos de contacto.
+
+@@ Concrete and masonry
+T: Concreto y mampostería
+D: Colado, acabado, bloque y piedra: varilla, cimbras, quemaduras por cemento, sílice, sierras y levantamiento.
+## Quemaduras por cemento
+- El concreto, mortero y lechada frescos son cáusticos. Arrodillarse en ellos o que entren en botas y guantes puede causar quemaduras químicas profundas que al principio no se sienten.
+- Use guantes impermeables, botas y rodilleras. Evite que entre en las botas (el pantalón por fuera de la bota). Lave la piel con agua limpia de inmediato. Enjuague los ojos por 15 minutos.
+## Varilla y cimbras
+- Toda varilla que sobresale debe estar protegida para que nadie se ensarte (1926.701(b)). Use tapas clasificadas contra empalamiento, o dóblela.
+- Las cimbras y puntales deben sostener todas las cargas hasta que el concreto tenga suficiente resistencia. No quite cimbras ni puntales antes de eso.
+- Detrás de un muro de mampostería en construcción solo puede estar la gente necesaria para el trabajo. Se marca una zona de acceso limitado a lo largo del muro (1926.706): la altura del muro más 4 pies.
+- Los muros de mampostería de más de 8 pies se deben arriostrar contra el viento hasta que tengan su soporte permanente.
+## Herramientas
+- Sierras de concreto, brocas de núcleo, martillos cinceladores y esmeriladoras: siga la Tabla 1 de sílice y use protección auditiva.
+- Llanas de mango largo cerca de líneas eléctricas: use mangos no conductores.
+- Mezcladoras y allanadoras: guardas puestas, interruptores que paran la máquina al soltarlos, y bloqueo antes de limpiar el tambor.
+- Nunca se suba a un bote de concreto, y nunca se pare debajo.
+## Levantamiento
+- Un bloque de 8 pulgadas pesa de 35 a 40 libras; los sacos de mezcla de 50 a 80 libras. Use carros, mezcladoras cerca del trabajo y cargue entre dos. Mantenga las pilas estables y a una altura cómoda para trabajar.
+## Piedra
+- La piedra natural es pesada, filosa y muchas veces tiene mucha sílice. Levántela con ayuda, use guantes y corte en húmedo.
+Q:
+El concreto fresco en la piel puede causar: || Un bronceado | Quemaduras químicas | Nada | Piel más fuerte || El cemento es cáustico.
+La varilla que sobresale debe estar: || Como está | Protegida para que nadie se ensarte | Pintada | Cortada en punta || 1926.701(b).
+Concreto en el ojo: enjuague por lo menos || 15 minutos | 1 minuto | 10 segundos | No hace falta || Enjuague mucho tiempo.
+La zona de acceso limitado de un muro de mampostería es: || La altura del muro más 4 pies | 2 pies | No hay | 100 pies || 1926.706(a).
+Un muro de mampostería de más de 8 pies de alto en construcción debe estar: || Arriostrado contra el viento | Como está | Pintado | Con gente recargada || Colapso por viento.
+¿Puede subirse a un bote de concreto? || Sí | No | Solo a poca altura | Solo con arnés || 1926.702(e).
+Antes de limpiar el tambor de una mezcladora: || Bloquéela | Meta la mano mientras gira | Use la mano | Agregue agua y mezcle || Peligro de quedar atrapado.
+Al cortar bloque con sierra de gasolina, controle la sílice con: || Agua en el disco según la Tabla 1 | Un ventilador | Nada | Aguantando la respiración || Tabla 1.
+Los mangos de las llanas cerca de líneas eléctricas deben ser: || De aluminio | No conductores | De metal extra largo | Cualquiera || Electrocución.
+Evite que entre concreto en las botas: || Metiendo el pantalón en la bota | Usando el pantalón por fuera de la bota | Andando descalzo | No hace falta || Quemaduras por cemento.

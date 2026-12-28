@@ -87,6 +87,7 @@ MY_HR = {'employee': {'first_name': 'Sam', 'preferred_name': None, 'last_name': 
          'trainings': [{'record_id': 'r1', 'title': 'Ladders and stairways', 'description': None, 'topics': None,
                         'category': 'core', 'osha_ref': '29 CFR 1926 Subpart X', 'lesson': '- Set it at 4-to-1.\n- Three points of contact.',
                         'links': [{'kind': 'video', 'title': 'OSHA: 5 Things to Know about Ladder Safety', 'url': 'https://www.youtube.com/watch?v=GuPdykagKMg'}],
+                        'videos': [{'id': 'GuPdykagKMg', 'duration': 95, 'pieces': list(range(10)), 'pct': 100, 'done': True, 'excused': False, 'unplayable': False}],
                         'hands_on': False, 'pass_pct': 80, 'questions': 2, 'test_passed_on': None, 'best_score': None,
                         'due_on': '2025-02-01', 'completed_on': None, 'expires_on': None}]}
 MY_TEST = {'title': 'Ladders and stairways', 'pass_pct': 80, 'questions': [
@@ -171,16 +172,22 @@ def test_employee_reads_lesson_and_takes_test(open_app):
     app.open('/')
     app.page.get_by_role('button', name='Ladders and stairways').click()
     expect(app.page.get_by_text('Three points of contact.')).to_be_visible()
-    expect(app.page.get_by_role('link', name='OSHA: 5 Things to Know about Ladder Safety')).to_have_attribute('href', 'https://www.youtube.com/watch?v=GuPdykagKMg')
+    videos = app.page.locator('.videos')
+    expect(videos).to_contain_text('OSHA: 5 Things to Know about Ladder Safety')
+    expect(videos.get_by_text('Watched', exact=True)).to_be_visible()
     app.page.get_by_role('button', name='Take the test').click()
     app.page.get_by_role('radio', name='1 to 4').check()
     app.page.get_by_role('button', name='Submit answers').click()
     expect(app.page.get_by_text('Answer every question first.')).to_be_visible()
     app.page.get_by_role('radio', name='Yes').check()
     app.page.get_by_role('button', name='Submit answers').click()
+    expect(app.page.get_by_text('Check the box above the button first.')).to_be_visible()
+    assert 'submit_test' not in app.backend.calls
+    app.page.get_by_role('checkbox', name='I had the chance to ask questions').check()
+    app.page.get_by_role('button', name='Submit answers').click()
     expect(app.page.get_by_role('heading', name='Not passed yet: 50% (1 of 2)')).to_be_visible()
     expect(app.page.get_by_text('Never the top step.')).to_be_visible()
-    assert 'submit_test' in app.backend.calls
+    assert app.backend.sent['submit_test']['p_ack'] is True
 
 
 def test_owner_sees_training_catalog_groups_and_scores(open_app):
