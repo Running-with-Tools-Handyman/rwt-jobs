@@ -106,9 +106,34 @@ export function PinsMap({ pins, height = 260 }) {
   return (<div className="mapbox" style={{ height }}><div ref={ref} className="mapfill" /><LayerToggle sat={sat} setSat={setSat} /></div>);
 }
 
-// The office overview's job map: a labelled pin for every open job (and crew on the way), zoomed to fit.
-// pins: [{ id, lat, lng, label, color, href, selected }]. Tapping a pin opens the job.
+// The office overview's job map: a small dot for every open job, zoomed to fit. Only the picked job shows its name.
+// Jobs too close together to tap share one circle with a count; tapping it zooms in until they come apart.
+// pins: [{ id, lat, lng, label, title, color, rank, href, selected, always }]. rank: the lowest one colours a shared circle.
+// always: keep the label showing (crew on the way).
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NEAR = 28;        // pixels: closer than this and two dots share a circle
+const CLOSEST = 18;     // zoomed in this far, jobs at one address fan out into a ring instead
+const pinHtml = (p) => `<span class="ovpin-hit"></span><span class="ovpin-dot" style="background:${esc(p.color)}"></span>${p.selected || p.always ? `<span class="ovpin-lbl">${esc(p.label)}</span>` : ''}`;
+
+// Groups of pins that sit within NEAR pixels of each other at this zoom, each with its middle point.
+function bunch(map, pins, zoom) {
+  let groups = pins.map((p) => ({ pins: [p], at: map.project([p.lat, p.lng], zoom) }));
+  for (let merged = true; merged;) {
+    merged = false;
+    const next = [];
+    for (const g of groups) {
+      const near = next.find((n) => n.at.distanceTo(g.at) < NEAR);
+      if (!near) { next.push(g); continue; }
+      const a = near.pins.length, b = g.pins.length;
+      near.at = near.at.multiplyBy(a).add(g.at.multiplyBy(b)).divideBy(a + b);
+      near.pins = near.pins.concat(g.pins);
+      merged = true;
+    }
+    groups = next;
+  }
+  return groups;
+}
+
 export function JobsMap({ pins, height = 420, onPick }) {
   const ref = useRef(null);
   const [sat, setSat] = useState(false);
@@ -116,27 +141,69 @@ export function JobsMap({ pins, height = 420, onPick }) {
   const fitted = useRef('');
   useEffect(() => {
     if (!map.current) return undefined;
-    const ms = pins.map((p) => {
-      const icon = L.divIcon({
-        className: 'ovpin' + (p.selected ? ' sel' : ''),
-        html: `<span class="ovpin-lbl"><i style="background:${esc(p.color)}"></i>${esc(p.label)}</span><span class="ovpin-stem" style="background:${esc(p.color)}"></span><span class="ovpin-dot" style="background:${esc(p.color)}"></span>`,
-        iconSize: null, iconAnchor: [0, 0],
-      });
-      const m = L.marker([p.lat, p.lng], { icon, title: p.title || p.label, zIndexOffset: p.selected ? 1000 : 0, keyboard: true }).addTo(map.current);
-      m.on('click', () => { if (onPick) onPick(p); else if (p.href) window.location.hash = p.href.replace(/^#/, ''); });
-      return m;
-    });
+    const m = map.current;
+    m.attributionControl.setPrefix(false);
     const key = pins.map((p) => p.id).join(',');
     if (pins.length && fitted.current !== key) { // zoom to fit when the set of pins changes, not when one is picked
       fitted.current = key;
-      if (pins.length > 1) { // leave room for the count chips on top and the labels to the right; less on a small phone map
-        const big = map.current.getSize().x > 500;
-        map.current.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])),
-          big ? { paddingTopLeft: [50, 110], paddingBottomRight: [110, 40], maxZoom: 15 } : { paddingTopLeft: [20, 40], paddingBottomRight: [70, 20], maxZoom: 15 });
+      if (pins.length > 1) { // leave room for the count chips on top; less on a small phone map
+        const big = m.getSize().x > 500;
+        m.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])),
+          big ? { paddingTopLeft: [50, 110], paddingBottomRight: [50, 40], maxZoom: 15 } : { paddingTopLeft: [24, 44], paddingBottomRight: [24, 24], maxZoom: 15 });
       }
-      else map.current.setView([pins[0].lat, pins[0].lng], 15);
+      else m.setView([pins[0].lat, pins[0].lng], 15);
     }
-    return () => ms.forEach((m) => m.remove());
+    const layer = L.layerGroup().addTo(m);
+    const add = (at, cls, html, title, z, onClick) => {
+      const mk = L.marker(at, { icon: L.divIcon({ className: cls, html, iconSize: null, iconAnchor: [0, 0] }), title, zIndexOffset: z, keyboard: !!onClick, interactive: !!onClick }).addTo(layer);
+      if (onClick) mk.on('click', onClick);
+    };
+    const addPin = (p, at) => add(at, 'ovpin' + (p.selected ? ' sel' : ''), pinHtml(p), p.title || p.label, p.selected ? 2000 : p.always ? 1000 : 0,
+      p.always ? null : () => { // crew on the way are only shown, so they never block the job under them
+        if (onPick) onPick(p); else if (p.href) window.location.hash = p.href.replace(/^#/, ''); });
+    const placeLabels = () => { // put each name on the side that covers the fewest other dots, inside the edges of the map
+      const { x: width, y: height } = m.getSize();
+      const spots = layer.getLayers().map((mk) => ({ mk, at: m.latLngToContainerPoint(mk.getLatLng()) }));
+      for (const { mk, at } of spots) {
+        const lbl = mk.getElement()?.querySelector('.ovpin-lbl');
+        if (!lbl) continue;
+        const w = lbl.offsetWidth / 2, h = lbl.offsetHeight / 2, seen = at.x >= 0 && at.x <= width;
+        const slide = seen ? Math.max(w + 6 - at.x, Math.min(0, width - w - 6 - at.x)) : 0;
+        const covers = ([x, y]) => {
+          const cx = at.x + x, cy = at.y + y;
+          const cut = seen && (cx - w < 0 || cx + w > width || cy - h < 0 || cy + h > height);
+          return (cut ? 100 : 0) + spots.filter((o) => o.mk !== mk && Math.abs(o.at.x - cx) < w + 9 && Math.abs(o.at.y - cy) < h + 9).length;
+        };
+        const [x, y] = [[slide, -h - 15], [w + 17, 0], [-w - 17, 0], [slide, h + 15]].reduce((best, side) => (covers(side) < covers(best) ? side : best));
+        lbl.style.left = `${Math.round(x)}px`;
+        lbl.style.top = `${Math.round(y)}px`;
+      }
+    };
+    const draw = () => {
+      layer.clearLayers();
+      const zoom = m.getZoom(), fan = zoom >= CLOSEST;
+      pins.filter((p) => p.always).forEach((p) => addPin(p, [p.lat, p.lng]));
+      for (const g of bunch(m, pins.filter((p) => !p.always), zoom)) {
+        const n = g.pins.length;
+        if (n === 1) addPin(g.pins[0], [g.pins[0].lat, g.pins[0].lng]);
+        else if (fan) {
+          const r = Math.max(18, (n * NEAR) / (2 * Math.PI));
+          g.pins.forEach((p, i) => { const a = (i / n) * 2 * Math.PI; addPin(p, m.unproject(g.at.add([r * Math.cos(a), r * Math.sin(a)]), zoom)); });
+        } else {
+          const top = g.pins.reduce((a, b) => ((b.rank ?? 9) < (a.rank ?? 9) ? b : a));
+          const sel = g.pins.find((p) => p.selected);
+          add(m.unproject(g.at, zoom), 'ovpin many' + (sel ? ' sel' : ''), `<span class="ovpin-hit"></span><span class="ovpin-n" style="border-color:${esc(top.color)}">${n}</span>${sel ? `<span class="ovpin-lbl">${esc(sel.label)}</span>` : ''}`, `${n} jobs here. Tap to zoom in.`, sel ? 2000 : 500, () => {
+            const b = L.latLngBounds(g.pins.map((p) => [p.lat, p.lng]));
+            m.setView(b.getCenter(), Math.min(CLOSEST, Math.max(zoom + 1, m.getBoundsZoom(b, false, L.point(60, 60)))));
+          });
+        }
+      }
+      placeLabels();
+    };
+    draw();
+    m.on('zoomend', draw);
+    m.on('moveend', placeLabels);
+    return () => { m.off('zoomend', draw); m.off('moveend', placeLabels); layer.remove(); };
   }, [pins, map]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { // the card can change size (phone turned, sidebar folded)
     if (!ref.current || !window.ResizeObserver) return undefined;

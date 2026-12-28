@@ -19,6 +19,7 @@ const Ico = ({ name, size = 16 }) => (
 );
 
 export const COLORS = { now: '#e5484d', waiting: '#f59e0b', on: '#16a34a', scheduled: '#2747d8', other: '#64748b' };
+const RANK = ['now', 'waiting', 'on', 'scheduled', 'other']; // which colour a circle of several jobs takes
 const OPEN = FILTERS.find((f) => f[0] === 'open')[2];
 const shortName = (n) => { const [f, l] = String(n || '').trim().split(/\s+/); return f ? `${f}${l ? ' ' + l[0] + '.' : ''}` : 'Client'; };
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '');
@@ -125,13 +126,12 @@ export function MapCard({ rows, board, crew, tab, setTab, picked, setPicked }) {
       if (!s) continue;
       const k = kind[r.id] || (['scheduled', 'in_progress'].includes(r.status) ? 'scheduled' : 'other');
       const onSite = crew.find((c) => c.state === 'on' && c.request_id === r.id);
-      const full = `#${r.number} ${r.big ? r.big.name : shortName(r.customers?.name)} · ${onSite ? onSite.name + ' on site' : STATUS_LABEL[r.status] || ''}`;
-      // full labels only where they matter (to do now, crew on site, the tracked job); the rest show their number
-      out.push({ id: r.id, ...s, color: COLORS[k], href: jobHref(r), selected: r.id === picked, title: full,
-        label: r.id === picked || k === 'now' || k === 'on' ? full : `#${r.number}` });
+      const name = `#${r.number} ${r.big ? r.big.name : shortName(r.customers?.name)}`;
+      out.push({ id: r.id, ...s, color: COLORS[k], rank: RANK.indexOf(k), href: jobHref(r), selected: r.id === picked, label: name,
+        title: `${name} · ${onSite ? onSite.name + ' on site' : STATUS_LABEL[r.status] || ''}` });
     }
     for (const c of crew) if (c.state === 'driving' && c.lat != null && c.lng != null) {
-      out.push({ id: 'crew-' + c.id, lat: Number(c.lat), lng: Number(c.lng), color: COLORS.scheduled, label: `${c.name} · ETA ${fmtTime(c.eta)}` });
+      out.push({ id: 'crew-' + c.id, lat: Number(c.lat), lng: Number(c.lng), color: COLORS.scheduled, always: true, label: `${c.name} · ETA ${fmtTime(c.eta)}` });
     }
     return out;
   }, [rows, kind, crew, picked]);
@@ -151,7 +151,7 @@ export function MapCard({ rows, board, crew, tab, setTab, picked, setPicked }) {
       </div>
       <JobsMap pins={pins} height="100%" onPick={(p) => { if (!String(p.id).startsWith('crew-')) setPicked(p.id); }} />
       <div className="ovmapfoot">
-        <div className="ovmaptitle"><b>Job map · live</b>{placed < open ? `${placed} of ${open} open jobs have a map spot. Tap a pin to track it.` : 'Tap a pin to track that job below.'}</div>
+        <div className="ovmaptitle"><b>Job map · live</b>{placed < open ? `${placed} of ${open} open jobs have a map spot. Tap a dot to track it.` : 'Tap a dot to track that job below.'} A number means several jobs close together.</div>
         <div className="ovlegend"><span><i style={{ background: COLORS.now }} />Do now</span><span><i style={{ background: COLORS.waiting }} />Waiting</span><span><i style={{ background: COLORS.on }} />Crew on site</span><span><i style={{ background: COLORS.scheduled }} />Scheduled</span></div>
       </div>
     </div>
