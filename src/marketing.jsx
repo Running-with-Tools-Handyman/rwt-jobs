@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { sb, link } from './lib.js';
 import { Page } from './owner.jsx';
+import { DEMO } from './demo/off.js';
 
 const SITE = 'https://runningwithtoolshandyman.com';
 const WPCOM = 'runningwithtoolshandyman.com';
@@ -260,7 +261,7 @@ function ItemCard({ m, section, item, statuses, urlLabel = 'Link', openLabel = '
         <strong>{item.title}</strong>
         <span className={statusBadge(item.status)}>{item.status}</span>
       </div>
-      {item.tip && <p className="small muted" style={{ margin: '6px 0 0' }}>{item.tip}</p>}
+      {item.tip && !DEMO && <p className="small muted" style={{ margin: '6px 0 0' }}>{item.tip}</p>}
       {!edit && (<>
         {url && <p className="small mkurl"><a href={url} target="_blank" rel="noopener noreferrer">{url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></p>}
         {extraView && extraView(item)}

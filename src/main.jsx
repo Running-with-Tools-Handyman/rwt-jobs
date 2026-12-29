@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { OfflineNote, startPlatform } from './platform.jsx';
 import { sb } from './lib.js';
+import { startDemo } from './demo/off.js';
 import { BugButton, Bugs } from './bugs.jsx';
 import { QuoteForm, SubPage, EstimatePage, InvoicePage, TenantPage, TrackPage, SubHome } from './public.jsx';
 import { WorkOrderPage } from './crew_order.jsx';
@@ -174,4 +175,5 @@ for (const [name, file] of [['--bp-elev', stillDrawings ? 'house-elevation-still
 
 startNav();
 startPlatform();
+startDemo();
 createRoot(document.getElementById('root')).render(<><OfflineNote /><App /></>);

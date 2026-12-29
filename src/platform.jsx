@@ -1,6 +1,7 @@
 // What differs between iPhone / iPad, Android, Windows and Mac, kept in one place:
 // installing the app, opening private files, taking photos, and working through a lost signal.
 import React, { useEffect, useState } from 'react';
+import { DEMO } from './demo/off.js';
 
 const nav = typeof navigator === 'undefined' ? {} : navigator;
 const UA = nav.userAgent || '';
@@ -125,5 +126,5 @@ export function startPlatform() {
   // With a mouse wheel, scrolling the page over a number box you just typed in would change the number.
   document.addEventListener('wheel', (e) => { if (e.target.type === 'number' && e.target === document.activeElement) e.target.blur(); }, { passive: true });
   // public/sw.js lets the installed app open without a signal. It never keeps any job or customer data.
-  if (import.meta.env.PROD && 'serviceWorker' in nav) window.addEventListener('load', () => { nav.serviceWorker.register('./sw.js').catch(() => { /* the app works without it */ }); });
+  if (import.meta.env.PROD && !DEMO && 'serviceWorker' in nav) window.addEventListener('load', () => { nav.serviceWorker.register('./sw.js').catch(() => { /* the app works without it */ }); });
 }

@@ -34,6 +34,13 @@ npm install
 npm run dev
 ```
 
+
+## Demo copy
+
+`/demo/` is the same app filled with made-up people, jobs, crews and money, for showing to anyone. `npm run build` makes both; `npm run dev:demo` runs the demo while you work on it.
+
+It never talks to the real database: `vite build --mode demo` swaps `src/demo/off.js` for `src/demo/on.js`, which answers every request from a pretend database in the browser. Dates are counted from today, so it always looks current. Changes last in that browser until the day ends or someone taps Start over. When a new table or database function is added to the app, add sample rows in `src/demo/data_*.js` and the function in `src/demo/rpc.js`.
+
 ## Checks
 ```
 npm test

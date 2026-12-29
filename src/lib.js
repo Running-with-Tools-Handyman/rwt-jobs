@@ -1,13 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
+import { DEMO, demoUrl, demoOptions, demoClient } from './demo/off.js';   // the demo build swaps this file for demo/on.js
 
 // Public, safe-to-share values. The anon key only allows what database rules permit
 // (nothing, unless you are signed in as the owner).
-export const SUPABASE_URL = 'https://egjkkbgirefvpqealihs.supabase.co';
-export const SUPABASE_KEY = 'sb_publishable_s3D6IfxRNMev7gagnerrqg_AxVNYpZw';
+export const SUPABASE_URL = DEMO ? demoUrl : 'https://egjkkbgirefvpqealihs.supabase.co';
+export const SUPABASE_KEY = DEMO ? 'demo' : 'sb_publishable_s3D6IfxRNMev7gagnerrqg_AxVNYpZw';
 
-export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+export const sb = demoClient(createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true },
-});
+  ...demoOptions,
+}));
 
 // Calls to the public portal (sub / homeowner / invoice / work order pages).
 // Owner preview: a public page opened from the job page with ?preview=1 shows exactly what the
