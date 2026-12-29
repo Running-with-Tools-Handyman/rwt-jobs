@@ -5,6 +5,9 @@ import { sb, fmt$, STATUS_LABEL, FILTERS, jobHref } from './lib.js';
 import { JobsMap } from './map.jsx';
 import { CountUp } from './motion.jsx';
 import { money, speedAndWins, week, STEPS, trackerFor, spotOf, crewNow } from './overview_calc.js';
+import { clockWatch, clockLabel, lateLabel, minutesET, DEFAULT_FENCE_FEET, LATE_GRACE_MINUTES } from './clock_watch.js';
+import { distanceLabel } from './hours_review.js';
+import { bigProjects } from './division.js';
 
 const PATH = {
   alert: 'M12 8v5M12 16.5v.5M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
@@ -261,5 +264,62 @@ export function Tracker({ rows, board, picked, setPicked }) {
         <a className="ovgo" href={jobHref(r)}>{todo?.btn || 'Open'} →</a>
       </div>
     </div>
+  );
+}
+
+// ---------- late and off-site clock-ins today (bottom of the screen) ----------
+// Loads on its own and again every 2 minutes, so a screen left open through the day stays right.
+export function ClockWatch() {
+  const [d, setD] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      const day = 864e5, from = new Date(Date.now() - day).toISOString(), to = new Date(Date.now() + day).toISOString();
+      const place = 'requests(id, number, status, customers(name), properties(address, town, lat, lng, pin_lat, pin_lng))';
+      const optional = (p) => p.then(({ data, error }) => (error ? [] : data || []));   // tables or columns a database may not have yet
+      try {
+        const [emps, punches, jobs, settings, timeOff, big] = await Promise.all([
+          sb.from('employees').select('id, first_name, last_name, preferred_name, status').neq('status', 'terminated'),
+          sb.from('time_punches').select(`*, ${place}`).or(`clock_out.is.null,clock_in.gte.${from}`),
+          sb.from('jobs').select(`id, request_id, status, employee_id, sub_id, scheduled_start, scheduled_end, ${place}`).neq('status', 'cancelled')
+            .lt('scheduled_start', to).or(`scheduled_end.gte.${from},and(scheduled_end.is.null,scheduled_start.gte.${from})`),
+          optional(sb.from('payroll_settings').select('*').eq('id', 1)),
+          optional(sb.from('time_off_requests').select('employee_id, starts, ends, status').eq('status', 'approved').gte('ends', from.slice(0, 10))),
+          bigProjects(),
+        ]);
+        const bad = emps.error || punches.error || jobs.error;
+        if (bad) throw bad;
+        const limit = settings[0]?.geofence_feet ?? DEFAULT_FENCE_FEET;
+        if (live) setD({ staff: (emps.data || []).length, limit, big, ...clockWatch({ employees: emps.data || [], punches: punches.data || [], jobs: jobs.data || [], timeOff, limit }) });
+      } catch { if (live) setD((old) => old || { failed: true }); }
+    };
+    load();
+    const id = setInterval(load, 120000);
+    return () => { live = false; clearInterval(id); };
+  }, []);
+  const name = (e) => `${e.preferred_name || e.first_name || ''} ${e.last_name || ''}`.trim() || 'Crew member';
+  const items = d?.items || [];
+  return (
+    <section className="ovcard ovwatch" aria-label="Late or off-site clock-ins today">
+      <div className="ovhd"><h2>Late or off-site clock-ins{items.length ? ` (${items.length})` : ''}</h2><a className="ovft" href="#/hr/payroll">Time clock</a></div>
+      {!d ? <div className="ovempty">Loading…</div>
+        : d.failed ? <div className="ovempty">Couldn't load today's clock-ins. Refresh the page to try again.</div>
+          : !d.staff ? <div className="ovempty">No crew yet. Add people under <a href="#/hr">HR</a>.</div>
+            : !items.length ? <div className="ovempty">Nobody has clocked in late or away from the job today.</div>
+              : <div className="ovwlist">{items.map((i) => (
+                <a key={i.key} className="ovwrow" href={jobHref({ ...i.request, big: d.big[i.request.id] })}>
+                  <span className={'ovav ' + (i.missing ? '' : 'warn')}>{name(i.employee).split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>
+                  <span className="ovwtx"><b>{name(i.employee)}</b>
+                    <span>{i.missing ? `Due ${clockLabel(i.due)}, not clocked in yet` : `Clocked in ${clockLabel(minutesET(i.clock_in))}${i.late ? `, due ${clockLabel(i.due)}` : ''}`}</span>
+                    <span>#{i.request.number} {d.big[i.request.id]?.name || i.request.customers?.name || ''}{where(i.request) ? ` · ${where(i.request)}` : ''}</span>
+                    {i.reason && <span>Their reason: {i.reason}</span>}</span>
+                  <span className="ovwtags">
+                    {i.late > 0 && <span className={'ovtag ' + (i.missing ? 'bad' : 'warn')}>{lateLabel(i.late)} late</span>}
+                    {i.feet != null && <span className="ovtag bad">{distanceLabel(i.feet)} from job</span>}</span>
+                </a>))}</div>}
+      {d && !d.failed && d.staff > 0 && <p className="ovft ovwnote">
+        Late means more than {LATE_GRACE_MINUTES} minutes after the scheduled time. {d.limit ? `Off-site means more than ${distanceLabel(d.limit)} from the job.` : 'The off-site check is turned off in Payroll settings.'}
+        {d.unchecked > 0 && ` ${d.unchecked} clock-in${d.unchecked > 1 ? 's' : ''} couldn't be checked for distance, because the phone didn't share its location or the job has no map spot.`}</p>}
+    </section>
   );
 }
