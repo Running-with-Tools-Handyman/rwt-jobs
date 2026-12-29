@@ -301,7 +301,7 @@ export function ClockWatch() {
   const items = d?.items || [];
   return (
     <section className="ovcard ovwatch" aria-label="Late or off-site clock-ins today">
-      <div className="ovhd"><h2>Late or off-site clock-ins today{items.length ? ` (${items.length})` : ''}</h2><a className="ovft" href="#/hr/payroll">Time clock</a></div>
+      <div className="ovhd"><h2>Late or off-site clock-ins{items.length ? ` (${items.length})` : ''}</h2><a className="ovft" href="#/hr/payroll">Time clock</a></div>
       {!d ? <div className="ovempty">Loading…</div>
         : d.failed ? <div className="ovempty">Couldn't load today's clock-ins. Refresh the page to try again.</div>
           : !d.staff ? <div className="ovempty">No crew yet. Add people under <a href="#/hr">HR</a>.</div>

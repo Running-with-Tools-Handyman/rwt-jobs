@@ -86,7 +86,7 @@ def test_the_list_is_at_the_bottom_of_today(open_app):
         app = open_app(**OWNER, width=width, height=900, tables=tables())
         app.open('/')
         card = app.page.locator('.ovwatch')
-        expect(card.locator('h2')).to_have_text('Late or off-site clock-ins today (1)')
+        expect(card.locator('h2')).to_have_text('Late or off-site clock-ins (1)')
         row = card.locator('.ovwrow')
         expect(row).to_contain_text('Luis Ramos')
         expect(row).to_contain_text('0.7 mi from job')
